@@ -60,7 +60,6 @@ EXCLUDES = (
     'unittest', 'pydoc', 'doctest', 'test', 'pdb', 'bdb',
     'turtle', 'turtledemo', 'idlelib', 'sqlite3', 'xmlrpc',
     'ftplib', 'imaplib', 'poplib', 'smtplib', 'nntplib', 'telnetlib',
-    'distutils',
 )
 
 
@@ -69,10 +68,10 @@ def pyinstaller(name, onedir, outdir):
            '--onedir' if onedir else '--onefile',
            '--specpath', 'build',
            '--optimize', '2',
-           '--version-file', 'version_info.txt',
+           '--version-file', os.path.abspath('version_info.txt'),
            '--distpath', outdir,
-           '--add-data', HTML + os.pathsep + '.',
-           '--add-data', FIX + os.pathsep + '.',
+           '--add-data', os.path.abspath(HTML) + os.pathsep + '.',
+           '--add-data', os.path.abspath(FIX) + os.pathsep + '.',
            '--hidden-import', 'paste_watch',
            '--hidden-import', 'win32_clip',
            '--name', name]
@@ -81,12 +80,13 @@ def pyinstaller(name, onedir, outdir):
     if os.path.exists(ICON):
         # L'icone sert a la fois de ressource de l'exe et d'image de la
         # zone de notification (chargee depuis le bundle au demarrage).
-        cmd += ['--icon', ICON,
-                '--add-data', ICON + os.pathsep + '.']
+        icon_abs = os.path.abspath(ICON)
+        cmd += ['--icon', icon_abs,
+                '--add-data', icon_abs + os.pathsep + '.']
     if os.path.exists(LOGO):
         # Le logo carre du popup, deja optimise pour l'extension.
-        cmd += ['--add-data', LOGO + os.pathsep + '.']
-    cmd.append(APP)
+        cmd += ['--add-data', os.path.abspath(LOGO) + os.pathsep + '.']
+    cmd.append(os.path.abspath(APP))
     print('+ ' + ' '.join(cmd))
     r = subprocess.run(cmd)
     if r.returncode != 0:

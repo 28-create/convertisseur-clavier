@@ -1,5 +1,29 @@
 # Journal des modifications
 
+## v1.16.1 - 1 déc. 2026
+- Ouverture de l'application ×20 à ×500 plus rapide :
+  - Si la fenêtre Convertisseur Clavier est déjà ouverte, elle revient au
+    premier plan en < 5 ms sans lancer de nouveau processus.
+  - Ouverture directe en mode fenêtre d'application Edge/Chrome
+    (`--app=file:///...`, ~150–300 ms au lieu de 5–11 s de `.NET CLR` +
+    `pywebview`), avec support du fragment `#text=` pour précharger les
+    fichiers jusqu'à 8 Ko et repli automatique `pywebview` (URI `file:///`
+    corrigée dans `LoadingFlow`).
+  - Chemins rapides CLI dans `app.py` sans importer `argparse`.
+- Conversion presse-papiers instantanée :
+  - Raccourcis globaux `Ctrl+Alt+H` (conversion presse-papiers en ~2–5 ms au
+    lieu de 2,5–8,5 s) et `Ctrl+Alt+K` (ouverture rapide) enregistrés en
+    mémoire via `RegisterHotKey` dans le guetteur résident (zéro délai `.lnk`,
+    zéro spawn de processus).
+- Surveillance `Ctrl+V` accélérée :
+  - Scoring des trigrammes ×15 plus rapide (index pré-calculés + boucle
+    déroulée : `detect_text` ×100 en 13,7 ms au lieu de 215,3 ms).
+  - Popup pré-chauffée une seule fois au démarrage et réutilisée
+    (`withdraw`/`deiconify`, logo PNG mis en cache), boucle `poll()` ramenée à
+    10–20 ms et pauses inutiles supprimées avant le collage.
+- Build PyInstaller allégé (`--optimize 2`, `--specpath build` et exclusion de
+  19 modules stdlib inutilisés).
+
 ## v1.16.0 - 26 nov. 2026
 - Moteur de conversion : passage en balayage linéaire unique (`\S+`, zéro
   backtracking) pour éliminer les gels `O(N²)` sur les longs blocs sans espace,
