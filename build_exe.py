@@ -56,9 +56,19 @@ def folder_size(path):
     return total / 1048576, files
 
 
+EXCLUDES = (
+    'unittest', 'pydoc', 'doctest', 'test', 'pdb', 'bdb',
+    'turtle', 'turtledemo', 'idlelib', 'sqlite3', 'xmlrpc',
+    'ftplib', 'imaplib', 'poplib', 'smtplib', 'nntplib', 'telnetlib',
+    'distutils',
+)
+
+
 def pyinstaller(name, onedir, outdir):
     cmd = [sys.executable, '-m', 'PyInstaller', '--noconfirm', '--noconsole',
            '--onedir' if onedir else '--onefile',
+           '--specpath', 'build',
+           '--optimize', '2',
            '--version-file', 'version_info.txt',
            '--distpath', outdir,
            '--add-data', HTML + os.pathsep + '.',
@@ -66,6 +76,8 @@ def pyinstaller(name, onedir, outdir):
            '--hidden-import', 'paste_watch',
            '--hidden-import', 'win32_clip',
            '--name', name]
+    for mod in EXCLUDES:
+        cmd += ['--exclude-module', mod]
     if os.path.exists(ICON):
         # L'icone sert a la fois de ressource de l'exe et d'image de la
         # zone de notification (chargee depuis le bundle au demarrage).

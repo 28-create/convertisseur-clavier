@@ -20,7 +20,6 @@ Verbes pour le menu contextuel et les touches globales :
 La logique de conversion vient de fix-presse-papiers.py (lui-meme
 genere depuis convertisseur.html) : aucune table dupliquee ici.
 """
-import argparse
 import os
 import sys
 
@@ -31,6 +30,9 @@ HTML_NAME = 'convertisseur.html'
 FIX_NAME = 'fix-presse-papiers.py'
 # Limite de prechargement (texte injecte dans la fenetre apres chargement).
 MAX_PRELOAD = 100000
+# Seuil de prechargement via fragment #text= en mode fenetre d'application
+# navigateur (au-dela, repli pywebview + preload_js sans limite de taille).
+MAX_HASH_PRELOAD = 8000
 
 # Page de chargement minimale : s'affiche instantanement pour que la fenetre
 # soit visible sans attendre l'initialisation complete de WebView2 (~2-3 s).
@@ -288,14 +290,139 @@ class LoadingFlow:
             window.evaluate_js(preload_js(self.preload_text))
 
 
+def find_app_browser():
+    """Cherche Edge ou Chrome sur Windows pour ouvrir la page en mode --app.
+
+    Evite le chargement de pythonnet / .NET CLR / WebView2 (~5-11 s) :
+    Edge est deja pre-charge sur Windows 10/11 et ouvre la fenetre en ~200 ms.
+    """
+    if sys.platform != 'win32':
+        return None
+    import shutil
+    env = os.environ
+    roots = [
+        env.get('ProgramFiles(x86)', r'C:\Program Files (x86)'),
+        env.get('ProgramFiles', r'C:\Program Files'),
+        env.get('LOCALAPPDATA', ''),
+    ]
+    rel_paths = (
+        os.path.join('Microsoft', 'Edge', 'Application', 'msedge.exe'),
+        os.path.join('Google', 'Chrome', 'Application', 'chrome.exe'),
+    )
+    for rel in rel_paths:
+        for base in roots:
+            if not base:
+                continue
+            cand = os.path.join(base, rel)
+            if os.path.isfile(cand):
+                return cand
+    for name in ('msedge.exe', 'chrome.exe'):
+        found = shutil.which(name)
+        if found and os.path.isfile(found):
+            return found
+    return None
+
+
+def build_app_url(page, preload_text=None):
+    """Construit l'URI file:/// pour le mode --app (ou None si texte > 8 Ko)."""
+    from pathlib import Path
+    url = Path(os.path.abspath(page)).as_uri()
+    if preload_text:
+        if len(preload_text) > MAX_HASH_PRELOAD:
+            return None
+        from urllib.parse import quote
+        url = url + '#text=' + quote(preload_text, safe='')
+    return url
+
+
+def focus_existing_window():
+    """Ramene une fenetre Convertisseur Clavier deja ouverte au premier plan."""
+    if sys.platform != 'win32':
+        return False
+    try:
+        import ctypes
+        u32 = ctypes.WinDLL('user32', use_last_error=True)
+        WNDENUMPROC = ctypes.WINFUNCTYPE(ctypes.c_int, ctypes.c_void_p,
+                                         ctypes.c_ssize_t)
+        u32.EnumWindows.argtypes = [WNDENUMPROC, ctypes.c_ssize_t]
+        u32.EnumWindows.restype = ctypes.c_int
+        u32.IsWindowVisible.argtypes = [ctypes.c_void_p]
+        u32.IsWindowVisible.restype = ctypes.c_int
+        u32.GetWindowTextLengthW.argtypes = [ctypes.c_void_p]
+        u32.GetWindowTextLengthW.restype = ctypes.c_int
+        u32.GetWindowTextW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p,
+                                       ctypes.c_int]
+        u32.GetWindowTextW.restype = ctypes.c_int
+        u32.IsIconic.argtypes = [ctypes.c_void_p]
+        u32.IsIconic.restype = ctypes.c_int
+        u32.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        u32.SetForegroundWindow.argtypes = [ctypes.c_void_p]
+        u32.SetForegroundWindow.restype = ctypes.c_int
+        found = [None]
+        markers = ('Convertisseur Clavier', 'Keyboard Converter',
+                   '\u05de\u05de\u05d9\u05e8 \u05de\u05e7\u05dc\u05d3\u05ea')
+
+        def _cb(hwnd, _lp):
+            if not u32.IsWindowVisible(hwnd):
+                return 1
+            n = u32.GetWindowTextLengthW(hwnd)
+            if n <= 0 or n > 200:
+                return 1
+            buf = ctypes.create_unicode_buffer(n + 1)
+            u32.GetWindowTextW(hwnd, buf, n + 1)
+            title = buf.value
+            if any(m in title for m in markers):
+                found[0] = hwnd
+                return 0
+            return 1
+
+        cb = WNDENUMPROC(_cb)
+        u32.EnumWindows(cb, 0)
+        hwnd = found[0]
+        if not hwnd:
+            return False
+        if u32.IsIconic(hwnd):
+            u32.ShowWindow(hwnd, 9)  # SW_RESTORE
+        u32.SetForegroundWindow(hwnd)
+        return True
+    except Exception:
+        return False
+
+
+def open_fast(page, preload_text=None):
+    """Ouverture rapide : fenetre deja ouverte (< 5 ms) ou Edge/Chrome --app."""
+    if sys.platform != 'win32' or os.environ.get('CONVERTISSEUR_FORCE_WEBVIEW'):
+        return False
+    if not preload_text and focus_existing_window():
+        return True
+    browser = find_app_browser()
+    if not browser:
+        return False
+    url = build_app_url(page, preload_text)
+    if not url:
+        return False
+    try:
+        import subprocess
+        subprocess.Popen([
+            browser,
+            '--app=' + url,
+            '--window-size=980,780',
+            '--no-first-run',
+            '--no-default-browser-check',
+        ])
+        return True
+    except Exception:
+        return False
+
+
 def cmd_gui(preload_text=None):
     page = page_path()
     if not os.path.exists(page):
         show_msg('Introuvable : %s' % page, error=True)
         return 1
-    # Ecran de lancement : WebView2 met plusieurs secondes a creer sa
-    # fenetre. On affiche tout de suite une petite fenetre native (Win32,
-    # sans dependance) qu'on ferme des que la fenetre reelle apparait.
+    if open_fast(page, preload_text):
+        return 0
+    # Repli pywebview (si Edge/Chrome absent ou texte > MAX_HASH_PRELOAD).
     splash = start_splash()
     try:
         import webview
@@ -303,10 +430,9 @@ def cmd_gui(preload_text=None):
         close_splash(splash)
         show_msg('pywebview manquant : pip install pywebview', error=True)
         return 1
-    # Page de chargement minimale : la fenetre apparait immediatement sans
-    # attendre l'initialisation de WebView2 (~2-3 s). Une fois affichee, on
-    # navigue vers convertisseur.html pour charger l'interface complete.
-    flow = LoadingFlow(page, preload_text)
+    from pathlib import Path
+    page_uri = Path(os.path.abspath(page)).as_uri()
+    flow = LoadingFlow(page_uri, preload_text)
     window = webview.create_window(APP_TITLE, html=LOADING_HTML,
                                    width=980, height=780, min_size=(640, 520))
     window.events.loaded += (lambda: flow.on_loaded(window))
@@ -325,6 +451,7 @@ def cmd_gui(preload_text=None):
 
 
 def build_parser():
+    import argparse
     ap = argparse.ArgumentParser(
         description='Convertisseur Clavier Latin/Hebreu (fenetre ou CLI).')
     ap.add_argument('fichier', nargs='?',
@@ -350,7 +477,21 @@ def build_parser():
 
 
 def main(argv=None):
-    args = build_parser().parse_args(argv)
+    raw = sys.argv[1:] if argv is None else list(argv)
+    # Chemins rapides sans importer argparse (~25-35 ms gagnes au demarrage).
+    if not raw:
+        return cmd_gui(None)
+    if raw == ['--paste-stop']:
+        import paste_watch
+        return paste_watch.run_stop()
+    if raw == ['--convert-clipboard']:
+        class _FastClipArgs:
+            layout = 'azerty'
+            direction = 'auto'
+            mode = 'hebrew'
+            latin_dir = 'toAz'
+        return cmd_clipboard(load_fix(), _FastClipArgs())
+    args = build_parser().parse_args(raw)
     if args.paste_stop:
         import paste_watch
         return paste_watch.run_stop()

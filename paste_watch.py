@@ -139,7 +139,9 @@ def load_models(html_text):
                          '(python gen_ngrams.py --hebrew)'
                          % (len(raw), expected, he_order))
     out.update({'he_alpha': HE_ALPHA, 'he_scale': HE_SCALE,
-                'he_offset': HE_OFFSET, 'he_order': he_order, 'he': raw})
+                'he_offset': HE_OFFSET, 'he_order': he_order, 'he': raw,
+                'alpha_idx': {ch: i for i, ch in enumerate(out['alpha'])},
+                'he_alpha_idx': {ch: i for i, ch in enumerate(HE_ALPHA)}})
     return out
 
 
@@ -160,26 +162,40 @@ def normalize_hebrew(text, alpha):
                   ''.join(ch if ch in alpha else ' ' for ch in s)).strip()
 
 
-def _score(raw, alpha, scale, offset, text, normalize, order=2):
+def _score(raw, alpha, scale, offset, text, normalize, order=2, idx=None):
     t = normalize(text, alpha)
-    if len(t) < order:
+    n = len(t)
+    if n < order:
         return None
     V = len(alpha)
-    idx = {ch: i for i, ch in enumerate(alpha)}
-    acc = 0.0
-    for i in range(order - 1, len(t)):
+    if idx is None:
+        idx = {ch: i for i, ch in enumerate(alpha)}
+    if order == 3:
+        V2 = V * V
+        acc = 0
+        c0 = idx[t[0]]
+        c1 = idx[t[1]]
+        for ch in t[2:]:
+            c2 = idx[ch]
+            acc += raw[c0 * V2 + c1 * V + c2]
+            c0 = c1
+            c1 = c2
+        return (acc / scale) / (n - 2) - offset
+    acc = 0
+    for i in range(order - 1, n):
         index = 0
         for k in range(order - 1):
             index = index * V + idx[t[i - order + 1 + k]]
         index = index * V + idx[t[i]]
-        acc += raw[index] / scale - offset
-    return acc / (len(t) - order + 1)
+        acc += raw[index]
+    return (acc / scale) / (n - order + 1) - offset
 
 
 def score_latin(models, text):
     order = models.get('order', 2)
+    idx = models.get('alpha_idx')
     vals = [_score(raw, models['alpha'], models['scale'], models['offset'],
-                   text, normalize_latin, order)
+                   text, normalize_latin, order, idx)
             for raw in models['latin'].values()]
     vals = [v for v in vals if v is not None]
     return max(vals) if vals else None
@@ -187,8 +203,9 @@ def score_latin(models, text):
 
 def score_hebrew(models, text):
     order = models.get('he_order', 2)
+    idx = models.get('he_alpha_idx')
     return _score(models['he'], models['he_alpha'], models['he_scale'],
-                  models['he_offset'], text, normalize_hebrew, order)
+                  models['he_offset'], text, normalize_hebrew, order, idx)
 
 
 def count_scripts(text):
@@ -667,6 +684,10 @@ def _win32():
         u32.MessageBoxW.argtypes = [vp, ctypes.c_wchar_p, ctypes.c_wchar_p, ui]
         u32.FindWindowW.restype = vp
         u32.FindWindowW.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p]
+        u32.RegisterHotKey.restype = ctypes.c_int
+        u32.RegisterHotKey.argtypes = [vp, ctypes.c_int, ui, ui]
+        u32.UnregisterHotKey.restype = ctypes.c_int
+        u32.UnregisterHotKey.argtypes = [vp, ctypes.c_int]
         k32.GetModuleHandleW.restype = vp
         k32.GetModuleHandleW.argtypes = [ctypes.c_wchar_p]
         k32.CreateMutexW.restype = vp
@@ -868,6 +889,17 @@ class Watcher:
             if not self.hwnd:
                 raise OSError('CreateWindowExW: %d' % ctypes.get_last_error())
             self.listener_ok = bool(u32.AddClipboardFormatListener(self.hwnd))
+            # Raccourcis globaux en memoire (evite le delai ~1 s des .lnk et le
+            # lancement d'un nouveau processus PyInstaller ~2-8 s) :
+            #   Ctrl+Alt+H -> conversion presse-papiers instantanee (~2 ms)
+            #   Ctrl+Alt+K -> ouverture rapide de l'application (~200 ms)
+            MOD_ALT, MOD_CONTROL, MOD_NOREPEAT = 0x0001, 0x0002, 0x4000
+            self._hotkeys = []
+            for hk_id, vk in ((1, 0x48), (2, 0x4B)):
+                if u32.RegisterHotKey(
+                        self.hwnd, hk_id,
+                        MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, vk):
+                    self._hotkeys.append(hk_id)
             self._add_tray()
             self.stop_handle = k32.CreateEventW(None, False, False, STOP_EVENT)
             stop_thread = None
@@ -903,6 +935,9 @@ class Watcher:
                         _S32.Shell_NotifyIconW(2, ctypes.byref(self.icon))
                         self.icon = None
                     if self.hwnd:
+                        for hk_id in getattr(self, '_hotkeys', ()):
+                            u32.UnregisterHotKey(self.hwnd, hk_id)
+                        self._hotkeys = []
                         u32.RemoveClipboardFormatListener(self.hwnd)
                         u32.DestroyWindow(self.hwnd)
                         self.hwnd = None
@@ -934,6 +969,12 @@ class Watcher:
         try:
             if msg == WM_CLIPBOARDUPDATE:
                 self._on_update()
+                return 0
+            if msg == 0x0312:  # WM_HOTKEY
+                if wparam == 1:  # Ctrl+Alt+H : conversion presse-papiers
+                    self._convert_clipboard_async()
+                elif wparam == 2:  # Ctrl+Alt+K : ouvrir le convertisseur
+                    self._open_app()
                 return 0
             if msg == WM_TRAY:
                 code = lparam & 0xFFFF
@@ -1091,8 +1132,44 @@ class Watcher:
         elif cmd == 3:
             u32.DestroyWindow(self.hwnd)
 
+    def _convert_clipboard_now(self):
+        """Conversion directe du presse-papiers en memoire (Ctrl+Alt+H, ~2 ms)."""
+        try:
+            from win32_clip import win32_clip
+            clip_get, clip_set = win32_clip(skip_sensitive=False)
+            src = clip_get()
+            if not src:
+                return
+            layout = normalize_layout(self.default_layout)
+            to_he, to_fr = self.fix.MAPS[layout]
+            direction = self.fix.autodir(src)
+            to_french = direction == 'toFr'
+            full = to_fr if to_french else to_he
+            swap = self.fix.CAPS_SWAP if layout == 'azerty' else None
+            out = self.fix.convert_smart(src, full, swap, to_french)
+            if out and out != src:
+                self.self_set_text = out
+                clip_set(out)
+                u32, _ = _win32()
+                seq = u32.GetClipboardSequenceNumber()
+                self.pending_seq = seq
+                self.handled_seq = seq
+                self.proposal = None
+        except Exception:
+            self.self_set_text = None
+
+    def _convert_clipboard_async(self):
+        threading.Thread(target=self._convert_clipboard_now,
+                         daemon=True).start()
+
     def _open_app(self):
         def _launch():
+            try:
+                import app as app_mod
+                if app_mod.open_fast(self.html_path):
+                    return
+            except Exception:
+                pass
             try:
                 if getattr(sys, 'frozen', False):
                     subprocess.Popen([sys.executable])
@@ -1227,9 +1304,12 @@ class Watcher:
             self.overlay_open = False
             self.block_v = False
             if choice in ('convert', 'keep') and err is None:
-                if self._focus(target):
-                    time.sleep(0.06)
-                    self._send_ctrl_v()
+                u32, _ = _win32()
+                already = bool(target and u32.GetForegroundWindow() == target)
+                if already or self._focus(target):
+                    if not already:
+                        time.sleep(0.015)
+                    self._send_ctrl_v(wait_ctrl=(choice == 'keep'))
         finally:
             self.overlay_open = False
             self.block_v = False
@@ -1260,18 +1340,22 @@ class Watcher:
         except Exception:
             return False
 
-    def _wait_modifiers_up(self, timeout=0.25):
-        """Attend brievement le relachement de Maj/Ctrl/Alt/Win avant Ctrl+V."""
+    def _wait_modifiers_up(self, timeout=0.12, wait_ctrl=False):
+        """Attend brievement le relachement de Maj/Alt/Win (et Ctrl si demande)."""
+        mods = (VK_SHIFT, VK_MENU, VK_LWIN, VK_RWIN)
+        if wait_ctrl:
+            mods = mods + (VK_CONTROL,)
+        if not any(_key_down(vk) for vk in mods):
+            return
         deadline = time.monotonic() + timeout
-        mods = (VK_SHIFT, VK_CONTROL, VK_MENU, VK_LWIN, VK_RWIN)
         while time.monotonic() < deadline:
             if not any(_key_down(vk) for vk in mods):
                 return
-            time.sleep(0.01)
+            time.sleep(0.005)
 
-    def _send_ctrl_v(self):
+    def _send_ctrl_v(self, wait_ctrl=False):
         try:
-            self._wait_modifiers_up()
+            self._wait_modifiers_up(wait_ctrl=wait_ctrl)
             u32, _ = _win32()
             events = (INPUT * 4)()
             for i, (vk, up) in enumerate(((VK_CONTROL, False), (VK_V, False),
@@ -1375,17 +1459,23 @@ def _round_window(win):
         pass
 
 
-def show_proposal(root, watcher, data, target, anchor, current):
+def _get_popup(root, watcher, current):
+    """Cree la fenetre de proposition une seule fois puis la reutilise.
+
+    Evite de recreer ~15 widgets Tkinter et de relire/decoder icon128.png
+    du disque a chaque Ctrl+V (~17 ms au lieu de 75-580 ms).
+    """
     import tkinter as tk
     from tkinter import messagebox
 
-    if current.get('win') is not None:
+    popup = current.get('popup')
+    if popup is not None:
         try:
-            current['win'].destroy()
+            if popup['win'].winfo_exists():
+                return popup
         except Exception:
             pass
-        current['win'] = None
-        current['choose'] = None
+        current['popup'] = None
 
     win = tk.Toplevel(root)
     win.withdraw()
@@ -1438,6 +1528,35 @@ def show_proposal(root, watcher, data, target, anchor, current):
              fg=MUTED, font=('Segoe UI', 10), anchor='w').pack(
         fill='x', pady=(3, 0))
 
+    state = {
+        'data': None, 'target': None, 'layout': DEFAULT_LAYOUT,
+        'text': '', 'manual': False, 'gen': 0,
+    }
+    selected_var = tk.StringVar(value=DEFAULT_LAYOUT)
+    default_var = tk.StringVar(value=DEFAULT_LAYOUT)
+
+    def choose(choice):
+        if current.get('choose') is None:
+            return
+        if choice == 'convert' and not state['text'].strip():
+            return
+        state['gen'] += 1
+        current['choose'] = None
+        current['win'] = None
+        try:
+            win.withdraw()
+        except Exception:
+            pass
+        selected = dict(state['data'] or {})
+        selected['layout'] = state['layout']
+        selected['text'] = state['text']
+        err = watcher.resolve(choice, selected, state['target'])
+        if err:
+            try:
+                messagebox.showerror(APP_NAME, err)
+            except Exception:
+                pass
+
     close_btn = tk.Button(header, text='\u2715',
                           command=lambda: choose('cancel'),
                           bg=SECONDARY, fg=MUTED,
@@ -1449,14 +1568,6 @@ def show_proposal(root, watcher, data, target, anchor, current):
                           cursor='hand2', font=('Segoe UI', 10))
     close_btn.pack(side='right', anchor='n')
 
-    rtl = data['direction'] == 'toHe'
-    state = {'layout': normalize_layout(data['layout']),
-             'text': data['text'], 'manual': False,
-             'convert_button': None}
-    selected_var = tk.StringVar(value=state['layout'])
-    default_var = tk.StringVar(value=normalize_layout(
-        data.get('layout_default', data['layout'])))
-
     preview_box = tk.Frame(outer, bg=PREVIEW,
                            highlightbackground=EDGE, highlightthickness=1)
     preview_box.pack(fill='x', pady=(16, 0))
@@ -1467,24 +1578,20 @@ def show_proposal(root, watcher, data, target, anchor, current):
     preview_head.pack(fill='x')
     tk.Label(preview_head, text='APERÇU', bg=PREVIEW, fg=ACCENT,
              font=('Segoe UI', 8, 'bold'), anchor='w').pack(side='left')
-    preview_label = tk.Label(preview_inner, text=truncate(data['text'], 220),
-                             bg=PREVIEW, fg=TEXT, font=('Segoe UI', 17),
-                             wraplength=520,
-                             justify=('right' if rtl else 'left'),
-                             anchor=('e' if rtl else 'w'))
+    preview_label = tk.Label(preview_inner, text='', bg=PREVIEW, fg=TEXT,
+                             font=('Segoe UI', 17), wraplength=520,
+                             justify='left', anchor='w')
     preview_label.pack(fill='x', pady=(5, 0))
-    source_one = ' '.join(data['source_text'].split())
-    tk.Label(outer, text='Original : ' + truncate(source_one, 110),
-             bg=CARD, fg=MUTED, font=('Segoe UI', 9),
-             justify=('right' if rtl else 'left'),
-             anchor=('e' if rtl else 'w')).pack(fill='x', pady=(9, 0))
+    source_label = tk.Label(outer, text='', bg=CARD, fg=MUTED,
+                            font=('Segoe UI', 9), justify='left', anchor='w')
+    source_label.pack(fill='x', pady=(9, 0))
 
     layout_line = tk.Frame(outer, bg=CARD)
     layout_line.pack(fill='x', pady=(14, 0))
     tk.Label(layout_line, text='Clavier :', bg=CARD, fg=MUTED,
              font=('Segoe UI', 9, 'bold'), anchor='w').pack(side='left')
     layout_btn = tk.Menubutton(
-        layout_line, text=layout_label(state['layout']) + '  \u25be',
+        layout_line, text=layout_label(DEFAULT_LAYOUT) + '  \u25be',
         bg=SECONDARY, fg=TEXT, activebackground=SECONDARY_ACTIVE,
         activeforeground=TEXT, relief='flat', bd=0,
         highlightthickness=2, highlightbackground=CARD,
@@ -1500,6 +1607,7 @@ def show_proposal(root, watcher, data, target, anchor, current):
     row.pack(fill='x', pady=(16, 0))
 
     def note_text():
+        data = state['data'] or {}
         if state['manual']:
             return 'Choix manuel'
         if data.get('layout_ambiguous'):
@@ -1507,6 +1615,9 @@ def show_proposal(root, watcher, data, target, anchor, current):
         return 'Détection automatique'
 
     def apply_layout(layout, manual=True):
+        data = state['data']
+        if not data:
+            return
         layout = normalize_layout(layout)
         if manual:
             state['manual'] = True
@@ -1522,10 +1633,7 @@ def show_proposal(root, watcher, data, target, anchor, current):
         selected_var.set(layout)
         layout_btn.configure(text=layout_label(layout) + '  \u25be')
         note_label.configure(text=note_text())
-        convert_button = state.get('convert_button')
-        if convert_button is not None:
-            convert_button.configure(
-                state='normal' if state['text'].strip() else 'disabled')
+        b1.configure(state='normal' if state['text'].strip() else 'disabled')
 
     def select_layout(layout):
         apply_layout(layout, manual=True)
@@ -1535,6 +1643,7 @@ def show_proposal(root, watcher, data, target, anchor, current):
             pass
 
     def set_default(layout):
+        data = state['data'] or {}
         layout = normalize_layout(layout)
         old = normalize_layout(data.get('layout_default', state['layout']))
         if layout == old:
@@ -1575,28 +1684,6 @@ def show_proposal(root, watcher, data, target, anchor, current):
                          variable=default_var, value='qwerty',
                          command=lambda: set_default('qwerty'))
     layout_btn.configure(menu=menu)
-    note_label.configure(text=note_text())
-
-    def choose(choice):
-        if current.get('win') is not win or current.get('choose') is None:
-            return
-        if choice == 'convert' and not state['text'].strip():
-            return
-        current['choose'] = None
-        current['win'] = None
-        try:
-            win.destroy()
-        except Exception:
-            pass
-        selected = dict(data)
-        selected['layout'] = state['layout']
-        selected['text'] = state['text']
-        err = watcher.resolve(choice, selected, target)
-        if err:
-            try:
-                messagebox.showerror(APP_NAME, err)
-            except Exception:
-                pass
 
     b1 = tk.Button(row, text='Convertir et coller',
                    command=lambda: choose('convert'),
@@ -1607,7 +1694,6 @@ def show_proposal(root, watcher, data, target, anchor, current):
                    padx=22, pady=10, cursor='hand2',
                    font=('Segoe UI', 11, 'bold'))
     b1.pack(side='left')
-    state['convert_button'] = b1
     b2 = tk.Button(row, text='Coller tel quel',
                    command=lambda: choose('keep'),
                    bg=SECONDARY, fg=TEXT, activebackground=SECONDARY_ACTIVE,
@@ -1641,6 +1727,49 @@ def show_proposal(root, watcher, data, target, anchor, current):
     win.bind('<Escape>', lambda _e: choose('cancel'))
     win.protocol('WM_DELETE_WINDOW', lambda: choose('cancel'))
 
+    popup = {
+        'win': win, 'state': state, 'choose': choose,
+        'preview_label': preview_label, 'source_label': source_label,
+        'layout_btn': layout_btn, 'note_label': note_label,
+        'selected_var': selected_var, 'default_var': default_var,
+        'b1': b1, 'note_text': note_text,
+    }
+    current['popup'] = popup
+    return popup
+
+
+def show_proposal(root, watcher, data, target, anchor, current):
+    popup = _get_popup(root, watcher, current)
+    win = popup['win']
+    state = popup['state']
+    choose = popup['choose']
+
+    state['gen'] += 1
+    my_gen = state['gen']
+    state['data'] = data
+    state['target'] = target
+    state['layout'] = normalize_layout(data['layout'])
+    state['text'] = data['text']
+    state['manual'] = False
+
+    rtl = data['direction'] == 'toHe'
+    justify = 'right' if rtl else 'left'
+    anc = 'e' if rtl else 'w'
+    popup['preview_label'].configure(
+        text=truncate(data['text'], 220), justify=justify, anchor=anc)
+    source_one = ' '.join(data['source_text'].split())
+    popup['source_label'].configure(
+        text='Original : ' + truncate(source_one, 110),
+        justify=justify, anchor=anc)
+    popup['selected_var'].set(state['layout'])
+    popup['default_var'].set(normalize_layout(
+        data.get('layout_default', data['layout'])))
+    popup['layout_btn'].configure(
+        text=layout_label(state['layout']) + '  \u25be')
+    popup['note_label'].configure(text=popup['note_text']())
+    popup['b1'].configure(
+        state='normal' if state['text'].strip() else 'disabled')
+
     win.update_idletasks()
     w = max(600, win.winfo_reqwidth())
     h = win.winfo_reqheight()
@@ -1660,7 +1789,7 @@ def show_proposal(root, watcher, data, target, anchor, current):
         win.focus_force()
     except Exception:
         pass
-    b1.focus_set()
+    popup['b1'].focus_set()
 
     mouse_buttons = (0x01, 0x02, 0x04)
     try:
@@ -1675,12 +1804,12 @@ def show_proposal(root, watcher, data, target, anchor, current):
         # fenetre (ou de son menu), sans dependre du focus : un simple clic
         # ailleurs ferme la proposition. Le bit 0x0001 attrape aussi un clic
         # tres bref, relache avant le passage suivant.
-        if current.get('win') is not win:
+        if state['gen'] != my_gen or current.get('win') is not win:
             return
         try:
             u32, _ = _win32()
             states = [u32.GetAsyncKeyState(vk) for vk in mouse_buttons]
-            if any(state & 0x8001 for state in states):
+            if any(st & 0x8001 for st in states):
                 pt = POINT()
                 u32.GetCursorPos(ctypes.byref(pt))
                 hit = u32.WindowFromPoint(pt)
@@ -1695,13 +1824,13 @@ def show_proposal(root, watcher, data, target, anchor, current):
         except Exception:
             pass
         try:
-            win.after(50, click_outside)
+            win.after(40, click_outside)
         except Exception:
             pass
 
     current['win'] = win
     current['choose'] = choose
-    win.after(30, click_outside)
+    win.after(25, click_outside)
 
 
 def _run_tk(watcher):
@@ -1711,7 +1840,7 @@ def _run_tk(watcher):
     root = tk.Tk()
     root.withdraw()
     root.title(APP_NAME)
-    current = {'win': None, 'choose': None}
+    current = {'win': None, 'choose': None, 'popup': None}
 
     def _reset_overlay():
         watcher.overlay_open = False
@@ -1721,9 +1850,15 @@ def _run_tk(watcher):
         current['choose'] = None
         if win is not None:
             try:
-                win.destroy()
+                win.withdraw()
             except Exception:
                 pass
+
+    def _prewarm():
+        try:
+            _get_popup(root, watcher, current)
+        except Exception:
+            pass
 
     def poll():
         stopped = False
@@ -1763,11 +1898,13 @@ def _run_tk(watcher):
         finally:
             if not stopped:
                 try:
-                    root.after(40, poll)
+                    delay = 10 if watcher.overlay_open else 20
+                    root.after(delay, poll)
                 except Exception:
                     _reset_overlay()
 
-    root.after(40, poll)
+    root.after(150, _prewarm)
+    root.after(20, poll)
     root.mainloop()
 
 

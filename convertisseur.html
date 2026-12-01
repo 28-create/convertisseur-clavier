@@ -1198,12 +1198,15 @@ if (settings.remember && savedText) input.value = savedText;
 // puis nettoye de la barre d'adresse pour eviter la persistance en historique.
 let fromQuery = false;
 try {
-  const q = new URLSearchParams(location.search).get('text');
+  let q = new URLSearchParams(location.search).get('text');
+  if (!q && location.hash && location.hash.startsWith('#text=')) {
+    q = decodeURIComponent(location.hash.slice(6));
+  }
   if (q) {
     input.value = q;
     fromQuery = true;
     if (window.history && typeof window.history.replaceState === 'function') {
-      window.history.replaceState(null, '', location.pathname + location.hash);
+      window.history.replaceState(null, '', location.pathname);
     }
   }
 } catch {}

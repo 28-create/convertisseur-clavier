@@ -208,6 +208,19 @@ def main():
     check('LoadingFlow : evaluate_js en erreur sans crash',
           not flow2.preloaded and crashed.urls == ['page.html'])
 
+    # 7. Ouverture rapide (mode --app navigateur + URI #text=).
+    u_plain = app.build_app_url('convertisseur.html')
+    check('build_app_url : URI file:///',
+          u_plain.startswith('file:///') and u_plain.endswith('convertisseur.html'))
+    u_pre = app.build_app_url('convertisseur.html', 'qkuo !')
+    check('build_app_url : fragment #text=',
+          u_pre is not None and '#text=qkuo%20%21' in u_pre)
+    check('build_app_url : trop long -> None (repli pywebview)',
+          app.build_app_url('convertisseur.html', 'a' * (app.MAX_HASH_PRELOAD + 1)) is None)
+    check('app.py : ouverture rapide branchee',
+          'open_fast(' in app_src and 'focus_existing_window' in app_src
+          and 'find_app_browser' in app_src)
+
     for name, passed, *_ in results:
         if not passed:
             ok = False

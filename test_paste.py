@@ -389,8 +389,10 @@ def proposal_state_checks():
     pw_src = read('paste_watch.py')
     for tok in ('skip_sensitive=True', '_is_password_focus',
                 'ES_PASSWORD', '_reset_overlay', 'UnregisterClassW',
-                '_wait_modifiers_up', 'OpenProcess', '_convert_to_hebrew('):
-        check('paste_watch P0/P1 : %s' % tok, tok in pw_src)
+                '_wait_modifiers_up', 'OpenProcess', '_convert_to_hebrew(',
+                'RegisterHotKey', '_convert_clipboard_now', '_get_popup',
+                'alpha_idx', '_prewarm'):
+        check('paste_watch P0/P1/perf : %s' % tok, tok in pw_src)
 
     # Non-regression P1 (E2) : phrases capitalisees tapees en clavier hebreu
     # sous Windows (Shift+lettre -> majuscule ASCII attachee a l'hebreu).
