@@ -221,6 +221,9 @@ def main():
     u_pre = app.build_app_url('convertisseur.html', 'qkuo !')
     check('build_app_url : fragment #text=',
           u_pre is not None and '#text=qkuo%20%21' in u_pre)
+    u_br = app.build_app_url('convertisseur.html', bridge={'port': 51234, 'token': 'abc123456789012345'}, open_section='shortcuts')
+    check('build_app_url : bridge + open_section',
+          u_br is not None and 'bridge=51234:' in u_br and 'open=shortcuts' in u_br)
     check('build_app_url : trop long -> None (repli pywebview)',
           app.build_app_url('convertisseur.html', 'a' * (app.MAX_HASH_PRELOAD + 1)) is None)
     check('app.py : ouverture rapide branchee',

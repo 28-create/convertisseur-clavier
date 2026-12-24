@@ -339,15 +339,41 @@ def find_app_browser():
     return None
 
 
-def build_app_url(page, preload_text=None):
+def read_bridge_info():
+    """Lit bridge.json du guetteur actif (port 127.0.0.1 + jeton), ou None."""
+    try:
+        import json
+        import paste_watch
+        path = paste_watch.bridge_info_path()
+        if not os.path.isfile(path):
+            return None
+        with open(path, encoding='utf-8') as f:
+            data = json.load(f)
+        port = int(data.get('port') or 0)
+        token = str(data.get('token') or '')
+        if 1024 <= port <= 65535 and len(token) >= 16:
+            return {'port': port, 'token': token}
+    except Exception:
+        pass
+    return None
+
+
+def build_app_url(page, preload_text=None, bridge=None, open_section=None):
     """Construit l'URI file:/// pour le mode --app (ou None si texte > 8 Ko)."""
     from pathlib import Path
+    from urllib.parse import quote
     url = Path(os.path.abspath(page)).as_uri()
+    parts = []
     if preload_text:
         if len(preload_text) > MAX_HASH_PRELOAD:
             return None
-        from urllib.parse import quote
-        url = url + '#text=' + quote(preload_text, safe='')
+        parts.append('text=' + quote(preload_text, safe=''))
+    if bridge and bridge.get('port') and bridge.get('token'):
+        parts.append('bridge=%d:%s' % (bridge['port'], quote(bridge['token'], safe='')))
+    if open_section:
+        parts.append('open=' + quote(str(open_section), safe=''))
+    if parts:
+        url = url + '#' + '&'.join(parts)
     return url
 
 
@@ -405,16 +431,17 @@ def focus_existing_window():
         return False
 
 
-def open_fast(page, preload_text=None):
+def open_fast(page, preload_text=None, open_section=None):
     """Ouverture rapide : fenetre deja ouverte (< 5 ms) ou Edge/Chrome --app."""
     if sys.platform != 'win32' or os.environ.get('CONVERTISSEUR_FORCE_WEBVIEW'):
         return False
-    if not preload_text and focus_existing_window():
+    if not preload_text and not open_section and focus_existing_window():
         return True
     browser = find_app_browser()
     if not browser:
         return False
-    url = build_app_url(page, preload_text)
+    bridge = read_bridge_info()
+    url = build_app_url(page, preload_text, bridge=bridge, open_section=open_section)
     if not url:
         return False
     try:
@@ -422,7 +449,7 @@ def open_fast(page, preload_text=None):
         subprocess.Popen([
             browser,
             '--app=' + url,
-            '--window-size=980,780',
+            '--window-size=1040,760',
             '--no-first-run',
             '--no-default-browser-check',
         ])

@@ -29,6 +29,7 @@ TRAY_ID = 1
 WM_APP = 0x8000
 WM_TRAY = WM_APP + 1
 WM_STOP = WM_APP + 2
+WM_RELOAD_CONFIG = WM_APP + 3
 WM_CLIPBOARDUPDATE = 0x031D
 WM_COMMAND = 0x0111
 WM_DESTROY = 0x0002
@@ -43,16 +44,36 @@ WH_KEYBOARD_LL = 13
 VK_CONTROL = 0x11
 VK_SHIFT = 0x10
 VK_MENU = 0x12
+VK_LSHIFT = 0xA0
+VK_RSHIFT = 0xA1
+VK_LCONTROL = 0xA2
+VK_RCONTROL = 0xA3
+VK_LMENU = 0xA4
+VK_RMENU = 0xA5
 VK_LWIN = 0x5B
 VK_RWIN = 0x5C
 VK_C = 0x43
 VK_V = 0x56
+VK_PRIOR = 0x21
+VK_NEXT = 0x22
+VK_END = 0x23
 VK_HOME = 0x24
+VK_LEFT = 0x25
+VK_UP = 0x26
 VK_RIGHT = 0x27
+VK_DOWN = 0x28
+VK_INSERT = 0x2D
+VK_DELETE = 0x2E
 VK_PAUSE = 0x13
 VK_SPACE = 0x20
 VK_RETURN = 0x0D
 VK_ESCAPE = 0x1B
+KEYEVENTF_EXTENDEDKEY = 0x0001
+KEYEVENTF_KEYUP = 0x0002
+EXTENDED_VKS = frozenset((
+    VK_HOME, VK_END, VK_LEFT, VK_RIGHT, VK_UP, VK_DOWN,
+    VK_INSERT, VK_DELETE, VK_PRIOR, VK_NEXT, VK_RCONTROL, VK_RMENU,
+))
 MAGIC = 0x434C5650  # "CLVP" : identifie nos propres evenements injectes
 
 # La detection reste volontairement prudente : un texte ambigu ne doit pas
@@ -440,6 +461,103 @@ def layout_label(layout):
     return 'AZERTY' if layout == 'azerty' else 'QWERTY'
 
 
+DEFAULT_HOTKEYS = {
+    'live': 'Ctrl+Alt+Space',
+    'live_alt': 'Pause',
+    'selection': 'Ctrl+Alt+S',
+    'clipboard': 'Ctrl+Alt+H',
+    'open': 'Ctrl+Alt+K',
+}
+
+_HK_MODS = {
+    'ctrl': 0x0002, 'control': 0x0002,
+    'alt': 0x0001,
+    'shift': 0x0004, 'maj': 0x0004,
+    'win': 0x0008, 'meta': 0x0008,
+}
+
+_HK_NAMED_VKS = {
+    'space': 0x20, 'espace': 0x20,
+    'pause': 0x13, 'break': 0x13,
+    'insert': 0x2D, 'ins': 0x2D,
+    'delete': 0x2E, 'del': 0x2E, 'suppr': 0x2E,
+    'home': 0x24, 'debut': 0x24,
+    'end': 0x23, 'fin': 0x23,
+    'tab': 0x09,
+    'enter': 0x0D, 'return': 0x0D, 'entree': 0x0D,
+    'backspace': 0x08,
+    'pageup': 0x21, 'pagedown': 0x22,
+}
+for _i in range(1, 13):
+    _HK_NAMED_VKS['f%d' % _i] = 0x6F + _i
+_BARE_ALLOWED_VKS = frozenset([0x13] + [0x6F + _i for _i in range(1, 13)])
+
+
+def parse_hotkey(spec):
+    """Parse 'Ctrl+Alt+Space' -> (mods_mask, vk, canonical_str) ou None.
+
+    Une chaine vide desactive le raccourci (rend (0, 0, '')).
+    Interdit les touches imprimables sans modificateur (ex. 'A' seul) ;
+    autorise Pause et F1..F12 seuls.
+    """
+    if spec is None:
+        return None
+    s = str(spec).strip()
+    if not s:
+        return (0, 0, '')
+    parts = [p.strip() for p in s.split('+') if p.strip()]
+    if not parts:
+        return (0, 0, '')
+    mods = 0
+    mod_names = []
+    key_tok = None
+    for p in parts:
+        low = p.lower()
+        if low in _HK_MODS:
+            bit = _HK_MODS[low]
+            if not (mods & bit):
+                mods |= bit
+                mod_names.append({0x0002: 'Ctrl', 0x0001: 'Alt',
+                                  0x0004: 'Shift', 0x0008: 'Win'}[bit])
+        elif key_tok is None:
+            key_tok = p
+        else:
+            return None
+    if not key_tok:
+        return None
+    low_k = key_tok.lower()
+    if low_k in _HK_NAMED_VKS:
+        vk = _HK_NAMED_VKS[low_k]
+        canon_k = {
+            0x20: 'Space', 0x13: 'Pause', 0x2D: 'Insert', 0x2E: 'Delete',
+            0x24: 'Home', 0x23: 'End', 0x09: 'Tab', 0x0D: 'Enter',
+            0x08: 'Backspace', 0x21: 'PageUp', 0x22: 'PageDown',
+        }.get(vk, key_tok.upper())
+    elif len(key_tok) == 1 and key_tok.isascii() and key_tok.isalnum():
+        ch = key_tok.upper()
+        vk = ord(ch)
+        canon_k = ch
+    else:
+        return None
+    if mods == 0 and vk not in _BARE_ALLOWED_VKS:
+        return None
+    ordered_mods = [m for m in ('Ctrl', 'Alt', 'Shift', 'Win') if m in mod_names]
+    canon = '+'.join(ordered_mods + [canon_k])
+    return (mods, vk, canon)
+
+
+def normalize_hotkeys(raw):
+    out = dict(DEFAULT_HOTKEYS)
+    if not isinstance(raw, dict):
+        return out
+    for action in DEFAULT_HOTKEYS:
+        if action in raw:
+            parsed = parse_hotkey(raw[action])
+            if parsed is not None:
+                out[action] = parsed[2]
+    return out
+
+
 def settings_path():
     """Fichier de reglages du guetteur (surchargeable pour les tests)."""
     override = os.environ.get(SETTINGS_ENV)
@@ -452,8 +570,12 @@ def settings_path():
     return os.path.join(base, 'ConvertisseurClavier', 'paste_watch.json')
 
 
+def bridge_info_path():
+    return os.path.join(os.path.dirname(settings_path()), 'bridge.json')
+
+
 def load_settings(path=None):
-    """Lit le clavier par defaut ; un fichier absent/casse rend AZERTY."""
+    """Lit les reglages du guetteur (clavier par defaut, auto_select, raccourcis)."""
     path = path or settings_path()
     raw = None
     try:
@@ -463,21 +585,43 @@ def load_settings(path=None):
         raw = None
     if not isinstance(raw, dict):
         raw = {}
-    return {'default_layout': normalize_layout(raw.get('default_layout'))}
+    auto_select = raw.get('auto_select')
+    if not isinstance(auto_select, bool):
+        auto_select = True
+    return {
+        'default_layout': normalize_layout(raw.get('default_layout')),
+        'auto_select': auto_select,
+        'hotkeys': normalize_hotkeys(raw.get('hotkeys')),
+    }
 
 
 def save_settings(settings, path=None):
     """Ecrit les reglages de facon atomique ; ne leve jamais d'exception."""
     path = path or settings_path()
-    layout = normalize_layout((settings or {}).get('default_layout'))
+    src = settings if isinstance(settings, dict) else {}
+    existing = load_settings(path) if os.path.isfile(path) else {
+        'default_layout': DEFAULT_LAYOUT,
+        'auto_select': True,
+        'hotkeys': dict(DEFAULT_HOTKEYS),
+    }
+    layout = normalize_layout(src.get('default_layout', existing['default_layout']))
+    auto_select = (src['auto_select'] if isinstance(src.get('auto_select'), bool)
+                   else existing['auto_select'])
+    hotkeys = (normalize_hotkeys(src['hotkeys'])
+               if isinstance(src.get('hotkeys'), dict)
+               else existing['hotkeys'])
+    payload = {
+        'default_layout': layout,
+        'auto_select': auto_select,
+        'hotkeys': hotkeys,
+    }
     tmp = path + '.tmp'
     try:
         folder = os.path.dirname(path)
         if folder:
             os.makedirs(folder, exist_ok=True)
         with open(tmp, 'w', encoding='utf-8', newline='\n') as f:
-            json.dump({'default_layout': layout}, f,
-                      ensure_ascii=True, indent=2)
+            json.dump(payload, f, ensure_ascii=True, indent=2)
             f.write('\n')
         os.replace(tmp, path)
         return True
@@ -661,6 +805,8 @@ def _win32():
         u32.GetWindowLongW.argtypes = [vp, ctypes.c_int]
         u32.GetAsyncKeyState.restype = ctypes.c_short
         u32.GetAsyncKeyState.argtypes = [ctypes.c_int]
+        u32.MapVirtualKeyW.restype = ui
+        u32.MapVirtualKeyW.argtypes = [ui, ui]
         u32.SendInput.restype = ui
         u32.SendInput.argtypes = [ui, ctypes.POINTER(INPUT), ctypes.c_int]
         u32.AttachThreadInput.restype = ctypes.c_int
@@ -758,7 +904,18 @@ class Watcher:
         self.icon_path = icon_path
         self.fix = fix_mod
         self.models = None
-        self.default_layout = load_settings()['default_layout']
+        cfg = load_settings()
+        self.default_layout = cfg['default_layout']
+        self.auto_select = cfg['auto_select']
+        self.hotkeys = dict(cfg['hotkeys'])
+        self.hotkey_status = {}
+        self._hotkeys = []
+        self._hk_actions = {}
+        self._bridge_server = None
+        self._bridge_thread = None
+        self._bridge_token = None
+        self._bridge_port = None
+        self._bridge_path = None
         self.queue = queue.Queue()
         self.paused = False
         self.proposal = None
@@ -796,14 +953,17 @@ class Watcher:
             skip_sensitive=True, max_chars=MAX_TEXT + 16)
         self._worker_thread = threading.Thread(target=self._worker, daemon=True)
         self._worker_thread.start()
+        self._start_bridge()
         self._thread = threading.Thread(target=self._win_main, daemon=True)
         self._thread.start()
         if not self.ready.wait(8):
             self.start_error = 'delai depasse au demarrage'
         if self.start_error:
+            self._stop_bridge()
             raise RuntimeError(self.start_error)
 
     def stop(self):
+        self._stop_bridge()
         if sys.platform == 'win32':
             try:
                 if self.hwnd:
@@ -814,6 +974,225 @@ class Watcher:
                 pass
         self.worker_stop.set()
         self.worker_event.set()
+
+    def _start_bridge(self):
+        """Pont HTTP strictement local (127.0.0.1, jeton aleatoire) pour
+        synchroniser les raccourcis, auto_select et packs avec l'interface."""
+        try:
+            import http.server
+            import secrets
+
+            watcher = self
+            token = secrets.token_urlsafe(24)
+
+            class _Handler(http.server.BaseHTTPRequestHandler):
+                def log_message(self, _fmt, *_args):
+                    pass
+
+                def _cors_headers(self):
+                    origin = self.headers.get('Origin')
+                    if origin in (None, 'null') or (
+                            origin and origin.startswith('http://127.0.0.1')):
+                        self.send_header('Access-Control-Allow-Origin',
+                                         origin or 'null')
+                    self.send_header('Access-Control-Allow-Headers',
+                                     'Content-Type, X-Conv-Token')
+                    self.send_header('Access-Control-Allow-Methods',
+                                     'GET, POST, OPTIONS')
+
+                def _send_json(self, code, obj):
+                    raw = json.dumps(obj, ensure_ascii=False).encode('utf-8')
+                    self.send_response(code)
+                    self._cors_headers()
+                    self.send_header('Content-Type',
+                                     'application/json; charset=utf-8')
+                    self.send_header('Content-Length', str(len(raw)))
+                    self.end_headers()
+                    self.wfile.write(raw)
+
+                def _check_auth(self):
+                    got = self.headers.get('X-Conv-Token') or ''
+                    if not secrets.compare_digest(got, token):
+                        self._send_json(403, {'error': 'forbidden'})
+                        return False
+                    return True
+
+                def do_OPTIONS(self):
+                    self.send_response(204)
+                    self._cors_headers()
+                    self.end_headers()
+
+                def do_GET(self):
+                    if not self._check_auth():
+                        return
+                    if self.path == '/config':
+                        try:
+                            import lang_packs
+                            inst = lang_packs.list_installed()
+                        except Exception:
+                            inst = []
+                        self._send_json(200, {
+                            'default_layout': watcher.default_layout,
+                            'auto_select': watcher.auto_select,
+                            'hotkeys': dict(watcher.hotkeys),
+                            'hotkey_status': dict(watcher.hotkey_status),
+                            'installed_packs': inst,
+                        })
+                        return
+                    self._send_json(404, {'error': 'not_found'})
+
+                def do_POST(self):
+                    if not self._check_auth():
+                        return
+                    try:
+                        n = int(self.headers.get('Content-Length') or '0')
+                    except ValueError:
+                        n = 0
+                    if n <= 0 or n > 600000:
+                        self._send_json(400, {'error': 'bad_length'})
+                        return
+                    try:
+                        body = json.loads(self.rfile.read(n).decode('utf-8'))
+                    except Exception:
+                        self._send_json(400, {'error': 'bad_json'})
+                        return
+                    if self.path == '/config':
+                        if not isinstance(body, dict):
+                            self._send_json(400, {'error': 'bad_body'})
+                            return
+                        ok = watcher.update_config(body)
+                        # Attendre brievement la re-inscription Win32
+                        if ok and sys.platform == 'win32' and watcher.hwnd:
+                            time.sleep(0.06)
+                        self._send_json(200 if ok else 500, {
+                            'ok': ok,
+                            'default_layout': watcher.default_layout,
+                            'auto_select': watcher.auto_select,
+                            'hotkeys': dict(watcher.hotkeys),
+                            'hotkey_status': dict(watcher.hotkey_status),
+                        })
+                        return
+                    if self.path == '/packs':
+                        try:
+                            import lang_packs
+                            action = body.get('action')
+                            pid = body.get('id')
+                            if action == 'install' and isinstance(body.get('raw'), str):
+                                raw_b = body['raw'].encode('utf-8')
+                                entry = lang_packs.CATALOG_BY_ID.get(pid)
+                                exp_sha = entry['sha256'] if entry else None
+                                lang_packs.install_from_bytes(
+                                    raw_b, expected_sha256=exp_sha)
+                                watcher._packs_mtime = None
+                            elif action == 'remove' and isinstance(pid, str):
+                                lang_packs.remove_pack(pid)
+                                watcher._packs_mtime = None
+                            else:
+                                self._send_json(400, {'error': 'bad_action'})
+                                return
+                            self._send_json(200, {
+                                'ok': True,
+                                'installed_packs': lang_packs.list_installed(),
+                            })
+                        except Exception as e:
+                            self._send_json(400, {'error': str(e)[:120]})
+                        return
+                    self._send_json(404, {'error': 'not_found'})
+
+            srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), _Handler)
+            srv.daemon_threads = True
+            port = srv.server_address[1]
+            self._bridge_server = srv
+            self._bridge_token = token
+            self._bridge_port = port
+            self._bridge_path = bridge_info_path()
+            folder = os.path.dirname(self._bridge_path)
+            if folder:
+                os.makedirs(folder, exist_ok=True)
+            tmp = self._bridge_path + '.tmp'
+            with open(tmp, 'w', encoding='utf-8', newline='\n') as f:
+                json.dump({'port': port, 'token': token, 'pid': os.getpid()}, f)
+            os.replace(tmp, self._bridge_path)
+            self._bridge_thread = threading.Thread(
+                target=srv.serve_forever, daemon=True)
+            self._bridge_thread.start()
+        except Exception:
+            self._bridge_server = None
+
+    def _stop_bridge(self):
+        srv = getattr(self, '_bridge_server', None)
+        self._bridge_server = None
+        if srv is not None:
+            try:
+                srv.shutdown()
+                srv.server_close()
+            except Exception:
+                pass
+        bp = getattr(self, '_bridge_path', None)
+        self._bridge_path = None
+        if bp and os.path.isfile(bp):
+            try:
+                os.remove(bp)
+            except OSError:
+                pass
+
+    def update_config(self, patch):
+        """Met a jour clavier par defaut, auto_select et raccourcis a chaud."""
+        new_cfg = {
+            'default_layout': normalize_layout(
+                patch.get('default_layout', self.default_layout)),
+            'auto_select': (patch['auto_select']
+                            if isinstance(patch.get('auto_select'), bool)
+                            else self.auto_select),
+            'hotkeys': (normalize_hotkeys(patch['hotkeys'])
+                        if isinstance(patch.get('hotkeys'), dict)
+                        else dict(self.hotkeys)),
+        }
+        if not save_settings(new_cfg):
+            return False
+        self.default_layout = new_cfg['default_layout']
+        self.auto_select = new_cfg['auto_select']
+        self.hotkeys = dict(new_cfg['hotkeys'])
+        if sys.platform == 'win32' and self.hwnd:
+            try:
+                _U32.PostMessageW(self.hwnd, WM_RELOAD_CONFIG, 0, 0)
+            except Exception:
+                pass
+        return True
+
+    def _register_hotkeys(self):
+        """Enregistre (ou re-enregistre a chaud) tous les raccourcis configures."""
+        u32, _ = _win32()
+        if not self.hwnd:
+            return
+        for hk_id in getattr(self, '_hotkeys', ()):
+            try:
+                u32.UnregisterHotKey(self.hwnd, hk_id)
+            except Exception:
+                pass
+        self._hotkeys = []
+        self._hk_actions = {}
+        status = {}
+        MOD_NOREPEAT = 0x4000
+        order = ('live', 'live_alt', 'selection', 'clipboard', 'open')
+        seen_combos = set()
+        for idx, action in enumerate(order, start=1):
+            spec = self.hotkeys.get(action, '')
+            parsed = parse_hotkey(spec)
+            if not parsed or not parsed[2]:
+                status[action] = {'spec': '', 'ok': True, 'disabled': True}
+                continue
+            mods, vk, canon = parsed
+            if (mods, vk) in seen_combos:
+                status[action] = {'spec': canon, 'ok': False, 'reason': 'duplicate'}
+                continue
+            seen_combos.add((mods, vk))
+            ok = bool(u32.RegisterHotKey(self.hwnd, idx, mods | MOD_NOREPEAT, vk))
+            if ok:
+                self._hotkeys.append(idx)
+                self._hk_actions[idx] = action
+            status[action] = {'spec': canon, 'ok': ok}
+        self.hotkey_status = status
 
     def wait(self):
         for t in (self._worker_thread, self._thread):
@@ -897,23 +1276,8 @@ class Watcher:
             if not self.hwnd:
                 raise OSError('CreateWindowExW: %d' % ctypes.get_last_error())
             self.listener_ok = bool(u32.AddClipboardFormatListener(self.hwnd))
-            # Raccourcis globaux en memoire (evite le delai ~1 s des .lnk et le
-            # lancement d'un nouveau processus PyInstaller ~2-8 s) :
-            #   Ctrl+Alt+H      -> conversion presse-papiers intelligente (~2 ms)
-            #   Ctrl+Alt+K      -> ouverture rapide de l'application (~200 ms)
-            #   Pause           -> convertir le texte en cours de frappe (sans selection)
-            #   Ctrl+Alt+Espace -> idem (pour PC portables sans touche Pause)
-            MOD_ALT, MOD_CONTROL, MOD_NOREPEAT = 0x0001, 0x0002, 0x4000
-            self._hotkeys = []
-            hotkey_specs = (
-                (1, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 0x48),
-                (2, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 0x4B),
-                (3, MOD_NOREPEAT, VK_PAUSE),
-                (4, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_SPACE),
-            )
-            for hk_id, mods, vk in hotkey_specs:
-                if u32.RegisterHotKey(self.hwnd, hk_id, mods, vk):
-                    self._hotkeys.append(hk_id)
+            # Raccourcis globaux en memoire (configurables a chaud).
+            self._register_hotkeys()
             self._add_tray()
             self.stop_handle = k32.CreateEventW(None, False, False, STOP_EVENT)
             stop_thread = None
@@ -984,13 +1348,20 @@ class Watcher:
             if msg == WM_CLIPBOARDUPDATE:
                 self._on_update()
                 return 0
+            if msg == WM_RELOAD_CONFIG:
+                self._register_hotkeys()
+                return 0
             if msg == 0x0312:  # WM_HOTKEY
-                if wparam == 1:  # Ctrl+Alt+H : conversion presse-papiers
+                action = self._hk_actions.get(wparam)
+                if action == 'clipboard':
                     self._convert_clipboard_async()
-                elif wparam == 2:  # Ctrl+Alt+K : ouvrir le convertisseur
+                elif action == 'open':
                     self._open_app()
-                elif wparam in (3, 4):  # Pause / Ctrl+Alt+Espace : saisie en direct
-                    self._convert_live_typing_async()
+                elif action == 'selection':
+                    self._convert_live_typing_async(selection_only=True)
+                elif action in ('live', 'live_alt'):
+                    self._convert_live_typing_async(
+                        selection_only=not self.auto_select)
                 return 0
             if msg == WM_TRAY:
                 code = lparam & 0xFFFF
@@ -1151,6 +1522,15 @@ class Watcher:
 
         threading.Thread(target=_run, daemon=True).start()
 
+    def _toggle_auto_select(self):
+        new_val = not self.auto_select
+        self.update_config({'auto_select': new_val})
+        msg = ('S\u00e9lection automatique activ\u00e9e (ligne en cours).'
+               if new_val else
+               'Mode s\u00e9lection manuelle uniquement activ\u00e9.')
+        threading.Thread(target=lambda: self._balloon(APP_NAME, msg),
+                         daemon=True).start()
+
     def _menu(self):
         u32, _ = _win32()
         menu = u32.CreatePopupMenu()
@@ -1161,13 +1541,21 @@ class Watcher:
         try:
             label = ('Reprendre la surveillance' if self.paused
                      else 'Suspendre la surveillance')
+            hk_live = self.hotkeys.get('live') or self.hotkeys.get('live_alt') or 'd\u00e9sactiv\u00e9'
+            hk_sel = self.hotkeys.get('selection') or 'd\u00e9sactiv\u00e9'
+            hk_open = self.hotkeys.get('open') or ''
             u32.AppendMenuW(menu, 0x1 | 0x2, 0,
-                            'Saisie directe : Pause ou Ctrl+Alt+Espace')
+                            'Direct : %s  |  S\u00e9lection : %s' % (hk_live, hk_sel))
             u32.AppendMenuW(menu, 0x800, 0, None)  # MF_SEPARATOR
             u32.AppendMenuW(menu, 0, 1, label)
-            u32.AppendMenuW(menu, 0, 2, 'Ouvrir le convertisseur (Ctrl+Alt+K)')
+            open_txt = ('Ouvrir le convertisseur (%s)' % hk_open
+                        if hk_open else 'Ouvrir le convertisseur')
+            u32.AppendMenuW(menu, 0, 2, open_txt)
+            u32.AppendMenuW(menu, 0, 6, 'Configurer les raccourcis\u2026')
             u32.AppendMenuW(menu, 0x800, 0, None)  # MF_SEPARATOR
             checked = 0x8  # MF_CHECKED
+            u32.AppendMenuW(menu, checked if self.auto_select else 0,
+                            7, 'S\u00e9lection automatique de la ligne (sans s\u00e9lectionner)')
             u32.AppendMenuW(menu, checked if self.default_layout == 'azerty' else 0,
                             4, 'Défaut si ambigu : AZERTY')
             u32.AppendMenuW(menu, checked if self.default_layout == 'qwerty' else 0,
@@ -1207,6 +1595,10 @@ class Watcher:
             self._toggle_pause()
         elif cmd == 2:
             self._open_app()
+        elif cmd == 6:
+            self._open_app(section='shortcuts')
+        elif cmd == 7:
+            self._toggle_auto_select()
         elif cmd == 4:
             self._change_default_layout('azerty')
         elif cmd == 5:
@@ -1263,41 +1655,107 @@ class Watcher:
         threading.Thread(target=self._convert_clipboard_now,
                          daemon=True).start()
 
-    def _send_keys(self, pairs):
-        """Envoie une sequence de touches [(vk, is_up), ...] marquee MAGIC."""
+    def _make_key_input(self, vk, up=False):
+        """Construit un INPUT clavier avec wScan reel et KEYEVENTF_EXTENDEDKEY
+        pour les touches de navigation (Home, Fleches, Insert, Delete...)."""
+        u32, _ = _win32()
+        ev = INPUT()
+        ev.type = 1  # INPUT_KEYBOARD
+        ev.u.ki.wVk = vk
+        try:
+            ev.u.ki.wScan = u32.MapVirtualKeyW(vk, 0) & 0xFFFF
+        except Exception:
+            ev.u.ki.wScan = 0
+        flags = 0
+        if vk in EXTENDED_VKS:
+            flags |= KEYEVENTF_EXTENDEDKEY
+        if up:
+            flags |= KEYEVENTF_KEYUP
+        ev.u.ki.dwFlags = flags
+        ev.u.ki.time = 0
+        ev.u.ki.dwExtraInfo = MAGIC
+        return ev
+
+    def _send_one_key(self, vk, up=False):
         try:
             u32, _ = _win32()
-            n = len(pairs)
-            events = (INPUT * n)()
-            for i, (vk, up) in enumerate(pairs):
-                events[i].type = 1  # INPUT_KEYBOARD
-                events[i].u.ki.wVk = vk
-                events[i].u.ki.wScan = 0
-                events[i].u.ki.dwFlags = 0x2 if up else 0
-                events[i].u.ki.time = 0
-                events[i].u.ki.dwExtraInfo = MAGIC
-            u32.SendInput(n, events, ctypes.sizeof(INPUT))
+            ev = self._make_key_input(vk, up=up)
+            u32.SendInput(1, ctypes.byref(ev), ctypes.sizeof(INPUT))
         except Exception:
             pass
 
-    def _wait_clip_seq(self, prev_seq, timeout=0.09):
+    def _send_chord(self, mod_vk, key_vk, hold=0.025):
+        """Envoie Mod+Touche de facon fiable (Word, Chrome, Electron, Notepad)
+        avec scan codes, EXTENDEDKEY et espacement court entre les evenements."""
+        self._send_one_key(mod_vk, up=False)
+        time.sleep(hold)
+        self._send_one_key(key_vk, up=False)
+        time.sleep(hold)
+        self._send_one_key(key_vk, up=True)
+        time.sleep(0.020)
+        self._send_one_key(mod_vk, up=True)
+
+    def _send_tap(self, vk, hold=0.020):
+        self._send_one_key(vk, up=False)
+        time.sleep(hold)
+        self._send_one_key(vk, up=True)
+
+    def _release_all_modifiers(self, timeout=0.90):
+        """Attend le relachement des touches Ctrl/Alt/Shift/Win apres le
+        raccourci, puis relache explicitement toute touche encore enfoncee."""
+        mods = (VK_CONTROL, VK_LCONTROL, VK_RCONTROL,
+                VK_MENU, VK_LMENU, VK_RMENU,
+                VK_SHIFT, VK_LSHIFT, VK_RSHIFT,
+                VK_LWIN, VK_RWIN)
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if not any(_key_down(vk) for vk in mods):
+                time.sleep(0.020)
+                return
+            time.sleep(0.010)
+        # Si l'utilisateur tient encore une touche modificatrice apres 900 ms,
+        # on envoie explicitement les key-up pour eviter Alt+Shift+Home / Ctrl+Alt+C.
+        released = False
+        for vk in (VK_LMENU, VK_RMENU, VK_LCONTROL, VK_RCONTROL,
+                   VK_LSHIFT, VK_RSHIFT, VK_LWIN, VK_RWIN):
+            if _key_down(vk):
+                self._send_one_key(vk, up=True)
+                released = True
+        if released:
+            time.sleep(0.025)
+
+    def _wait_clip_seq(self, prev_seq, timeout=0.22):
         u32, _ = _win32()
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             cur = u32.GetClipboardSequenceNumber()
             if cur != prev_seq:
                 return cur
-            time.sleep(0.005)
+            time.sleep(0.008)
         return u32.GetClipboardSequenceNumber()
 
-    def _convert_live_typing_now(self):
-        """Convertit directement ce que l'utilisateur est en train d'ecrire dans
-        n'importe quelle appli (Pause ou Ctrl+Alt+Espace), sans selection manuelle :
-          - si un texte est selectionne, analyse et convertit la selection ;
-          - sinon, selectionne la ligne jusqu'au curseur (Shift+Home),
-            identifie la partie bien ecrite vs la partie mal tapee
-            (AZERTY/QWERTY/Hebreu + packs telecharges), remplace uniquement le
-            necessaire, et restaure le presse-papiers d'origine.
+    def _restore_clipboard(self, saved_clip, clip_set):
+        if not saved_clip:
+            return
+        try:
+            u32, _ = _win32()
+            self.self_set_text = saved_clip
+            clip_set(saved_clip)
+            seq_r = u32.GetClipboardSequenceNumber()
+            self.pending_seq = seq_r
+            self.handled_seq = seq_r
+        except Exception:
+            self.self_set_text = None
+
+    def _convert_live_typing_now(self, selection_only=False):
+        """Convertit le texte dans n'importe quelle application Windows :
+          - selection_only=True : convertit uniquement la selection courante
+            (ne deplace jamais le curseur, ne fait jamais Shift+Home).
+          - selection_only=False : si un texte est selectionne, le convertit ;
+            sinon selectionne du curseur au debut de la ligne (LShift+Home
+            avec KEYEVENTF_EXTENDEDKEY + wScan), analyse le bien/mal ecrit
+            et remplace uniquement la partie mal tapee.
+        Dans tous les cas, restaure silencieusement le presse-papiers d'origine.
         """
         if not self._live_lock.acquire(blocking=False):
             return
@@ -1308,7 +1766,9 @@ class Watcher:
             fg = u32.GetForegroundWindow()
             if not fg or self._is_password_focus(fg):
                 return
-            self._wait_modifiers_up(timeout=0.35, wait_ctrl=True)
+            anchor = self._anchor(fg)
+            self._release_all_modifiers(timeout=0.90)
+
             from win32_clip import win32_clip
             clip_get, clip_set = win32_clip(skip_sensitive=True, max_chars=20000)
             saved_clip = ''
@@ -1317,33 +1777,30 @@ class Watcher:
             except Exception:
                 saved_clip = ''
 
-            seq0 = u32.GetClipboardSequenceNumber()
             captured = ''
             used_line_select = False
 
-            # Etape 1 : tester si l'utilisateur a deja une selection active.
-            self._send_keys(((VK_CONTROL, False), (VK_C, False),
-                             (VK_C, True), (VK_CONTROL, True)))
-            seq1 = self._wait_clip_seq(seq0, timeout=0.075)
+            # Etape 1 : copier la selection actuelle (Ctrl+C fiable avec LControl + wScan).
+            seq0 = u32.GetClipboardSequenceNumber()
+            self._send_chord(VK_LCONTROL, VK_C)
+            seq1 = self._wait_clip_seq(seq0, timeout=0.22 if selection_only else 0.14)
             if seq1 != seq0:
                 try:
                     cand = clip_get()
                 except Exception:
                     cand = ''
-                # VS Code / IDE copient toute la ligne avec '\n' sans selection.
-                if cand and not cand.endswith(('\n', '\r')):
-                    captured = cand
+                if cand:
+                    if selection_only or not cand.endswith(('\n', '\r')):
+                        captured = cand
 
-            # Etape 2 : pas de selection -> selectionner depuis le debut de ligne (Shift+Home).
-            if not captured:
+            # Etape 2 : en mode auto_select, si aucune selection -> LShift+Home (EXTENDEDKEY).
+            if not captured and not selection_only:
                 used_line_select = True
-                self._send_keys(((VK_SHIFT, False), (VK_HOME, False),
-                                 (VK_HOME, True), (VK_SHIFT, True)))
-                time.sleep(0.02)
+                self._send_chord(VK_LSHIFT, VK_HOME)
+                time.sleep(0.050)
                 seq_before = u32.GetClipboardSequenceNumber()
-                self._send_keys(((VK_CONTROL, False), (VK_C, False),
-                                 (VK_C, True), (VK_CONTROL, True)))
-                seq2 = self._wait_clip_seq(seq_before, timeout=0.095)
+                self._send_chord(VK_LCONTROL, VK_C)
+                seq2 = self._wait_clip_seq(seq_before, timeout=0.24)
                 if seq2 != seq_before:
                     try:
                         captured = clip_get()
@@ -1352,71 +1809,69 @@ class Watcher:
 
             if not captured or not captured.strip():
                 if used_line_select:
-                    self._send_keys(((VK_RIGHT, False), (VK_RIGHT, True)))
+                    self._send_tap(VK_RIGHT)
+                self._restore_clipboard(saved_clip, clip_set)
+                msg = ('S\u00e9lectionnez d\u2019abord un texte'
+                       if selection_only else 'Aucun texte d\u00e9tect\u00e9 sur la ligne')
+                self.queue.put(('toast', 'Rien \u00e0 convertir', msg, anchor))
                 return
 
-            # Etape 3 : analyse intelligente (bien ecrit vs mal ecrit + clavier AZERTY/QWERTY).
+            # Conserver un eventuel retour a la ligne final ajoute par Word.
+            trail_nl = ''
+            core_text = captured
+            if core_text.endswith('\r\n'):
+                trail_nl, core_text = '\r\n', core_text[:-2]
+            elif core_text.endswith('\n'):
+                trail_nl, core_text = '\n', core_text[:-1]
+            elif core_text.endswith('\r'):
+                trail_nl, core_text = '\r', core_text[:-1]
+
+            # Etape 3 : analyse intelligente (bien ecrit vs mal ecrit + AZERTY/QWERTY + packs).
             import smart_engine
             res = smart_engine.smart_convert(
-                captured, self.models, self.fix, self.default_layout,
+                core_text, self.models, self.fix, self.default_layout,
                 packs=self._get_packs(), explicit=True)
 
-            out = res['text'] if res['changed'] else None
+            out_core = res['text'] if res['changed'] else None
             label = res['label'] if res['changed'] else ''
 
-            # Repli sur selection explicite tres courte (ex. 1-3 lettres selectionnees)
-            if not out and not used_line_select:
+            # En selection explicite (ou mot tres court isole), forcer la conversion si besoin.
+            letters_n = sum(1 for ch in core_text if ch.isalpha())
+            if not out_core and (selection_only or (not used_line_select) or letters_n <= 3):
                 layout = normalize_layout(self.default_layout)
                 to_he, to_fr = self.fix.MAPS[layout]
-                direction = self.fix.autodir(captured)
+                direction = self.fix.autodir(core_text)
                 to_french = direction == 'toFr'
                 full = to_fr if to_french else to_he
                 swap = self.fix.CAPS_SWAP if layout == 'azerty' else None
-                fb = self.fix.convert_smart(captured, full, swap, to_french)
-                if fb and fb != captured:
-                    out = fb
+                fb = self.fix.convert_smart(core_text, full, swap, to_french)
+                if fb and fb != core_text:
+                    out_core = fb
                     label = ('H\u00e9breu \u2192 %s' if to_french
                              else '%s \u2192 H\u00e9breu') % layout_label(layout)
 
-            anchor = self._anchor(fg)
-            if out and out != captured:
+            if out_core and out_core != core_text:
+                out = out_core + trail_nl
                 self.self_set_text = out
                 clip_set(out)
                 seq_set = u32.GetClipboardSequenceNumber()
                 self.pending_seq = seq_set
                 self.handled_seq = seq_set
                 self.proposal = None
-                self._send_keys(((VK_CONTROL, False), (VK_V, False),
-                                 (VK_V, True), (VK_CONTROL, True)))
-                time.sleep(0.085)
-                # Restaure silencieusement le presse-papiers d'origine.
-                if saved_clip:
-                    try:
-                        self.self_set_text = saved_clip
-                        clip_set(saved_clip)
-                        seq_r = u32.GetClipboardSequenceNumber()
-                        self.pending_seq = seq_r
-                        self.handled_seq = seq_r
-                    except Exception:
-                        self.self_set_text = None
+                time.sleep(0.025)
+                self._send_chord(VK_LCONTROL, VK_V)
+                time.sleep(0.110)
+                self._restore_clipboard(saved_clip, clip_set)
                 detail = label
                 if res.get('kept_words', 0) > 0 and res.get('converted_words', 0) > 0:
                     detail = '%s \u00b7 %d mot(s) corrig\u00e9(s), %d conserv\u00e9(s)' % (
                         label, res['converted_words'], res['kept_words'])
-                self.queue.put(('toast', 'Converti en direct', detail, anchor))
+                title = 'S\u00e9lection convertie' if selection_only else 'Converti en direct'
+                self.queue.put(('toast', title, detail, anchor))
             else:
                 if used_line_select:
-                    # Remet le curseur a la fin sans toucher au texte ni au presse-papiers.
-                    self._send_keys(((VK_RIGHT, False), (VK_RIGHT, True)))
-                if saved_clip:
-                    try:
-                        self.self_set_text = saved_clip
-                        clip_set(saved_clip)
-                        seq_r = u32.GetClipboardSequenceNumber()
-                        self.pending_seq = seq_r
-                        self.handled_seq = seq_r
-                    except Exception:
-                        self.self_set_text = None
+                    self._send_tap(VK_RIGHT)
+                self._restore_clipboard(saved_clip, clip_set)
                 self.queue.put(('toast', 'Texte d\u00e9j\u00e0 bien \u00e9crit',
                                 'Aucune faute de clavier d\u00e9tect\u00e9e', anchor))
         except Exception:
@@ -1424,15 +1879,15 @@ class Watcher:
         finally:
             self._live_lock.release()
 
-    def _convert_live_typing_async(self):
+    def _convert_live_typing_async(self, selection_only=False):
         threading.Thread(target=self._convert_live_typing_now,
-                         daemon=True).start()
+                         args=(selection_only,), daemon=True).start()
 
-    def _open_app(self):
+    def _open_app(self, section=None):
         def _launch():
             try:
                 import app as app_mod
-                if app_mod.open_fast(self.html_path):
+                if app_mod.open_fast(self.html_path, open_section=section):
                     return
             except Exception:
                 pass
@@ -1622,17 +2077,7 @@ class Watcher:
     def _send_ctrl_v(self, wait_ctrl=False):
         try:
             self._wait_modifiers_up(wait_ctrl=wait_ctrl)
-            u32, _ = _win32()
-            events = (INPUT * 4)()
-            for i, (vk, up) in enumerate(((VK_CONTROL, False), (VK_V, False),
-                                          (VK_V, True), (VK_CONTROL, True))):
-                events[i].type = 1  # INPUT_KEYBOARD
-                events[i].u.ki.wVk = vk
-                events[i].u.ki.wScan = 0
-                events[i].u.ki.dwFlags = 0x2 if up else 0
-                events[i].u.ki.time = 0
-                events[i].u.ki.dwExtraInfo = MAGIC
-            u32.SendInput(4, events, ctypes.sizeof(INPUT))
+            self._send_chord(VK_LCONTROL, VK_V, hold=0.018)
         except Exception:
             pass
 

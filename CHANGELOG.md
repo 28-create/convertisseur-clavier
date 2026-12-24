@@ -1,5 +1,17 @@
 # Journal des modifications
 
+## v2.1.0 - 24 déc. 2026
+- **Correctif majeur du raccourci de conversion directe (`Ctrl+Alt+Espace` / `Pause`)** :
+  - Correction de l'injection clavier Win32 (`SendInput`) : codes matériels `wScan` via `MapVirtualKeyW`, drapeau `KEYEVENTF_EXTENDEDKEY` (`0x0001`) sur `VK_HOME` / `VK_RIGHT`, utilisation explicite de `VK_LSHIFT` et `VK_LCONTROL`, attente étendue et relâchement garanti de `Ctrl`/`Alt`/`Shift`/`Win` après le raccourci, espacement fiable entre événements clavier et délai presse-papiers adapté à Word, Chrome, Edge et Electron (WhatsApp/Discord).
+- **Mode « Sélection uniquement » + raccourci dédié (`Ctrl+Alt+S`)** :
+  - Possibilité de désactiver la sélection automatique de la ligne en cours (`auto_select`), depuis la fenêtre **Raccourcis** de l'application ou directement depuis le menu de la zone de notification Windows.
+  - Nouveau raccourci dédié **Convertir uniquement la sélection** (`Ctrl+Alt+S` par défaut) : convertit uniquement le texte sélectionné à la main sans jamais déplacer le curseur, en conservant les retours à la ligne Word et le presse-papiers d'origine.
+- **Raccourcis clavier entièrement personnalisables à chaud** :
+  - Nouvelle modale **Raccourcis clavier globaux** avec enregistreur de touches direct (cliquez puis appuyez sur la combinaison souhaitée : `Ctrl`/`Alt`/`Shift`/`Win` + touche, `Pause`, `F1`–`F12`, ou désactivation via `✕`).
+  - Synchronisation instantanée à chaud avec le guetteur Windows via un pont local authentifié strictement limité à `127.0.0.1` (`X-Conv-Token`, ré-enregistrement `RegisterHotKey` sans redémarrage et synchronisation des packs de langues téléchargés).
+- **Refonte visuelle pro et épurée (`convertisseur.html`)** :
+  - Interface clarifiée façon application desktop native (DeepL / Linear) : en-tête minimaliste sur une seule ligne, barre de modes sobre (`Auto (Intelligent)`, `Latin ⇄ Hébreu`, `QWERTY ⇄ AZERTY`), carte éditeur double-panneau unifiée avec bouton d'inversion centré, aperçu concis des segments conservés vs corrigés et pied de page discret.
+
 ## v2.0.0 - 24 déc. 2026
 - **Raccourci universel de conversion en cours de frappe (`Pause` ou `Ctrl+Alt+Espace`)** :
   - Fonctionne dans n'importe quelle application Windows (Word, Chrome, Edge, WhatsApp, Discord, Bloc-notes, Outlook…) **sans avoir à sélectionner le texte**.

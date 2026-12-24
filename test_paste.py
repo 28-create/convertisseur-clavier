@@ -284,6 +284,29 @@ def settings_checks():
         paste_watch.save_settings({'default_layout': 'dvorak'}, path)
         check('disposition inconnue -> AZERTY',
               paste_watch.load_settings(path)['default_layout'] == 'azerty')
+        # Non-regression v2.1 : auto_select et raccourcis personnalisables.
+        paste_watch.save_settings({
+            'default_layout': 'azerty',
+            'auto_select': False,
+            'hotkeys': {'live': 'Ctrl+Shift+Space', 'selection': 'Alt+Q',
+                        'live_alt': ''},
+        }, path)
+        loaded_hk = paste_watch.load_settings(path)
+        check('reglage auto_select persiste', loaded_hk['auto_select'] is False)
+        check('raccourcis personnalises persistes',
+              loaded_hk['hotkeys']['live'] == 'Ctrl+Shift+Space'
+              and loaded_hk['hotkeys']['selection'] == 'Alt+Q'
+              and loaded_hk['hotkeys']['live_alt'] == '',
+              str(loaded_hk['hotkeys']))
+        check('parse_hotkey valide/rejette',
+              paste_watch.parse_hotkey('ctrl+alt+espace') == (3, 0x20, 'Ctrl+Alt+Space')
+              and paste_watch.parse_hotkey('Pause') == (0, 0x13, 'Pause')
+              and paste_watch.parse_hotkey('A') is None
+              and paste_watch.parse_hotkey('') == (0, 0, ''))
+        # Touches etendues Win32 (correctif Shift+Home).
+        check('EXTENDED_VKS inclut Home et Right',
+              paste_watch.VK_HOME in paste_watch.EXTENDED_VKS
+              and paste_watch.VK_RIGHT in paste_watch.EXTENDED_VKS)
         old = os.environ.get(paste_watch.SETTINGS_ENV)
         try:
             os.environ[paste_watch.SETTINGS_ENV] = path
