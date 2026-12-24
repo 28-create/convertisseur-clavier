@@ -105,6 +105,12 @@ def main():
     check('verbe --paste-watch', d.paste_watch and not d.paste_stop)
     e = ap.parse_args(['--paste-stop'])
     check('verbe --paste-stop', e.paste_stop and not e.paste_watch)
+    f = ap.parse_args(['--list-langs'])
+    check('verbe --list-langs', f.list_langs and not f.install_lang)
+    g = ap.parse_args(['--install-lang', 'ru'])
+    check('verbe --install-lang', g.install_lang == 'ru')
+    h = ap.parse_args(['--remove-lang', 'ru'])
+    check('verbe --remove-lang', h.remove_lang == 'ru')
 
     # 4. conversion via fix-presse-papiers.py (source unique, aucune table
     #    dupliquee dans app.py)

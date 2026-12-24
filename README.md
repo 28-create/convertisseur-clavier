@@ -18,15 +18,24 @@ ou sur votre machine Windows.
 
 ## Fonctionnalités
 
+- **Raccourci universel en cours de frappe (`Pause` ou `Ctrl+Alt+Espace`)** :
+  dans n'importe quelle application Windows (Word, navigateur, WhatsApp,
+  Discord, Bloc-notes…), convertit instantanément ce que vous venez d'écrire
+  **sans rien sélectionner**, tout en restaurant votre presse-papiers.
+- **Détection intelligente par segments + reconnaissance AZERTY / QWERTY** :
+  distingue automatiquement ce qui est déjà bien écrit de ce qui a été mal
+  tapé (y compris les textes mixtes et les confusions **QWERTY ⇄ AZERTY**),
+  et conserve intacts les textes bilingues valides, URL et chemins.
+- **Langues additionnelles téléchargeables (optionnelles)** : Russe (JCUKEN),
+  Arabe (101), Grec, Ukrainien, Allemand (QWERTZ) et Espagnol — non
+  préinstallées dans l'application, téléchargeables au clic avec vérification
+  SHA-256 puis utilisables 100 % hors ligne.
 - Conversion **Français/Anglais ⇄ Hébreu** (claviers physiques AZERTY et QWERTY),
   sens détecté automatiquement, conversion en direct pendant la frappe.
 - Conversion **QWERTY ⇄ AZERTY**, avec sélecteur de sens intégré.
-- Interface en **français, anglais et hébreu** (langue détectée
-  automatiquement), prise en charge complète du RTL, thèmes
-  clair / sombre / automatique.
-- Interface principale modernisée : en-tête compact, espace de travail en
-  deux panneaux saisie/résultat, cartes historique et exemples, réglages en
-  tiroir avec sélecteurs et interrupteurs.
+- Interface moderne et pro en **français, anglais et hébreu** (RTL complet,
+  thèmes clair / sombre / automatique, barre de modes rapide, aperçu des
+  segments conservés vs corrigés, boutique de langues).
 - Réglages persistants en stockage local — rien ne quitte l'appareil.
 - Raccourci presse-papiers Windows : `Ctrl+C`, `Ctrl+Alt+H`, `Ctrl+V`.
 - **Surveillance avant `Ctrl+V`** : si le texte collé se lit nettement mieux

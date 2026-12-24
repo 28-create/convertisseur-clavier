@@ -32,6 +32,10 @@ jobs:
         run: python test_app.py
       - name: Surveillance du presse-papiers (detection, modele, autostart)
         run: python test_paste.py
+      - name: Moteur de segmentation intelligente (sans selection, AZERTY/QWERTY)
+        run: python test_smart.py
+      - name: Packs de langues telechargeables (catalogue, SHA-256, conversion)
+        run: python test_lang_packs.py
       - name: Detection de lecture (evaluation anti-regression)
         run: python test_ngrams.py
       - name: Extension (manifeste, CSP, cablage, conversions)

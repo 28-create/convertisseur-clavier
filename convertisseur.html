@@ -2,122 +2,291 @@
 <html lang="fr" dir="ltr" data-theme="light" data-fontsize="medium">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://28-create.github.io https://raw.githubusercontent.com">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Convertisseur de clavier Français ⇄ Hébreu (AZERTY / QWERTY), 100 % local.">
-<meta name="theme-color" content="#f4f6fb">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E  %3Cdefs%3E    %3ClinearGradient id=%22ckg%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E      %3Cstop offset=%220%22 stop-color=%22%234F46E5%22/%3E      %3Cstop offset=%221%22 stop-color=%22%237C3AED%22/%3E    %3C/linearGradient%3E  %3C/defs%3E  %3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22url(%23ckg)%22/%3E  %3Crect x=%2212%22 y=%2216%22 width=%2240%22 height=%2232%22 rx=%227%22 fill=%22%23FFFFFF%22/%3E  %3Ctext x=%2232%22 y=%2239%22 text-anchor=%22middle%22 font-family=%22system-ui,'Segoe UI',Arial,sans-serif%22 font-size=%2221%22 font-weight=%22bold%22 fill=%22%234F46E5%22%3EAא%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#f5f7fb">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E  %3Cdefs%3E    %3ClinearGradient id=%22ckg%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E      %3Cstop offset=%220%22 stop-color=%22%234338CA%22/%3E      %3Cstop offset=%221%22 stop-color=%22%237C3AED%22/%3E    %3C/linearGradient%3E  %3C/defs%3E  %3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22url(%23ckg)%22/%3E  %3Crect x=%2212%22 y=%2216%22 width=%2240%22 height=%2232%22 rx=%227%22 fill=%22%23FFFFFF%22/%3E  %3Ctext x=%2232%22 y=%2239%22 text-anchor=%22middle%22 font-family=%22system-ui,'Segoe UI',Arial,sans-serif%22 font-size=%2221%22 font-weight=%22bold%22 fill=%22%234338CA%22%3EAא%3C/text%3E%3C/svg%3E">
 <title>Convertisseur Clavier Français ⇄ Hébreu (AZERTY / QWERTY)</title>
 <style>
   :root {
     color-scheme: light;
-    --bg: #f4f6fb;
-    --bg-deep: #e9edf7;
+    --bg: #f5f7fb;
+    --bg-deep: #ebeef7;
     --card: #ffffff;
+    --surface: #f8fafd;
     --text: #0f172a;
-    --muted: #52617a;
-    --border: #d9e1ec;
-    --border-strong: #c3cfdf;
-    --accent: #4f46e5;
-    --accent-hover: #4338ca;
-    --accent-soft: rgba(79, 70, 229, .10);
-    --accent-softer: rgba(79, 70, 229, .055);
-    --out-bg: #f7f8fd;
-    --success: #0f766e;
-    --shadow: 0 24px 70px rgba(15, 23, 42, .22);
-    --card-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 18px 45px -28px rgba(15, 23, 42, .28);
-    --radius: 22px;
-    --radius-lg: 28px;
-    --radius-sm: 14px;
-    --primary-shadow: 0 10px 24px -12px rgba(79, 70, 229, .85);
+    --muted: #4b5972;
+    --border: #dde4f0;
+    --border-strong: #c2cee0;
+    --accent: #4338ca;
+    --accent-hover: #3730a3;
+    --accent-2: #7c3aed;
+    --accent-soft: rgba(67, 56, 202, .10);
+    --accent-softer: rgba(67, 56, 202, .055);
+    --out-bg: #f7f9fd;
+    --success: #047857;
+    --success-soft: rgba(4, 120, 87, .10);
+    --warn: #b45309;
+    --warn-soft: rgba(180, 83, 9, .10);
+    --shadow: 0 28px 80px rgba(15, 23, 42, .22);
+    --card-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 14px 36px -22px rgba(15, 23, 42, .22);
+    --radius: 20px;
+    --radius-lg: 24px;
+    --radius-sm: 12px;
+    --primary-shadow: 0 10px 24px -10px rgba(67, 56, 202, .72);
   }
   html[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #080e1a;
-    --bg-deep: #0c1424;
-    --card: #111a2b;
-    --text: #edf2fa;
-    --muted: #a3b2c7;
-    --border: #263449;
-    --border-strong: #35465f;
+    --bg: #090d16;
+    --bg-deep: #0d1322;
+    --card: #111827;
+    --surface: #0e1524;
+    --text: #f1f5f9;
+    --muted: #9aa9bf;
+    --border: #243045;
+    --border-strong: #364763;
     --accent: #a5b4fc;
     --accent-hover: #c7d2fe;
-    --accent-soft: rgba(165, 180, 252, .14);
+    --accent-2: #c4b5fd;
+    --accent-soft: rgba(165, 180, 252, .15);
     --accent-softer: rgba(165, 180, 252, .07);
-    --out-bg: #0d1626;
-    --success: #5eead4;
-    --shadow: 0 24px 70px rgba(0, 0, 0, .6);
-    --card-shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 18px 45px -28px rgba(0, 0, 0, .7);
-    --primary-shadow: 0 10px 24px -12px rgba(165, 180, 252, .45);
+    --out-bg: #0d1422;
+    --success: #34d399;
+    --success-soft: rgba(52, 211, 153, .13);
+    --warn: #fbbf24;
+    --warn-soft: rgba(251, 191, 36, .13);
+    --shadow: 0 28px 80px rgba(0, 0, 0, .68);
+    --card-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 16px 40px -22px rgba(0, 0, 0, .75);
+    --primary-shadow: 0 10px 24px -10px rgba(165, 180, 252, .45);
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
-  body { font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
-    background: radial-gradient(70rem 36rem at 8% -12%, var(--accent-soft), transparent 60%),
-      radial-gradient(55rem 30rem at 98% 0%, rgba(124, 58, 237, .10), transparent 62%),
+  body {
+    font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background:
+      radial-gradient(65rem 30rem at 5% -15%, var(--accent-soft), transparent 60%),
+      radial-gradient(50rem 26rem at 95% -5%, rgba(124, 58, 237, .09), transparent 62%),
       linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%);
     background-attachment: fixed;
-    color: var(--text); margin: 0; min-height: 100vh; line-height: 1.55;
-    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
-  body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1;
-    background-image: linear-gradient(rgba(100,116,139,.05) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(100,116,139,.05) 1px, transparent 1px);
-    background-size: 44px 44px;
-    mask-image: linear-gradient(180deg, rgba(0,0,0,.55), transparent 65%); }
-  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.1rem; }
-  .brand { display: flex; align-items: center; gap: .9rem; min-width: 0; }
-  .brand-mark { display: inline-flex; flex: 0 0 auto; width: 3.4rem; height: 3.4rem; border-radius: 18px; overflow: hidden; box-shadow: 0 12px 30px -12px rgba(79,70,229,.65), 0 0 0 1px rgba(255,255,255,.45) inset; }
+    color: var(--text); margin: 0; min-height: 100vh; line-height: 1.5;
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  /* Sticky modern app shell topbar */
+  .appbar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(255, 255, 255, .82);
+    backdrop-filter: blur(16px) saturate(1.4);
+    border-bottom: 1px solid var(--border);
+  }
+  html[data-theme="dark"] .appbar { background: rgba(17, 24, 39, .82); }
+  .appbar-inner {
+    max-width: 1180px; margin: 0 auto; padding: .68rem 1.25rem;
+    display: flex; align-items: center; justify-content: space-between; gap: .85rem; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: .72rem; min-width: 0; }
+  .brand-mark {
+    display: inline-flex; flex: 0 0 auto; width: 2.35rem; height: 2.35rem; border-radius: 12px;
+    overflow: hidden; box-shadow: 0 8px 20px -8px rgba(67, 56, 202, .75);
+  }
   .brand-mark svg { width: 100%; height: 100%; display: block; }
-  .brand h1 { font-size: clamp(1.2rem, 2.1vw, 1.7rem); line-height: 1.2; letter-spacing: -.03em; margin: 0; }
-  .top-actions { display: flex; align-items: center; gap: .55rem; flex: 0 0 auto; }
-  .local-pill { display: inline-flex; align-items: center; gap: .4rem; padding: .42rem .72rem; border: 1px solid var(--border); border-radius: 999px; background: rgba(255,255,255,.55); color: var(--muted); font-size: .78rem; font-weight: 650; backdrop-filter: blur(10px); }
-  html[data-theme="dark"] .local-pill { background: rgba(17,26,43,.65); }
-  .local-pill .ico { width: 1rem; height: 1rem; color: var(--success); }
-  #openSettings { width: 2.75rem; height: 2.75rem; padding: 0; border-radius: 14px; background: var(--card); border-color: var(--border); box-shadow: var(--card-shadow); }
-  #openSettings:hover { border-color: var(--accent); color: var(--accent); }
-  #openSettings svg { width: 1.2rem; height: 1.2rem; }
-  .hero { margin: 0 0 1.2rem; max-width: 72ch; }
-  .subtitle { color: var(--muted); margin: 0; font-size: 1rem; }
-  .subtitle code, .keyboard-hint code { background: var(--card); border: 1px solid var(--border); border-radius: 7px; padding: .08rem .4rem; color: var(--text); font-family: "Cascadia Code", "Segoe UI", monospace; font-size: .86em; }
-  .keyboard-hint { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .9rem; margin-top: .65rem; color: var(--muted); font-size: .8rem; }
-  .keyboard-hint .pair { display: inline-flex; align-items: center; gap: .38rem; }
-  .keyboard-hint .arrow { color: var(--accent); font-weight: 800; }
-  .keyboard-hint .sep { width: 1px; height: 1rem; background: var(--border); }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.15rem; margin-bottom: 1rem; box-shadow: var(--card-shadow); }
-  .workspace { padding: 1.05rem; border-radius: var(--radius-lg); }
-  .editor-panes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; align-items: stretch; }
-  .editor-pane { display: flex; flex-direction: column; min-width: 0; padding: .95rem; background: var(--out-bg); border: 1px solid var(--border); border-radius: 18px; transition: border-color .18s ease, background .18s ease; }
-  .editor-pane:focus-within { border-color: var(--border-strong); background: var(--card); }
-  .pane-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .55rem; min-height: 1.5rem; }
-  .lbl { font-weight: 700; font-size: .78rem; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
-  #stats { color: var(--muted); font-size: .76rem; white-space: nowrap; background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: .18rem .5rem; }
+  .brand-meta { display: flex; flex-direction: column; min-width: 0; }
+  .brand h1 { font-size: 1.02rem; font-weight: 750; line-height: 1.15; letter-spacing: -.02em; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand-sub { font-size: .72rem; color: var(--muted); display: flex; align-items: center; gap: .4rem; }
+  .local-pill {
+    display: inline-flex; align-items: center; gap: .3rem; color: var(--success);
+    font-size: .72rem; font-weight: 650;
+  }
+  .local-pill .ico { width: .85rem; height: .85rem; }
+
+  /* Center mode switcher pills */
+  .mode-pills {
+    display: inline-flex; align-items: center; gap: .22rem; padding: .24rem;
+    background: var(--out-bg); border: 1px solid var(--border); border-radius: 14px;
+    max-width: 100%; overflow-x: auto;
+  }
+  .mode-pill {
+    min-height: 2rem; padding: .34rem .75rem; border-radius: 10px;
+    border: 1px solid transparent; background: transparent; color: var(--muted);
+    font-size: .8rem; font-weight: 650; white-space: nowrap; box-shadow: none;
+  }
+  .mode-pill:hover { color: var(--text); background: var(--card); border-color: transparent; }
+  .mode-pill[aria-pressed="true"] {
+    background: var(--card); color: var(--accent); border-color: var(--border);
+    box-shadow: 0 2px 8px -4px rgba(15, 23, 42, .25);
+  }
+  .mode-pill .spark { color: var(--accent); font-weight: 800; }
+
+  .top-actions { display: flex; align-items: center; gap: .45rem; flex: 0 0 auto; }
+  .icon-btn {
+    width: 2.35rem; height: 2.35rem; padding: 0; min-height: 0; border-radius: 11px;
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+  }
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-softer); }
+  .icon-btn svg { width: 1.1rem; height: 1.1rem; }
+  #openPacks {
+    min-height: 2.35rem; padding: .38rem .75rem; border-radius: 11px; font-size: .8rem;
+    background: var(--card); border: 1px solid var(--border); color: var(--text);
+  }
+  #openPacks:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-softer); }
+  .count-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 1.25rem; height: 1.25rem; padding: 0 .35rem; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); font-size: .7rem; font-weight: 800;
+  }
+
+  /* Main content container */
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 1.25rem 1.25rem 3rem; }
+
+  /* Shortcut ribbon */
+  .shortcut-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap;
+    padding: .62rem .95rem; margin-bottom: 1rem;
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: var(--card-shadow); font-size: .8rem; color: var(--muted);
+  }
+  .shortcut-list { display: flex; align-items: center; gap: .6rem 1.15rem; flex-wrap: wrap; }
+  .shortcut-item { display: inline-flex; align-items: center; gap: .38rem; }
+  .shortcut-item strong { color: var(--text); font-weight: 650; }
+  kbd {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: .1rem .42rem; min-height: 1.38rem;
+    font-family: "Cascadia Code", "Segoe UI", monospace; font-size: .74rem; font-weight: 700;
+    color: var(--text); background: var(--out-bg); border: 1px solid var(--border-strong);
+    border-bottom-width: 2px; border-radius: 6px;
+  }
+  .subtitle-inline { color: var(--muted); font-size: .8rem; margin: 0; }
+
+  /* Studio Workspace Card */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.1rem; margin-bottom: 1rem;
+    box-shadow: var(--card-shadow);
+  }
+  .workspace { padding: 0; border-radius: var(--radius-lg); overflow: hidden; }
+  .studio-toolbar {
+    display: flex; align-items: center; justify-content: space-between; gap: .7rem; flex-wrap: wrap;
+    padding: .75rem 1.1rem; background: var(--surface); border-bottom: 1px solid var(--border);
+  }
+  .toolbar-left, .toolbar-right { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+  .pill-toggle {
+    display: inline-flex; align-items: center; gap: .42rem;
+    padding: .34rem .72rem; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--card); font-size: .78rem; font-weight: 650; color: var(--text); cursor: pointer;
+    user-select: none;
+  }
+  .pill-toggle:has(input:checked) { border-color: var(--accent); background: var(--accent-softer); color: var(--accent); }
+  .pill-toggle input { width: .92rem; height: .92rem; margin: 0; }
+  .layout-chip {
+    min-height: 2rem; padding: .3rem .68rem; border-radius: 999px; font-size: .78rem; font-weight: 700;
+    background: var(--card); border: 1px solid var(--border); color: var(--text);
+  }
+  .layout-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  .editor-panes {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    background: var(--card);
+  }
+  .editor-pane {
+    display: flex; flex-direction: column; min-width: 0; padding: 1rem 1.15rem 1.05rem;
+    transition: background .15s ease;
+  }
+  .editor-pane + .editor-pane {
+    border-inline-start: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .pane-head {
+    display: flex; align-items: center; justify-content: space-between; gap: .6rem;
+    margin-bottom: .6rem; min-height: 1.8rem; flex-wrap: wrap;
+  }
+  .lbl {
+    font-weight: 750; font-size: .74rem; letter-spacing: .07em; text-transform: uppercase;
+    color: var(--muted);
+  }
+  .pane-tools { display: flex; align-items: center; gap: .4rem; }
+  #stats {
+    color: var(--muted); font-size: .74rem; white-space: nowrap;
+    background: var(--out-bg); border: 1px solid var(--border); border-radius: 999px; padding: .15rem .52rem;
+  }
   #stats:has(small:empty) { visibility: hidden; }
-  textarea { width: 100%; min-height: 240px; padding: .85rem .95rem; resize: vertical; font: inherit; font-size: 1.1rem; color: var(--text); background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius-sm); transition: border-color .15s ease, box-shadow .15s ease; }
-  textarea::placeholder { color: var(--muted); opacity: .9; }
-  textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); outline: none; }
+  .mini-btn {
+    min-height: 1.85rem; padding: .22rem .6rem; font-size: .76rem; font-weight: 650;
+    border-radius: 9px; background: var(--out-bg); border: 1px solid var(--border); color: var(--muted);
+  }
+  .mini-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--card); }
+
+  textarea {
+    width: 100%; min-height: 245px; padding: .9rem 1rem; resize: vertical;
+    font: inherit; font-size: 1.1rem; line-height: 1.62; color: var(--text);
+    background: var(--out-bg); border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  textarea::placeholder { color: var(--muted); opacity: .88; }
+  textarea:focus {
+    background: var(--card); border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft); outline: none;
+  }
   html[data-fontsize="small"] textarea, html[data-fontsize="small"] .out { font-size: .95rem; }
   html[data-fontsize="large"] textarea, html[data-fontsize="large"] .out { font-size: 1.35rem; }
-  .converter-bar { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin: .7rem 0 0; flex-wrap: wrap; }
-  #detect { margin: 0; color: var(--muted); font-size: .8rem; min-height: 1.2rem; }
+
+  .out {
+    background: var(--card); padding: .9rem 1rem; white-space: pre-wrap; word-break: break-word;
+    min-height: 245px; flex: 1; border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 1.12rem; line-height: 1.62;
+  }
+  .out[dir="rtl"] { text-align: right; }
+
+  /* Smart segment status pill & diff breakdown */
+  .smart-badge {
+    display: inline-flex; align-items: center; gap: .35rem;
+    padding: .2rem .6rem; border-radius: 999px; font-size: .74rem; font-weight: 700;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .smart-badge.ok { background: var(--success-soft); color: var(--success); }
+  .diff-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .35rem;
+    margin-top: .65rem; padding: .5rem .65rem;
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    font-size: .78rem;
+  }
+  .diff-chip {
+    display: inline-flex; align-items: center; gap: .25rem;
+    padding: .16rem .48rem; border-radius: 7px; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+  }
+  .diff-chip.kept { background: var(--out-bg); color: var(--muted); border: 1px solid var(--border); }
+  .diff-chip.fixed { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+  .diff-chip .old { text-decoration: line-through; opacity: .7; }
+
+  .converter-bar { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin: .65rem 0 0; flex-wrap: wrap; }
+  #detect { margin: 0; color: var(--muted); font-size: .79rem; min-height: 1.15rem; }
   #detect:empty { display: none; }
   .converter-bar:has(#detect:empty):has(.seg[hidden]) { display: none; }
-  .seg { display: flex; gap: .25rem; background: var(--card); border: 1px solid var(--border); border-radius: 11px; padding: .2rem; }
-  .seg button { font-size: .74rem; font-weight: 700; padding: .3rem .6rem; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--muted); }
-  .seg button:hover { border-color: transparent; color: var(--text); background: var(--out-bg); }
-  .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: transparent; box-shadow: none; }
-  #layoutSuggest { align-items: center; margin: .7rem 0 0; padding: .55rem .65rem; background: var(--accent-softer); border: 1px solid var(--border); border-radius: 12px; gap: .45rem; }
-  #suggestText { font-size: .8rem; font-weight: 700; color: var(--muted); }
-  #suggestPreview { font-size: .82rem; color: var(--muted); display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
-  #suggestApply { font-size: .78rem; padding: .35rem .65rem; }
-  #suggestDismiss { width: 2rem; height: 2rem; padding: 0; border-radius: 9px; }
-  .out { background: var(--card); padding: .85rem .95rem; white-space: pre-wrap; word-break: break-word; min-height: 240px; flex: 1; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 1.12rem; line-height: 1.6; }
-  .out[dir="rtl"] { text-align: right; }
-  .workspace-actions { display: flex; justify-content: flex-end; margin-top: .85rem; padding-top: .9rem; border-top: 1px solid var(--border); }
+  .seg { display: flex; gap: .22rem; background: var(--out-bg); border: 1px solid var(--border); border-radius: 10px; padding: .2rem; }
+  .seg button { font-size: .74rem; font-weight: 700; padding: .28rem .58rem; min-height: 0; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); }
+  .seg button:hover { border-color: transparent; color: var(--text); background: var(--card); }
+  .seg button[aria-pressed="true"] { background: var(--card); color: var(--accent); border-color: var(--border); }
+
+  #layoutSuggest { align-items: center; margin: .65rem 0 0; padding: .5rem .65rem; background: var(--accent-softer); border: 1px solid var(--border); border-radius: 11px; gap: .45rem; }
+  #suggestText { font-size: .79rem; font-weight: 700; color: var(--muted); }
+  #suggestPreview { font-size: .81rem; color: var(--text); display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+  #suggestApply { font-size: .77rem; padding: .32rem .65rem; min-height: 0; }
+  #suggestDismiss { width: 1.9rem; height: 1.9rem; min-height: 0; padding: 0; border-radius: 8px; }
+
+  .workspace-actions {
+    display: flex; align-items: center; justify-content: space-between; gap: .7rem; flex-wrap: wrap;
+    padding: .8rem 1.15rem; background: var(--surface); border-top: 1px solid var(--border);
+  }
   .actions { margin: 0; justify-content: flex-end; }
-  .row { display: flex; gap: .5rem; flex-wrap: wrap; margin: .9rem 0 0; align-items: center; }
-  button { display: inline-flex; align-items: center; justify-content: center; gap: .48rem; padding: .58rem .95rem; min-height: 2.45rem; cursor: pointer; font: inherit; font-size: .88rem; font-weight: 650; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); transition: background .15s ease, border-color .15s ease, color .15s ease, transform .05s ease, box-shadow .15s ease; }
+  .row { display: flex; gap: .5rem; flex-wrap: wrap; margin: .75rem 0 0; align-items: center; }
+  button {
+    display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+    padding: .52rem .92rem; min-height: 2.35rem; cursor: pointer;
+    font: inherit; font-size: .85rem; font-weight: 650; border-radius: 11px;
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    transition: background .15s ease, border-color .15s ease, color .15s ease, transform .05s ease, box-shadow .15s ease;
+  }
   button:hover { border-color: var(--border-strong); background: var(--out-bg); }
   button:active { transform: translateY(1px); }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: var(--primary-shadow); }
@@ -125,39 +294,80 @@
   button.ghost { background: transparent; border-color: transparent; color: var(--muted); box-shadow: none; }
   button.ghost:hover { background: var(--out-bg); color: var(--text); }
   html[data-theme="dark"] button.primary { color: #101725; }
-  button .ico { width: 1.05rem; height: 1.05rem; flex: 0 0 auto; }
-  #copy { padding-inline: 1.1rem; }
+  button .ico { width: 1rem; height: 1rem; flex: 0 0 auto; }
+  #copy { padding-inline: 1.15rem; }
   #swap, #clear { color: var(--muted); }
   #swap:hover, #clear:hover { color: var(--text); }
-  input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width: 1.05rem; height: 1.05rem; }
-  .chips { margin-top: .15rem; }
-  .chips button { font-size: .8rem; font-weight: 550; padding: .45rem .7rem; background: var(--out-bg); border-radius: 10px; }
+  input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width: 1.02rem; height: 1.02rem; }
+
+  .chips { margin-top: .2rem; }
+  .chips button { font-size: .79rem; font-weight: 600; padding: .42rem .72rem; min-height: 2.05rem; background: var(--out-bg); border-radius: 10px; }
   .chips button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   .chips button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+  /* Bottom cards grid */
   .bottom-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 1rem; align-items: start; }
   .bottom-grid .card { margin-bottom: 0; }
-  .card h2 { margin: 0 0 .65rem; font-size: 1rem; letter-spacing: -.01em; }
+  .card h2 { margin: 0 0 .55rem; font-size: .95rem; font-weight: 750; letter-spacing: -.01em; }
   .section-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
   .section-head .ico { color: var(--accent); width: 1.05rem; height: 1.05rem; }
-  details summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; cursor: pointer; font-weight: 700; list-style: none; }
+  details summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; cursor: pointer; font-weight: 750; font-size: .95rem; list-style: none; }
   .summary-label { display: inline-flex; align-items: center; gap: .5rem; }
   .summary-label .ico { color: var(--accent); }
   details summary::-webkit-details-marker { display: none; }
-  details summary::after { content: ""; width: .5rem; height: .5rem; flex: 0 0 auto; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg) translateY(-2px); transition: transform .2s ease; }
+  details summary::after { content: ""; width: .48rem; height: .48rem; flex: 0 0 auto; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg) translateY(-2px); transition: transform .2s ease; }
   details[open] summary::after { transform: rotate(225deg) translate(-2px, -2px); }
   details[open] summary { margin-bottom: .65rem; }
-  #historyEmpty { color: var(--muted); font-size: .84rem; }
-  .hist { display: block; width: 100%; text-align: start; margin-bottom: .4rem; font-weight: 400; background: var(--out-bg); border-radius: 10px; padding: .55rem .65rem; min-height: 0; }
-  .hist:hover { background: var(--accent-softer); }
-  .hist-dir { font-size: .72rem; font-weight: 800; color: var(--accent); letter-spacing: .03em; }
-  .hist-time { font-size: .72rem; color: var(--muted); margin-inline-start: .5rem; }
-  .hist-io { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .84rem; }
-  .foot { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 1.6rem; }
+  #historyEmpty { color: var(--muted); font-size: .83rem; }
+  .hist { display: block; width: 100%; text-align: start; margin-bottom: .4rem; font-weight: 400; background: var(--out-bg); border-radius: 10px; padding: .52rem .68rem; min-height: 0; }
+  .hist:hover { background: var(--accent-softer); border-color: var(--accent); }
+  .hist-dir { font-size: .71rem; font-weight: 800; color: var(--accent); letter-spacing: .03em; }
+  .hist-time { font-size: .71rem; color: var(--muted); margin-inline-start: .5rem; }
+  .hist-io { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .83rem; }
+  .foot { text-align: center; color: var(--muted); font-size: .78rem; margin-top: 1.5rem; }
   .ico { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .flag { width: 1.2em; height: 1.2em; border-radius: 50%; vertical-align: -0.22em; margin-inline-end: .3rem; box-shadow: 0 0 0 1px var(--border); }
+  .flag { width: 1.15em; height: 1.15em; border-radius: 50%; vertical-align: -0.2em; margin-inline-end: .3rem; box-shadow: 0 0 0 1px var(--border); }
   [hidden] { display: none !important; }
   fieldset:disabled { opacity: .45; }
   fieldset:disabled input { cursor: not-allowed; }
+
+  /* Language Packs Drawer / Modal */
+  #packsOverlay { position: fixed; inset: 0; background: rgba(8, 13, 25, .48); backdrop-filter: blur(5px); display: none; z-index: 44; }
+  #packsOverlay.open { display: block; }
+  #packsModal {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -48%) scale(.97);
+    width: min(680px, 94vw); max-height: 86vh;
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 22px; box-shadow: var(--shadow); z-index: 45;
+    display: flex; flex-direction: column; overflow: hidden;
+    opacity: 0; visibility: hidden; transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s;
+  }
+  #packsModal.open { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1); transition: opacity .18s ease, transform .18s ease; }
+  .packs-body { padding: 1rem 1.2rem 1.25rem; overflow-y: auto; background: var(--bg); }
+  .packs-note { margin: 0 0 .85rem; font-size: .83rem; color: var(--muted); }
+  .packs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+  .pack-card {
+    display: flex; flex-direction: column; justify-content: space-between; gap: .65rem;
+    padding: .85rem .95rem; background: var(--card); border: 1px solid var(--border);
+    border-radius: 15px; transition: border-color .15s ease;
+  }
+  .pack-card.installed { border-color: var(--success); }
+  .pack-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  .pack-id { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+  .pack-badge {
+    width: 2.2rem; height: 2.2rem; border-radius: 10px; flex: 0 0 auto;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--accent-soft); color: var(--accent); font-size: .8rem; font-weight: 800;
+  }
+  .pack-title { font-weight: 750; font-size: .9rem; line-height: 1.2; }
+  .pack-native { font-size: .78rem; color: var(--muted); }
+  .pack-status { font-size: .71rem; font-weight: 700; padding: .15rem .48rem; border-radius: 999px; background: var(--out-bg); color: var(--muted); }
+  .pack-status.ok { background: var(--success-soft); color: var(--success); }
+  .pack-actions { display: flex; align-items: center; justify-content: space-between; gap: .45rem; }
+  .pack-size { font-size: .74rem; color: var(--muted); }
+  .pack-actions button { min-height: 1.95rem; padding: .28rem .68rem; font-size: .78rem; border-radius: 9px; }
+  .packs-status-msg { margin-top: .75rem; font-size: .8rem; color: var(--muted); min-height: 1.2rem; }
+
   /* Settings panel */
   #settingsOverlay { position: fixed; inset: 0; background: rgba(8, 15, 30, .42); backdrop-filter: blur(4px); display: none; z-index: 40; }
   #settingsOverlay.open { display: block; }
@@ -165,50 +375,41 @@
   html[dir="rtl"] #settingsPanel { transform: translateX(-105%); border-radius: 0 24px 24px 0; }
   #settingsPanel.open,
   html[dir="rtl"] #settingsPanel.open { transform: translateX(0); visibility: visible; transition: transform .24s cubic-bezier(.2,.8,.2,1); }
-  .panel-head { display: flex; align-items: center; justify-content: space-between; padding: 1.15rem 1.2rem; border-bottom: 1px solid var(--border); background: var(--card); }
-  .panel-head h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.02em; }
-  #closeSettings { padding: .4rem .7rem; font-size: .82rem; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; padding: 1.05rem 1.2rem; border-bottom: 1px solid var(--border); background: var(--card); }
+  .panel-head h2 { margin: 0; font-size: 1.08rem; letter-spacing: -.02em; }
+  #closeSettings { padding: .35rem .68rem; font-size: .82rem; min-height: 0; }
   .panel-body { padding: 1rem 1.15rem 1.4rem; overflow-y: auto; background: var(--bg); }
   .panel-body fieldset { border: 1px solid var(--border); border-radius: 14px; padding: .85rem .8rem .8rem; margin: 0 0 .8rem; min-width: 0; background: var(--card); }
   .panel-body legend { margin-bottom: .55rem; font-size: .72rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; padding: 0 .35rem; margin-inline-start: .2rem; }
   .sec-ico { display: inline-flex; vertical-align: -2px; margin-inline-end: .25rem; color: var(--accent); }
-  .radio-col { display: flex; flex-direction: column; gap: .28rem; }
-  .radio-col label { display: flex; align-items: center; gap: .55rem; padding: .48rem .55rem; border: 1px solid transparent; border-radius: 10px; cursor: pointer; font-size: .9rem; transition: background .15s ease, border-color .15s ease; }
+  .radio-col { display: flex; flex-direction: column; gap: .26rem; }
+  .radio-col label { display: flex; align-items: center; gap: .55rem; padding: .46rem .55rem; border: 1px solid transparent; border-radius: 10px; cursor: pointer; font-size: .89rem; transition: background .15s ease, border-color .15s ease; }
   .radio-col label:hover { background: var(--out-bg); }
   .radio-col label:has(input:checked) { background: var(--accent-softer); border-color: var(--border); }
-  .radio-col input[type="radio"] { appearance: none; -webkit-appearance: none; width: 1.05rem; height: 1.05rem; flex: 0 0 auto; border: 2px solid var(--border-strong); border-radius: 50%; display: grid; place-content: center; margin: 0; transition: border-color .15s ease; }
-  .radio-col input[type="radio"]::before { content: ""; width: .48rem; height: .48rem; border-radius: 50%; background: var(--accent); transform: scale(0); transition: transform .15s ease; }
+  .radio-col input[type="radio"] { appearance: none; -webkit-appearance: none; width: 1.02rem; height: 1.02rem; flex: 0 0 auto; border: 2px solid var(--border-strong); border-radius: 50%; display: grid; place-content: center; margin: 0; transition: border-color .15s ease; }
+  .radio-col input[type="radio"]::before { content: ""; width: .46rem; height: .46rem; border-radius: 50%; background: var(--accent); transform: scale(0); transition: transform .15s ease; }
   .radio-col input[type="radio"]:checked { border-color: var(--accent); }
   .radio-col input[type="radio"]:checked::before { transform: scale(1); }
-  .check { display: flex; align-items: center; gap: .7rem; margin: .3rem 0; padding: .35rem .1rem; cursor: pointer; font-size: .9rem; }
-  .check input[type="checkbox"] { appearance: none; -webkit-appearance: none; position: relative; width: 2.35rem; height: 1.3rem; flex: 0 0 auto; margin: 0; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--out-bg); transition: background .18s ease, border-color .18s ease; cursor: pointer; }
-  .check input[type="checkbox"]::after { content: ""; position: absolute; top: 2px; left: 2px; width: calc(1.3rem - 6px); height: calc(1.3rem - 6px); border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,.25); transition: transform .18s ease; }
+  .check { display: flex; align-items: center; gap: .7rem; margin: .28rem 0; padding: .32rem .1rem; cursor: pointer; font-size: .89rem; }
+  .check input[type="checkbox"] { appearance: none; -webkit-appearance: none; position: relative; width: 2.3rem; height: 1.28rem; flex: 0 0 auto; margin: 0; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--out-bg); transition: background .18s ease, border-color .18s ease; cursor: pointer; }
+  .check input[type="checkbox"]::after { content: ""; position: absolute; top: 2px; left: 2px; width: calc(1.28rem - 6px); height: calc(1.28rem - 6px); border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,.25); transition: transform .18s ease; }
   .check input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
-  .check input[type="checkbox"]:checked::after { transform: translateX(1.04rem); }
-  .panel-foot { padding: .9rem 1.15rem; border-top: 1px solid var(--border); display: flex; gap: .5rem; justify-content: flex-end; background: var(--card); }
-  @media (max-width: 820px) {
+  .check input[type="checkbox"]:checked::after { transform: translateX(1.02rem); }
+  .panel-foot { padding: .85rem 1.15rem; border-top: 1px solid var(--border); display: flex; gap: .5rem; justify-content: flex-end; background: var(--card); }
+
+  @media (max-width: 860px) {
     .editor-panes { grid-template-columns: 1fr; }
+    .editor-pane + .editor-pane { border-inline-start: 0; border-top: 1px solid var(--border); }
     .bottom-grid { grid-template-columns: 1fr; }
-    .editor-pane { padding: .8rem; }
-    textarea, .out { min-height: 190px; }
+    .packs-grid { grid-template-columns: 1fr; }
+    textarea, .out { min-height: 185px; }
   }
-  @media (max-width: 560px) {
-    .wrap { padding: 1.25rem .8rem 2.5rem; }
-    .brand-mark { width: 2.8rem; height: 2.8rem; border-radius: 15px; }
-    .brand h1 { font-size: 1.12rem; }
-    .local-pill { padding: .35rem .55rem; }
-    .local-pill span { display: none; }
-    #openSettings { width: 2.5rem; height: 2.5rem; }
-    .workspace { padding: .7rem; border-radius: 20px; }
-    .editor-pane { border-radius: 15px; }
-    .card { padding: .95rem; border-radius: 18px; }
+  @media (max-width: 580px) {
+    .appbar-inner { padding: .55rem .8rem; }
+    .wrap { padding: .95rem .75rem 2.2rem; }
     .workspace-actions { justify-content: stretch; }
     .actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
     #copy { grid-column: 1 / -1; }
-    .converter-bar { flex-wrap: wrap; }
-    #detect { white-space: normal; }
-    .seg { flex-wrap: wrap; max-width: 100%; }
-    .keyboard-hint .sep { display: none; }
     #settingsPanel { width: 100vw; border-radius: 0; }
     html[dir="rtl"] #settingsPanel { border-radius: 0; }
   }
@@ -219,62 +420,109 @@
 </head>
 <body>
 <noscript><div class="wrap"><p class="card">JavaScript est requis / JavaScript is required / נדרש JavaScript.</p></div></noscript>
-<main class="wrap">
-  <header class="top">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="ckg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4F46E5"/><stop offset="1" stop-color="#7C3AED"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#ckg)"/><rect x="12" y="16" width="40" height="32" rx="7" fill="#FFFFFF"/><text x="32" y="39" text-anchor="middle" font-family="system-ui,'Segoe UI',Arial,sans-serif" font-size="21" font-weight="bold" fill="#4F46E5">Aא</text></svg></span>
-      <h1 data-i18n="title">Convertisseur clavier Français ⇄ Hébreu</h1>
-    </div>
-    <div class="top-actions">
-      <span class="local-pill" role="note" data-i18n-aria="localOnly" aria-label="100 % local"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-2.9 7.6-7 9-4.1-1.4-7-4.5-7-9V6l7-3z"/><path d="M9.5 12l1.8 1.8 3.4-3.6"/></svg><span data-i18n="localOnly">100 % local</span></span>
-      <button id="openSettings" aria-haspopup="dialog" aria-controls="settingsPanel" aria-expanded="false" data-i18n-aria="settings" aria-label="Réglages"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M9.91 5.32 L10.05 2.81 A9.40 9.40 0 0 1 13.95 2.81 L14.09 5.32 A7.00 7.00 0 0 1 16.74 6.85 L18.99 5.71 A9.40 9.40 0 0 1 20.94 9.10 L18.83 10.47 A7.00 7.00 0 0 1 18.83 13.53 L20.94 14.90 A9.40 9.40 0 0 1 18.99 18.29 L16.74 17.15 A7.00 7.00 0 0 1 14.09 18.68 L13.95 21.19 A9.40 9.40 0 0 1 10.05 21.19 L9.91 18.68 A7.00 7.00 0 0 1 7.26 17.15 L5.01 18.29 A9.40 9.40 0 0 1 3.06 14.90 L5.17 13.53 A7.00 7.00 0 0 1 5.17 10.47 L3.06 9.10 A9.40 9.40 0 0 1 5.01 5.71 L7.26 6.85 A7.00 7.00 0 0 1 9.91 5.32Z"/></svg></button>
-    </div>
-  </header>
 
-  <section class="hero">
-    <p class="subtitle"><span data-i18n="subtitle">Collez un texte tapé avec le mauvais clavier, il est converti automatiquement.</span></p>
-    <div class="keyboard-hint" dir="ltr">
-      <span class="pair"><b>AZERTY</b> <code>qkuo</code> <span class="arrow" aria-hidden="true">↔</span> <code>שלום</code></span>
-      <span class="sep" aria-hidden="true"></span>
-      <span class="pair"><b>QWERTY</b> <code>akuo</code> <span class="arrow" aria-hidden="true">↔</span> <code>שלום</code></span>
+<header class="appbar">
+  <div class="appbar-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="ckg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4338CA"/><stop offset="1" stop-color="#7C3AED"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#ckg)"/><rect x="12" y="16" width="40" height="32" rx="7" fill="#FFFFFF"/><text x="32" y="39" text-anchor="middle" font-family="system-ui,'Segoe UI',Arial,sans-serif" font-size="21" font-weight="bold" fill="#4338CA">Aא</text></svg></span>
+      <div class="brand-meta">
+        <h1 data-i18n="title">Convertisseur clavier Français ⇄ Hébreu</h1>
+        <div class="brand-sub">
+          <span class="local-pill" role="note" data-i18n-aria="localOnly" aria-label="100 % local"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-2.9 7.6-7 9-4.1-1.4-7-4.5-7-9V6l7-3z"/><path d="M9.5 12l1.8 1.8 3.4-3.6"/></svg><span data-i18n="localOnly">100 % local</span></span>
+        </div>
+      </div>
     </div>
-  </section>
+
+    <nav class="mode-pills" id="modePills" aria-label="Mode">
+      <button type="button" class="mode-pill" data-quick="smart" aria-pressed="true"><span class="spark" aria-hidden="true">✦</span> <span data-i18n="pillSmart">Intelligent</span></button>
+      <button type="button" class="mode-pill" data-quick="hebrew" aria-pressed="false" data-i18n="pillHebrew">Latin ⇄ Hébreu</button>
+      <button type="button" class="mode-pill" data-quick="latin" aria-pressed="false">QWERTY ⇄ AZERTY</button>
+      <span id="packPills"></span>
+    </nav>
+
+    <div class="top-actions">
+      <button type="button" id="openPacks" aria-haspopup="dialog" aria-controls="packsModal">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <span data-i18n="packsBtn">Langues</span>
+        <span class="count-badge" id="packsCount">0</span>
+      </button>
+      <button type="button" id="quickTheme" class="icon-btn" data-i18n-aria="secTheme" aria-label="Thème"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
+      <button type="button" id="openSettings" class="icon-btn" aria-haspopup="dialog" aria-controls="settingsPanel" aria-expanded="false" data-i18n-aria="settings" aria-label="Réglages"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M9.91 5.32 L10.05 2.81 A9.40 9.40 0 0 1 13.95 2.81 L14.09 5.32 A7.00 7.00 0 0 1 16.74 6.85 L18.99 5.71 A9.40 9.40 0 0 1 20.94 9.10 L18.83 10.47 A7.00 7.00 0 0 1 18.83 13.53 L20.94 14.90 A9.40 9.40 0 0 1 18.99 18.29 L16.74 17.15 A7.00 7.00 0 0 1 14.09 18.68 L13.95 21.19 A9.40 9.40 0 0 1 10.05 21.19 L9.91 18.68 A7.00 7.00 0 0 1 7.26 17.15 L5.01 18.29 A9.40 9.40 0 0 1 3.06 14.90 L5.17 13.53 A7.00 7.00 0 0 1 5.17 10.47 L3.06 9.10 A9.40 9.40 0 0 1 5.01 5.71 L7.26 6.85 A7.00 7.00 0 0 1 9.91 5.32Z"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="shortcut-bar">
+    <div class="shortcut-list" dir="ltr">
+      <span class="shortcut-item"><kbd>Pause</kbd> / <kbd>Ctrl+Alt+Espace</kbd> <strong data-i18n="scLive">Convertir la frappe partout (sans sélectionner)</strong></span>
+      <span class="shortcut-item"><kbd>Ctrl+Alt+H</kbd> <span data-i18n="scClip">Presse-papiers</span></span>
+      <span class="shortcut-item"><kbd>Ctrl+Alt+K</kbd> <span data-i18n="scOpen">Ouvrir</span></span>
+    </div>
+    <p class="subtitle-inline" data-i18n="subtitle">Collez un texte tapé avec le mauvais clavier, il est converti automatiquement.</p>
+  </div>
 
   <section class="card workspace">
+    <div class="studio-toolbar">
+      <div class="toolbar-left">
+        <label class="pill-toggle">
+          <input type="checkbox" id="optSmart" checked>
+          <span data-i18n="smartToggle">Détection intelligente (sépare le bien écrit du mal écrit)</span>
+        </label>
+        <button type="button" id="layoutBtn" class="layout-chip" data-i18n-title="layoutSwitchTitle" title="Changer le clavier physique">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="7" cy="10.2" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="10.2" r="1" fill="currentColor" stroke="none"/><circle cx="17" cy="10.2" r="1" fill="currentColor" stroke="none"/><line x1="8.5" y1="14.5" x2="15.5" y2="14.5"/></svg>
+          <span id="layoutBtnLabel">AZERTY</span>
+        </button>
+      </div>
+      <div class="toolbar-right">
+        <span id="smartBadge" class="smart-badge" hidden></span>
+      </div>
+    </div>
+
     <div class="editor-panes">
       <div class="editor-pane">
         <div class="pane-head">
           <label class="lbl" for="input" data-i18n="inputLabel">Texte à convertir :</label>
-          <span id="stats"><small></small></span>
+          <div class="pane-tools">
+            <span id="stats"><small></small></span>
+            <button type="button" id="pasteBtn" class="mini-btn" data-i18n="paste">Coller</button>
+          </div>
         </div>
-        <textarea id="input" dir="auto" data-i18n-ph="placeholder" placeholder="Collez ici... ex: qkuo  ou  נםמחםור"></textarea>
+        <textarea id="input" dir="auto" data-i18n-ph="placeholder" placeholder="Collez ici... ex: Bonjour, ןם רםןד יןקמ  ou  qkuo"></textarea>
         <div class="converter-bar">
           <p id="detect" dir="auto" aria-live="polite"></p>
           <div class="seg" id="latinSeg" dir="ltr" hidden>
-            <button data-latindir="toAz" aria-pressed="true">QWERTY → AZERTY</button>
-            <button data-latindir="toQw" aria-pressed="false">AZERTY → QWERTY</button>
+            <button type="button" data-latindir="toAz" aria-pressed="true">QWERTY → AZERTY</button>
+            <button type="button" data-latindir="toQw" aria-pressed="false">AZERTY → QWERTY</button>
           </div>
         </div>
         <div id="layoutSuggest" class="row chips" hidden>
           <span role="status"><span id="suggestText"></span> <bdi id="suggestPreview"></bdi></span>
-          <button id="suggestApply" class="primary" data-i18n="suggestApply" aria-keyshortcuts="ArrowDown">Afficher cette lecture (↓)</button>
-          <button id="suggestDismiss" class="ghost" data-i18n-aria="suggestDismiss" aria-label="Ignorer pour ce texte">✕</button>
+          <button type="button" id="suggestApply" class="primary" data-i18n="suggestApply" aria-keyshortcuts="ArrowDown">Afficher cette lecture (↓)</button>
+          <button type="button" id="suggestDismiss" class="ghost" data-i18n-aria="suggestDismiss" aria-label="Ignorer pour ce texte">✕</button>
         </div>
       </div>
+
       <div class="editor-pane">
         <div class="pane-head">
           <span class="lbl" data-i18n="resultLabel">Résultat :</span>
+          <div class="pane-tools">
+            <button type="button" id="forceConvertBtn" class="mini-btn" hidden data-i18n="forceConvert">Forcer la conversion</button>
+          </div>
         </div>
         <div id="output" class="out" dir="auto"></div>
+        <div id="diffBar" class="diff-bar" hidden></div>
       </div>
     </div>
+
     <div class="workspace-actions">
       <div class="row actions">
-        <button id="convertBtn" class="primary" hidden data-i18n="convert">Convertir</button>
-        <button id="copy" class="primary" aria-keyshortcuts="Control+Enter Meta+Enter"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2"/></svg><span data-i18n="copy">Copier (Ctrl+Entrée)</span></button>
-        <button id="swap" data-i18n-title="swapTitle" title="Échanger entrée/sortie"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13"/><path d="M14 5l3 3-3 3"/><path d="M20 16H7"/><path d="M10 13l-3 3 3 3"/></svg><span data-i18n="swap">Inverser</span></button>
-        <button id="clear" data-i18n-title="clearTitle" title="Tout effacer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span data-i18n="clear">Effacer</span></button>
-        <button id="layoutBtn" data-i18n-title="layoutSwitchTitle" title="Changer le clavier physique"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3zM3 10h18v2H3zM3 14h18v2H3z"/><path d="M7 3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v2H7z"/></svg><span data-i18n="layoutSwitch">Clavier</span></button>
+        <button type="button" id="swap" data-i18n-title="swapTitle" title="Échanger entrée/sortie"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13"/><path d="M14 5l3 3-3 3"/><path d="M20 16H7"/><path d="M10 13l-3 3 3 3"/></svg><span data-i18n="swap">Inverser</span></button>
+        <button type="button" id="clear" data-i18n-title="clearTitle" title="Tout effacer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span data-i18n="clear">Effacer</span></button>
+      </div>
+      <div class="row actions">
+        <button type="button" id="convertBtn" class="primary" hidden data-i18n="convert">Convertir</button>
+        <button type="button" id="copy" class="primary" aria-keyshortcuts="Control+Enter Meta+Enter"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2"/></svg><span data-i18n="copy">Copier (Ctrl+Entrée)</span></button>
       </div>
     </div>
   </section>
@@ -285,24 +533,26 @@
         <summary><span class="summary-label"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-i18n="history">Historique</span></span></summary>
         <p id="historyEmpty" data-i18n="historyEmpty">Aucun élément — copiez un résultat pour le mémoriser (stockage local uniquement).</p>
         <div id="historyList"></div>
-        <div class="row"><button id="historyClear" data-i18n="historyClear">Tout effacer</button></div>
+        <div class="row"><button type="button" id="historyClear" data-i18n="historyClear">Tout effacer</button></div>
       </details>
     </section>
 
     <section class="card">
       <div class="section-head">
         <h2 data-i18n="examples">Exemples pour tester</h2>
-        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/></svg>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/></svg>
       </div>
       <div class="row chips" dir="ltr" id="heExamples">
-        <button data-ex="qkuo" data-mode="hebrew" data-layout="azerty">AZERTY : qkuo → שלום ?</button>
-        <button data-ex="akuo" data-mode="hebrew" data-layout="qwerty">QWERTY : akuo → שלום ?</button>
-        <button data-ex="נםמחםור" data-mode="hebrew">נםמחםור → bonjour ?</button>
-        <button data-ex="Bםמחםור" data-mode="hebrew" data-layout="azerty">Bםמחםור → Bonjour ?</button>
+        <button type="button" data-ex="Bonjour tout le monde, חק ה/ןד נןקמ" data-mode="hebrew" data-smart="1">✦ Mixte FR + HE : Bonjour, חק ה/ןד נןקמ</button>
+        <button type="button" data-ex="שלום לכולם, nv qkunl vhuo" data-mode="hebrew" data-smart="1">✦ Mixte HE + AZERTY : שלום, nv qkunl</button>
+        <button type="button" data-ex="sqlut co;;ent cq vq qvec ton q;i" data-mode="hebrew" data-smart="1">✦ Faute QWERTY : sqlut co;;ent cq vq</button>
+        <button type="button" data-ex="qkuo" data-mode="hebrew" data-layout="azerty">AZERTY : qkuo → שלום</button>
+        <button type="button" data-ex="akuo" data-mode="hebrew" data-layout="qwerty">QWERTY : akuo → שלום</button>
+        <button type="button" data-ex="Bםמחםור" data-mode="hebrew" data-layout="azerty">Bםמחםור → Bonjour</button>
       </div>
       <div class="row chips" dir="ltr" id="latinExamples" hidden>
-        <button data-ex="qwerty" data-mode="latin" data-latindir="toAz">qwerty → azerty ?</button>
-        <button data-ex="azerty" data-mode="latin" data-latindir="toQw">azerty → qwerty ?</button>
+        <button type="button" data-ex="qwerty" data-mode="latin" data-latindir="toAz">qwerty → azerty ?</button>
+        <button type="button" data-ex="azerty" data-mode="latin" data-latindir="toQw">azerty → qwerty ?</button>
       </div>
     </section>
   </div>
@@ -310,11 +560,30 @@
   <footer class="foot"><small data-i18n="footNote">100 % local — aucune donnée envoyée.</small></footer>
 </main>
 
+<!-- Boutique de langues telechargeables (aucun pack preinstalle dans l'appli) -->
+<div id="packsOverlay"></div>
+<section id="packsModal" role="dialog" aria-modal="true" aria-labelledby="packsTitle" inert>
+  <div class="panel-head">
+    <h2 id="packsTitle" data-i18n="packsTitle">Langues additionnelles (téléchargeables)</h2>
+    <button type="button" id="closePacks" class="ghost" data-i18n="close">Fermer</button>
+  </div>
+  <div class="packs-body">
+    <p class="packs-note" data-i18n="packsDesc">Ces langues ne sont pas préinstallées pour garder l’application légère. Téléchargez uniquement celles dont vous avez besoin (vérifiées par SHA-256, stockées localement hors ligne).</p>
+    <div id="packsGrid" class="packs-grid"></div>
+    <div id="packsStatus" class="packs-status-msg" role="status" aria-live="polite"></div>
+  </div>
+  <div class="panel-foot">
+    <input type="file" id="packFileInput" accept=".json" hidden>
+    <button type="button" id="importPackBtn" data-i18n="packImport">Importer un fichier .json</button>
+    <button type="button" id="donePacks" class="primary" data-i18n="close">Fermer</button>
+  </div>
+</section>
+
 <div id="settingsOverlay"></div>
 <aside id="settingsPanel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" inert>
   <div class="panel-head">
     <h2 id="settingsTitle" data-i18n="settingsTitle">Réglages</h2>
-    <button id="closeSettings" class="ghost" data-i18n="close">Fermer</button>
+    <button type="button" id="closeSettings" class="ghost" data-i18n="close">Fermer</button>
   </div>
   <div class="panel-body">
     <fieldset>
@@ -373,8 +642,8 @@
     </fieldset>
   </div>
   <div class="panel-foot">
-    <button id="resetSettings" data-i18n="reset">Réinitialiser</button>
-    <button id="doneSettings" class="primary" data-i18n="close">Fermer</button>
+    <button type="button" id="resetSettings" data-i18n="reset">Réinitialiser</button>
+    <button type="button" id="doneSettings" class="primary" data-i18n="close">Fermer</button>
   </div>
 </aside>
 
@@ -481,15 +750,27 @@ const MAPS = {
 };
 
 // --- i18n ---
-const APP_VERSION = '1.16.1';
+const APP_VERSION = '2.0.0';
 const I18N = {
   fr: { title: 'Convertisseur clavier {la} ⇄ {he}', settings: 'Réglages',
     docTitle: 'Convertisseur Clavier {la} ⇄ {he} (AZERTY / QWERTY)',
     docDesc: 'Convertisseur de clavier {la} ⇄ {he} (AZERTY / QWERTY), 100 % local.',
-    subtitle: "Collez un texte tapé avec le mauvais clavier, il est converti automatiquement.",
+    subtitle: 'Collez un texte : seul ce qui a été mal tapé est converti.',
     inputLabel: 'Texte à convertir :', resultLabel: 'Résultat :',
-    placeholder: 'Collez ici... ex: qkuo  ou  נםמחםור',
+    placeholder: 'Collez ici... ex: Bonjour, חק ה/ןד נןקמ  ou  qkuo',
     swap: 'Inverser', swapTitle: 'Échanger entrée et sortie', clear: 'Effacer', clearTitle: 'Tout effacer', convert: 'Convertir', copy: 'Copier (Ctrl+Entrée)',
+    paste: 'Coller', forceConvert: 'Forcer la conversion',
+    pillSmart: 'Intelligent', pillHebrew: 'Latin ⇄ Hébreu',
+    packsBtn: 'Langues', packsTitle: 'Langues additionnelles (téléchargeables)',
+    packsDesc: 'Ces langues ne sont pas préinstallées pour garder l’application légère. Téléchargez uniquement celles dont vous avez besoin (vérifiées par SHA-256, stockées localement hors ligne).',
+    packDownload: 'Télécharger', packDownloading: 'Téléchargement…', packInstalled: 'Installé',
+    packAvailable: 'Non installé', packRemove: 'Supprimer', packUse: 'Utiliser',
+    packImport: 'Importer un fichier .json', packDone: 'Pack installé et prêt hors ligne : {name}.',
+    packRemoved: 'Pack supprimé : {name}.', packErr: 'Téléchargement impossible ({name}) : {err}',
+    scLive: 'Convertir la frappe partout (sans sélectionner)', scClip: 'Presse-papiers', scOpen: 'Ouvrir',
+    smartToggle: 'Détection intelligente (sépare le bien écrit du mal écrit)',
+    smartOk: 'Texte déjà bien écrit', smartFixed: '{label} · {n} mot(s) corrigé(s), {k} conservé(s)',
+    smartAll: '{label}', keptTag: 'Conservé',
     examples: 'Exemples pour tester', settingsTitle: 'Réglages', close: 'Fermer',
     secLang: "Langue d'interface", secMode: 'Mode de conversion',
     langFr: 'Français', langEn: 'Anglais', langHe: 'Hébreu',
@@ -508,14 +789,27 @@ const I18N = {
     detectedFr: 'Détecté : texte latin → converti vers hébreu (mode {layout}).',
     forcedHe: 'Converti vers hébreu (mode {layout}).', forcedFr: 'Converti vers {layout}.',
     dirLatinAz: 'Converti QWERTY → AZERTY.', dirLatinQw: 'Converti AZERTY → QWERTY.',
+    dirPack: 'Converti avec {pack} ({layout}).',
     copied: 'Copié !', copyFail: 'Copie impossible dans ce navigateur.', chars: '{n} caractères', suggestRead: 'Se lit mieux en clavier {layout} :', suggestApply: 'Afficher cette lecture (↓)', suggestDismiss: 'Ignorer pour ce texte', layoutSwitch: 'Clavier', layoutSwitchTitle: 'Changer le clavier physique', localOnly: '100 % local', footNote: '100 % local — aucune donnée envoyée.' },
   en: { title: '{la} ⇄ {he} keyboard converter', settings: 'Settings',
     docTitle: '{la} ⇄ {he} Keyboard Converter (AZERTY / QWERTY)',
     docDesc: '{la} ⇄ {he} keyboard converter (AZERTY / QWERTY), 100% local.',
-    subtitle: 'Paste text typed with the wrong layout, it gets converted automatically.',
+    subtitle: 'Paste text: only the mistyped portion gets converted.',
     inputLabel: 'Text to convert:', resultLabel: 'Result:',
-    placeholder: 'Paste here... e.g. akuo or שלום',
+    placeholder: 'Paste here... e.g. Hello, יקךךם or akuo',
     swap: 'Swap', swapTitle: 'Swap input and output', clear: 'Clear', clearTitle: 'Clear everything', convert: 'Convert', copy: 'Copy (Ctrl+Enter)',
+    paste: 'Paste', forceConvert: 'Force conversion',
+    pillSmart: 'Smart', pillHebrew: 'Latin ⇄ Hebrew',
+    packsBtn: 'Languages', packsTitle: 'Additional languages (downloadable)',
+    packsDesc: 'These languages are not preinstalled to keep the app lightweight. Download only what you need (SHA-256 verified, stored offline locally).',
+    packDownload: 'Download', packDownloading: 'Downloading…', packInstalled: 'Installed',
+    packAvailable: 'Not installed', packRemove: 'Remove', packUse: 'Use',
+    packImport: 'Import .json file', packDone: 'Pack installed for offline use: {name}.',
+    packRemoved: 'Pack removed: {name}.', packErr: 'Download failed ({name}): {err}',
+    scLive: 'Convert live typing anywhere (no selection)', scClip: 'Clipboard', scOpen: 'Open',
+    smartToggle: 'Smart detection (keeps well-written text intact)',
+    smartOk: 'Text is already well-written', smartFixed: '{label} · {n} word(s) fixed, {k} kept',
+    smartAll: '{label}', keptTag: 'Kept',
     examples: 'Try with examples', settingsTitle: 'Settings', close: 'Close',
     secLang: 'Interface language', secMode: 'Conversion mode',
     langFr: 'French', langEn: 'English', langHe: 'Hebrew',
@@ -534,14 +828,27 @@ const I18N = {
     detectedFr: 'Detected: Latin text → converted to Hebrew ({layout} mode).',
     forcedHe: 'Converted to Hebrew ({layout} mode).', forcedFr: 'Converted to {layout}.',
     dirLatinAz: 'Converted QWERTY → AZERTY.', dirLatinQw: 'Converted AZERTY → QWERTY.',
+    dirPack: 'Converted with {pack} ({layout}).',
     copied: 'Copied!', copyFail: 'Copy failed in this browser.', chars: '{n} characters', suggestRead: 'Reads better with a {layout} keyboard:', suggestApply: 'Show this reading (↓)', suggestDismiss: 'Ignore for this text', layoutSwitch: 'Keyboard', layoutSwitchTitle: 'Switch physical keyboard', localOnly: '100% local', footNote: '100% local — no data sent.' },
   he: { title: 'ממיר מקלדת {la} ⇄ {he}', settings: 'הגדרות',
     docTitle: 'ממיר מקלדת {la} ⇄ {he} (AZERTY / QWERTY)',
     docDesc: 'ממיר מקלדת {la} ⇄ {he} (AZERTY / QWERTY), 100% מקומי.',
-    subtitle: 'הדביקו טקסט שהוקלד עם פריסה שגויה, והוא יומר אוטומטית.',
+    subtitle: 'הדביקו טקסט: רק החלק שהוקלד בשגיאה יומר אוטומטית.',
     inputLabel: 'טקסט להמרה:', resultLabel: 'תוצאה:',
-    placeholder: 'הדביקו כאן... למשל akuo או שלום',
+    placeholder: 'הדביקו כאן... למשל שלום, nv qkuol או akuo',
     swap: 'החלפה', swapTitle: 'החלפה בין קלט לתוצאה', clear: 'ניקוי', clearTitle: 'ניקוי הכל', convert: 'המרה', copy: 'העתקה \u2066(Ctrl+Enter)\u2069',
+    paste: 'הדבקה', forceConvert: 'המרה כפויה',
+    pillSmart: 'חכם', pillHebrew: 'לטינית ⇄ עברית',
+    packsBtn: 'שפות', packsTitle: 'שפות נוספות (להורדה)',
+    packsDesc: 'שפות אלו אינן מותקנות מראש כדי לשמור על יישום קל. הורידו רק את הנדרשות (מאומתות ב-SHA-256, נשמרות מקומית).',
+    packDownload: 'הורדה', packDownloading: 'מוריד…', packInstalled: 'מותקן',
+    packAvailable: 'לא מותקן', packRemove: 'הסרה', packUse: 'שימוש',
+    packImport: 'ייבוא קובץ .json', packDone: 'החבילה הותקנה לשימוש מקומי: {name}.',
+    packRemoved: 'החבילה הוסרה: {name}.', packErr: 'ההורדה נכשלה ({name}): {err}',
+    scLive: 'המרת הקלדה חיה בכל יישום (ללא סימון)', scClip: 'לוח גזירים', scOpen: 'פתיחה',
+    smartToggle: 'זיהוי חכם (מפריד בין טקסט תקין לשגוי)',
+    smartOk: 'הטקסט כבר כתוב נכון', smartFixed: '{label} · תוקנו {n} מילים, נשמרו {k}',
+    smartAll: '{label}', keptTag: 'נשמר',
     examples: 'נסו עם דוגמאות', settingsTitle: 'הגדרות', close: 'סגירה',
     secLang: 'שפת ממשק', secMode: 'מצב המרה',
     langFr: 'צרפתית', langEn: 'אנגלית', langHe: 'עברית',
@@ -560,10 +867,11 @@ const I18N = {
     detectedFr: 'זוהה: טקסט לטיני ← הומר לעברית (מצב {layout}).',
     forcedHe: 'הומר לעברית (מצב {layout}).', forcedFr: 'הומר ל-{layout}.',
     dirLatinAz: 'הומר QWERTY ← AZERTY.', dirLatinQw: 'הומר AZERTY ← QWERTY.',
+    dirPack: 'הומר באמצעות {pack} ({layout}).',
     copied: 'הועתק!', copyFail: 'ההעתקה נכשלה בדפדפן זה.', chars: '{n} תווים', suggestRead: 'נקרא טוב יותר במקלדת {layout}:', suggestApply: 'הצגת קריאה זו (↓)', suggestDismiss: 'התעלמות בטקסט זה', layoutSwitch: 'מקלדת', layoutSwitchTitle: 'החלפת מקלדת פיזית', localOnly: '100% מקומי', footNote: '100% מקומי — הנתונים אינם נשלחים.' },
 };
 const DEFAULTS = { lang: 'auto', mode: 'hebrew', latinDir: 'toAz', layout: 'azerty', direction: 'auto', theme: 'light',
-  fontsize: 'medium', live: true, autocopy: false, remember: true, history: true };
+  fontsize: 'medium', live: true, autocopy: false, remember: true, history: true, smart: true };
 // Fusionne et valide une config stockée. Pure (sans DOM) : extraite et
 // rejouée sous node par test_page.py — garder la signature telle quelle.
 // 'fr' était l'ancien défaut forcé (avant l'auto) : la migration ne joue
@@ -584,7 +892,7 @@ function migrateSettings(stored, legacy) {
   if (!['auto', 'toHe', 'toFr'].includes(settings.direction)) { settings.direction = 'auto'; changed = true; }
   if (!['light', 'dark', 'auto'].includes(settings.theme)) { settings.theme = 'light'; changed = true; }
   if (!['small', 'medium', 'large'].includes(settings.fontsize)) { settings.fontsize = 'medium'; changed = true; }
-  for (const k of ['live', 'autocopy', 'remember', 'history']) {
+  for (const k of ['live', 'autocopy', 'remember', 'history', 'smart']) {
     if (typeof settings[k] !== 'boolean') { settings[k] = DEFAULTS[k]; changed = true; }
   }
   // migration des anciennes clés (uniquement sans réglages existants)
@@ -685,6 +993,12 @@ function applySettingsToUI() {
   document.getElementById('optAutocopy').checked = !!settings.autocopy;
   document.getElementById('optRemember').checked = !!settings.remember;
   document.getElementById('optHistory').checked = !!settings.history;
+  const optSmartEl = document.getElementById('optSmart');
+  if (optSmartEl) optSmartEl.checked = !!settings.smart;
+  const layLbl = document.getElementById('layoutBtnLabel');
+  if (layLbl) layLbl.textContent = (MAPS[settings.layout] || MAPS.azerty).label;
+  if (typeof syncModePills === 'function') syncModePills();
+  if (typeof renderPacksUI === 'function') renderPacksUI();
   applyTheme();
   renderHistory();
 }
@@ -909,6 +1223,439 @@ function suggestReading(text, currentLayout) {
 const input = document.getElementById('input');
 const output = document.getElementById('output');
 const detect = document.getElementById('detect');
+const smartBadge = document.getElementById('smartBadge');
+const diffBar = document.getElementById('diffBar');
+const forceConvertBtn = document.getElementById('forceConvertBtn');
+
+// --- Packs de langues optionnels telechargeables (aucun pack preinstalle) ---
+const PACK_STORAGE_PREFIX = 'conv-lang-pack-v1-';
+const PACK_CATALOG = [
+  { id: 'ru', name: { fr: 'Russe (JCUKEN)', en: 'Russian (JCUKEN)', he: '\u05e8\u05d5\u05e1\u05d9\u05ea (JCUKEN)' }, nativeName: '\u0420\u0443\u0441\u0441\u043a\u0438\u0439', badge: 'RU', script: 'cyrillic', rtl: false, size: 6255, sha256: '88e0a35cb7900ea136faa85e9561e1d23f513349702bb698dcd088afbaecfd66', urls: ['https://28-create.github.io/convertisseur-clavier/lang-packs/ru.json', 'https://raw.githubusercontent.com/28-create/convertisseur-clavier/master/lang-packs/ru.json'] },
+  { id: 'ar', name: { fr: 'Arabe (101)', en: 'Arabic (101)', he: '\u05e2\u05e8\u05d1\u05d9\u05ea (101)' }, nativeName: '\u0627\u0644\u0639\u0631\u0628\u064a\u0629', badge: 'AR', script: 'arabic', rtl: true, size: 5811, sha256: 'd3b76ff3357eba02058eb38af94cdc8a9e6ea4b1d1de4af5094a03d7b41c2936', urls: ['https://28-create.github.io/convertisseur-clavier/lang-packs/ar.json', 'https://raw.githubusercontent.com/28-create/convertisseur-clavier/master/lang-packs/ar.json'] },
+  { id: 'el', name: { fr: 'Grec (Standard)', en: 'Greek (Standard)', he: '\u05d9\u05d5\u05d5\u05e0\u05d9\u05ea' }, nativeName: '\u0395\u03bb\u03bb\u03b7\u03bd\u03b9\u03ba\u03ac', badge: 'EL', script: 'greek', rtl: false, size: 4564, sha256: '7c0a820b3ea2e747c8ee1fbbf5f1767bc2aa6c7ce9e0b51c2050fce70c9a4281', urls: ['https://28-create.github.io/convertisseur-clavier/lang-packs/el.json', 'https://raw.githubusercontent.com/28-create/convertisseur-clavier/master/lang-packs/el.json'] },
+  { id: 'uk', name: { fr: 'Ukrainien', en: 'Ukrainian', he: '\u05d0\u05d5\u05e7\u05e8\u05d0\u05d9\u05e0\u05d9\u05ea' }, nativeName: '\u0423\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u0430', badge: 'UK', script: 'cyrillic', rtl: false, size: 6329, sha256: 'fa0eae01f154345130da3b51fe90d308075a387551c2023968fc50b30de6d1f7', urls: ['https://28-create.github.io/convertisseur-clavier/lang-packs/uk.json', 'https://raw.githubusercontent.com/28-create/convertisseur-clavier/master/lang-packs/uk.json'] },
+  { id: 'de', name: { fr: 'Allemand (QWERTZ)', en: 'German (QWERTZ)', he: '\u05d2\u05e8\u05de\u05e0\u05d9\u05ea (QWERTZ)' }, nativeName: 'Deutsch', badge: 'DE', script: 'latin', rtl: false, size: 2888, sha256: 'be4171d2c448b507ea72b148875c288995c50243d4f5c108348106e7821b0f3e', urls: ['https://28-create.github.io/convertisseur-clavier/lang-packs/de.json', 'https://raw.githubusercontent.com/28-create/convertisseur-clavier/master/lang-packs/de.json'] },
+  { id: 'es', name: { fr: 'Espagnol (QWERTY ES)', en: 'Spanish (QWERTY ES)', he: '\u05e1\u05e4\u05e8\u05d3\u05d9\u05ea' }, nativeName: 'Espa\u00f1ol', badge: 'ES', script: 'latin', rtl: false, size: 2922, sha256: 'd53631b020007c981b147fa5d0a862ef787cb8a90b174223bfafbc04510392a8', urls: ['https://28-create.github.io/convertisseur-clavier/lang-packs/es.json', 'https://raw.githubusercontent.com/28-create/convertisseur-clavier/master/lang-packs/es.json'] },
+];
+const installedPacks = {};
+let activePackId = '';
+
+// SHA-256 pur JS (fonctionne aussi en file:// ou crypto.subtle peut etre absent).
+function sha256Hex(bytes) {
+  const K = [
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ];
+  let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+  const len = bytes.length, bitLen = len * 8;
+  const paddedLen = (((len + 9) + 63) & ~63);
+  const msg = new Uint8Array(paddedLen);
+  msg.set(bytes);
+  msg[len] = 0x80;
+  const view = new DataView(msg.buffer);
+  view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+  view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+  const w = new Int32Array(64);
+  for (let off = 0; off < paddedLen; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = view.getInt32(off + i * 4, false);
+    for (let i = 16; i < 64; i++) {
+      const s0 = ((w[i-15]>>>7)|(w[i-15]<<25)) ^ ((w[i-15]>>>18)|(w[i-15]<<14)) ^ (w[i-15]>>>3);
+      const s1 = ((w[i-2]>>>17)|(w[i-2]<<15)) ^ ((w[i-2]>>>19)|(w[i-2]<<13)) ^ (w[i-2]>>>10);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) | 0;
+    }
+    let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+    for (let i = 0; i < 64; i++) {
+      const S1 = ((e>>>6)|(e<<26)) ^ ((e>>>11)|(e<<21)) ^ ((e>>>25)|(e<<7));
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + K[i] + w[i]) | 0;
+      const S0 = ((a>>>2)|(a<<30)) ^ ((a>>>13)|(a<<19)) ^ ((a>>>22)|(a<<10));
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) | 0;
+      h=g; g=f; f=e; e=(d+t1)|0; d=c; c=b; b=a; a=(t1+t2)|0;
+    }
+    h0=(h0+a)|0; h1=(h1+b)|0; h2=(h2+c)|0; h3=(h3+d)|0;
+    h4=(h4+e)|0; h5=(h5+f)|0; h6=(h6+g)|0; h7=(h7+h)|0;
+  }
+  return [h0,h1,h2,h3,h4,h5,h6,h7].map(v => (v >>> 0).toString(16).padStart(8, '0')).join('');
+}
+
+function hydratePack(obj) {
+  if (!obj || typeof obj !== 'object' || !obj.id || !obj.maps || !obj.model) return null;
+  const m = obj.model;
+  if (!m.alpha || !m.b64 || !m.scale) return null;
+  try {
+    const raw = atob(m.b64);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    const order = m.order || 2;
+    if (bytes.length !== Math.pow(m.alpha.length, order)) return null;
+    const idx = {};
+    for (let i = 0; i < m.alpha.length; i++) idx[m.alpha[i]] = i;
+    return Object.assign({}, obj, {
+      _re: obj.scriptRegex ? new RegExp(obj.scriptRegex) : null,
+      _bytes: bytes,
+      _idx: idx,
+      _order: order,
+    });
+  } catch { return null; }
+}
+
+function loadInstalledPacks() {
+  for (const entry of PACK_CATALOG) {
+    try {
+      const raw = localStorage.getItem(PACK_STORAGE_PREFIX + entry.id);
+      if (raw) {
+        const p = hydratePack(JSON.parse(raw));
+        if (p) installedPacks[p.id] = p;
+      }
+    } catch {}
+  }
+}
+
+function mapWith(text, tbl) {
+  return [...text].map(ch => (Object.prototype.hasOwnProperty.call(tbl, ch) ? tbl[ch] : ch)).join('');
+}
+
+function scorePackJS(pack, text) {
+  const m = pack.model, bytes = pack._bytes, idx = pack._idx, order = pack._order || 2;
+  if (!bytes) return null;
+  const t = normalizeChars(String(text).toLowerCase(), m.alpha);
+  if (t.length < order) return null;
+  const V = m.alpha.length;
+  let acc = 0;
+  for (let i = order - 1; i < t.length; i++) {
+    let pos = 0;
+    for (let k = 0; k < order - 1; k++) pos = pos * V + idx[t[i - order + 1 + k]];
+    pos = pos * V + idx[t[i]];
+    acc += bytes[pos] / m.scale - m.offset;
+  }
+  return acc / (t.length - order + 1);
+}
+
+// --- Moteur de detection intelligente (miroir de smart_engine.py) ---
+const SMART_URL_RE = /^(?:https?:\/\/|www\.|[A-Za-z]:\\|\\\\|\/\w)|[\w.+-]+@[\w-]+\.[\w.-]+/i;
+const SMART_SYM_RE = /[@\\<>{}[\]|~^=$`#]/;
+const SMART_GLUED_RE = /(?:^|\s)[;,](?=[A-Za-z])|[A-Za-z][;,](?=[A-Za-z])/g;
+const SMART_LAT_RE = /[A-Za-z\u00e0-\u00ff\u0152\u0153\u0178]/;
+
+function smartTokenize(text) {
+  const tokens = [];
+  const re = /\S+/g;
+  let pos = 0, m;
+  while ((m = re.exec(text)) !== null) {
+    tokens.push([text.slice(pos, m.index), m[0]]);
+    pos = m.index + m[0].length;
+  }
+  return { tokens, trailing: text.slice(pos) };
+}
+function smartJoin(tokens, s, e) {
+  if (s >= e) return '';
+  let out = tokens[s][1];
+  for (let i = s + 1; i < e; i++) out += tokens[i][0] + tokens[i][1];
+  return out;
+}
+function smartCountLetters(s) {
+  let n = 0;
+  for (const ch of s) if (/[A-Za-z\u00c0-\u024f\u0370-\u03ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff]/.test(ch)) n++;
+  return n;
+}
+function smartTokenScript(tok) {
+  if (SMART_URL_RE.test(tok) || SMART_SYM_RE.test(tok)) return 'skip';
+  if (/[\u0590-\u05ff]/.test(tok)) {
+    const latChars = [...tok].filter(ch => /[A-Za-z\u00c0-\u024f]/.test(ch));
+    if (!latChars.length || latChars.every(ch => ch >= 'A' && ch <= 'Z')) return 'he';
+    return 'skip';
+  }
+  for (const pid of Object.keys(installedPacks)) {
+    const p = installedPacks[pid];
+    if (p._re && p._re.test(tok)) return 'pack:' + pid;
+  }
+  if (SMART_LAT_RE.test(tok)) return 'lat';
+  return 'neutral';
+}
+function smartScoreLatinBest(text) {
+  let best = scoreReading(text);
+  for (const pid of Object.keys(installedPacks)) {
+    const p = installedPacks[pid];
+    if (p.script === 'latin') {
+      const sc = scorePackJS(p, text);
+      if (sc !== null && (best === null || sc > best)) best = sc;
+    }
+  }
+  return best;
+}
+function smartHePenalty(text) {
+  let pen = 0;
+  if (text.includes('/')) pen += 2.5;
+  const tokens = text.split(/\s+/);
+  for (const tok of tokens) {
+    for (let i = 0; i < tok.length - 1; i++) {
+      if (/[\u05da\u05dd\u05df\u05e3\u05e5]/.test(tok[i]) && /[\u05d0-\u05ea]/.test(tok[i + 1]) && !/[\u05da\u05dd\u05df\u05e3\u05e5]/.test(tok[i + 1])) {
+        pen += 1.0;
+        break;
+      }
+    }
+  }
+  return pen;
+}
+function smartEvalHebrewRun(text, defaultLayout) {
+  const hebN = (text.match(/[\u0590-\u05ff]/g) || []).length;
+  if (hebN < 2) return null;
+  let srcScore = scoreHebrew(text);
+  if (srcScore === null) srcScore = -7.0;
+  const cands = {};
+  for (const lay of ['azerty', 'qwerty']) {
+    const conv = convertSmart(text, MAPS[lay].toFr, MAPS[lay].capsSwap, true);
+    const sc = smartScoreLatinBest(conv);
+    if (sc === null) continue;
+    const glued = (conv.match(SMART_GLUED_RE) || []).length;
+    cands[lay] = { layout: lay, text: conv, effective: sc - 1.2 * glued };
+  }
+  const ranked = Object.values(cands).sort((a, b) => b.effective - a.effective);
+  if (!ranked.length) return null;
+  let best = ranked[0];
+  if (ranked.length > 1) {
+    const sec = ranked[1];
+    if (best.effective - sec.effective < 0.55 && best.text !== sec.text && sec.effective >= -4.2 && cands[defaultLayout] && cands[defaultLayout].effective >= -4.2) {
+      best = cands[defaultLayout];
+    }
+  }
+  if (!best.text.trim() || best.text === text || best.effective < -4.2) return null;
+  const need = hebN >= 8 ? 0.75 : 0.55;
+  const margin = best.effective - srcScore;
+  if (margin < need) return null;
+  return { text: best.text, kind: 'he_to_' + best.layout, layout: best.layout, direction: 'toFr', label: t('langHe') + ' \u2192 ' + MAPS[best.layout].label, margin, score: best.effective };
+}
+function smartEvalPackRun(text, pid, defaultLayout) {
+  const pack = installedPacks[pid];
+  if (!pack || smartCountLetters(text) < 3) return null;
+  const srcScore = scorePackJS(pack, text);
+  if (srcScore === null) return null;
+  const cands = {};
+  for (const lay of ['azerty', 'qwerty']) {
+    const tbl = lay === 'azerty' ? pack.maps.langToAz : pack.maps.langToQw;
+    const conv = mapWith(text, tbl);
+    const sc = scoreReading(conv);
+    if (sc !== null) cands[lay] = { layout: lay, text: conv, effective: sc };
+  }
+  const ranked = Object.values(cands).sort((a, b) => b.effective - a.effective);
+  if (!ranked.length) return null;
+  let best = ranked[0];
+  if (ranked.length > 1 && best.effective - ranked[1].effective < 0.6 && cands[defaultLayout] && cands[defaultLayout].effective >= -4.2) {
+    best = cands[defaultLayout];
+  }
+  if (best.effective < -4.2 || best.effective - srcScore < 0.75) return null;
+  const pname = (pack.name && pack.name[effLang()]) || pack.nativeName || pid.toUpperCase();
+  return { text: best.text, kind: pid + '_to_' + best.layout, layout: best.layout, direction: 'fromPack', packId: pid, label: pname + ' \u2192 ' + MAPS[best.layout].label, margin: best.effective - srcScore, score: best.effective };
+}
+function smartEvalLatinSeg(text, defaultLayout) {
+  const nLet = smartCountLetters(text);
+  if (nLet < 3) return null;
+  const srcScore = smartScoreLatinBest(text);
+  if (srcScore === null) return null;
+  let bestRes = null;
+
+  // 1. Latin -> Hebreu (AZERTY / QWERTY)
+  const heCands = {};
+  for (const lay of ['azerty', 'qwerty']) {
+    const conv = convertSmart(text, MAPS[lay].toHe, MAPS[lay].capsSwap, false);
+    const sc = scoreHebrew(conv);
+    if (sc !== null) heCands[lay] = { layout: lay, text: conv, effective: sc - smartHePenalty(conv) };
+  }
+  const heRanked = Object.values(heCands).sort((a, b) => b.effective - a.effective);
+  if (heRanked.length) {
+    let cand = heRanked[0];
+    if (heRanked.length > 1 && cand.effective - heRanked[1].effective < 0.8 && cand.text !== heRanked[1].text && heRanked[1].effective >= -4.5 && heCands[defaultLayout] && heCands[defaultLayout].effective >= -4.5) {
+      cand = heCands[defaultLayout];
+    }
+    const need = nLet >= 8 ? 0.75 : 0.65;
+    const margin = cand.effective - srcScore;
+    if (cand.text.trim() && cand.text !== text && cand.effective >= -4.5 && margin >= need) {
+      bestRes = { text: cand.text, kind: cand.layout + '_to_he', layout: cand.layout, direction: 'toHe', label: MAPS[cand.layout].label + ' \u2192 ' + t('langHe'), margin, score: cand.effective };
+    }
+  }
+
+  // 2. QWERTY <-> AZERTY (faute de clavier latin)
+  if (nLet >= 5) {
+    for (const [ldir, tlang, tbl, lbl] of [['toAz', 'fr', QW_TO_AZ, 'QWERTY \u2192 AZERTY'], ['toQw', 'en', AZ_TO_QW, 'AZERTY \u2192 QWERTY']]) {
+      const conv = mapWith(text, tbl);
+      if (conv === text || !conv.trim()) continue;
+      let diffLet = 0;
+      for (let i = 0; i < Math.min(text.length, conv.length); i++) {
+        if (text[i] !== conv[i] && (SMART_LAT_RE.test(text[i]) || SMART_LAT_RE.test(conv[i]))) diffLet++;
+      }
+      if (!diffLet) continue;
+      const sc = scoreLang(conv, tlang);
+      if (sc === null || sc < -3.4) continue;
+      const pen = (ldir === 'toAz' && conv.includes(';') && !text.includes(';')) ? 0.35 : 0;
+      const eff = sc - pen;
+      const margin = eff - srcScore;
+      const needLL = nLet >= 10 ? 0.55 : 0.85;
+      if (margin >= needLL && (!bestRes || margin > bestRes.margin + 0.15)) {
+        bestRes = { text: conv, kind: 'latin_' + ldir, layout: ldir === 'toAz' ? 'azerty' : 'qwerty', direction: ldir, label: lbl, margin, score: eff };
+      }
+    }
+  }
+
+  // 3. Packs telecharges
+  for (const pid of Object.keys(installedPacks)) {
+    const pack = installedPacks[pid];
+    for (const lay of ['qwerty', 'azerty']) {
+      const tbl = lay === 'azerty' ? pack.maps.azToLang : pack.maps.qwToLang;
+      const conv = mapWith(text, tbl);
+      if (conv === text || !conv.trim()) continue;
+      if (pack.script === 'latin') {
+        let dl = 0;
+        for (let i = 0; i < Math.min(text.length, conv.length); i++) if (text[i] !== conv[i] && SMART_LAT_RE.test(text[i])) dl++;
+        if (!dl) continue;
+      }
+      const sc = scorePackJS(pack, conv);
+      if (sc === null || sc < -3.8) continue;
+      const margin = sc - srcScore;
+      const needP = nLet >= 7 ? 0.75 : 1.0;
+      if (margin >= needP && (!bestRes || margin > bestRes.margin + 0.1)) {
+        const pname = (pack.name && pack.name[effLang()]) || pack.nativeName || pid.toUpperCase();
+        bestRes = { text: conv, kind: lay + '_to_' + pid, layout: lay, direction: 'toPack', packId: pid, label: MAPS[lay].label + ' \u2192 ' + pname, margin, score: sc };
+      }
+    }
+  }
+  return bestRes;
+}
+function smartAnalyzeLatinRun(tokens, start, end, defaultLayout) {
+  const fullText = smartJoin(tokens, start, end);
+  const wholeRes = smartEvalLatinSeg(fullText, defaultLayout);
+  const wholeScore = wholeRes ? smartCountLetters(fullText) * wholeRes.margin : 0;
+  if (end - start <= 1) return [{ start, end, res: wholeRes }];
+
+  let bestSplit = null, bestGain = wholeScore;
+  const minK = Math.max(start + 1, end - 36);
+  for (let k = minK; k < end; k++) {
+    const prefix = smartJoin(tokens, start, k);
+    const suffix = smartJoin(tokens, k, end);
+    if (smartCountLetters(prefix) < 2 || smartCountLetters(suffix) < 2) continue;
+    const prefLat = smartScoreLatinBest(prefix);
+    if (prefLat === null || prefLat < -3.6) continue;
+    const sufRes = smartEvalLatinSeg(suffix, defaultLayout);
+    if (!sufRes) continue;
+    if (sufRes.direction === 'toAz' || sufRes.direction === 'toQw') {
+      const tbl = sufRes.direction === 'toAz' ? QW_TO_AZ : AZ_TO_QW;
+      if (mapWith(tokens[k][1], tbl) === tokens[k][1]) continue;
+    }
+    let gain = smartCountLetters(suffix) * sufRes.margin - 1.6;
+    if (wholeRes) {
+      let pConvSc = null;
+      if (wholeRes.direction === 'toAz' || wholeRes.direction === 'toQw') {
+        const tbl = wholeRes.direction === 'toAz' ? QW_TO_AZ : AZ_TO_QW;
+        pConvSc = scoreLang(mapWith(prefix, tbl), wholeRes.direction === 'toAz' ? 'fr' : 'en');
+      } else if (wholeRes.direction === 'toHe') {
+        pConvSc = scoreHebrew(convertSmart(prefix, MAPS[wholeRes.layout].toHe, MAPS[wholeRes.layout].capsSwap, false));
+      } else if (wholeRes.direction === 'toPack' && installedPacks[wholeRes.packId]) {
+        const pk = installedPacks[wholeRes.packId];
+        pConvSc = scorePackJS(pk, mapWith(prefix, wholeRes.layout === 'azerty' ? pk.maps.azToLang : pk.maps.qwToLang));
+      }
+      if (pConvSc !== null && prefLat > pConvSc + 0.35) gain += smartCountLetters(prefix) * (prefLat - pConvSc);
+      else if (pConvSc !== null && pConvSc > prefLat + 0.15) continue;
+    }
+    if (gain > bestGain) { bestGain = gain; bestSplit = [k, sufRes]; }
+  }
+  if (bestSplit) return [{ start, end: bestSplit[0], res: null }, { start: bestSplit[0], end, res: bestSplit[1] }];
+  return [{ start, end, res: wholeRes }];
+}
+function smartConvertJS(text, defaultLayout) {
+  if (!text || !text.trim() || text.length > 20000) {
+    return { text: text || '', changed: false, label: '', detectedLayout: null, convertedWords: 0, keptWords: 0, segments: [] };
+  }
+  const { tokens, trailing } = smartTokenize(text);
+  if (!tokens.length) return { text, changed: false, label: '', detectedLayout: null, convertedWords: 0, keptWords: 0, segments: [] };
+  const kinds = tokens.map(tk => smartTokenScript(tk[1]));
+  const runs = [];
+  for (let i = 0; i < tokens.length; ) {
+    const k = kinds[i];
+    if (k === 'skip' || k === 'neutral') {
+      let j = i + 1;
+      if (k === 'neutral') while (j < tokens.length && kinds[j] === 'neutral') j++;
+      runs.push([k, i, j]); i = j; continue;
+    }
+    let j = i + 1;
+    while (j < tokens.length) {
+      if (kinds[j] === k) j++;
+      else if (kinds[j] === 'neutral') {
+        let m = j + 1;
+        while (m < tokens.length && kinds[m] === 'neutral') m++;
+        if (m < tokens.length && kinds[m] === k) j = m; else break;
+      } else break;
+    }
+    runs.push([k, i, j]); i = j;
+  }
+  const plan = [];
+  for (const [rk, s, e] of runs) {
+    if (rk === 'skip' || rk === 'neutral') plan.push({ start: s, end: e, res: null });
+    else if (rk === 'he') plan.push({ start: s, end: e, res: smartEvalHebrewRun(smartJoin(tokens, s, e), defaultLayout) });
+    else if (rk.startsWith('pack:')) plan.push({ start: s, end: e, res: smartEvalPackRun(smartJoin(tokens, s, e), rk.slice(5), defaultLayout) });
+    else if (rk === 'lat') plan.push(...smartAnalyzeLatinRun(tokens, s, e, defaultLayout));
+    else plan.push({ start: s, end: e, res: null });
+  }
+  const parts = [], segments = [], labels = [];
+  let convertedWords = 0, keptWords = 0, detectedLayout = null, anyChanged = false;
+  for (const item of plan) {
+    const lead = tokens[item.start][0], orig = smartJoin(tokens, item.start, item.end);
+    if (lead) {
+      parts.push(lead);
+      if (segments.length && !segments[segments.length - 1].changed) { segments[segments.length - 1].orig += lead; segments[segments.length - 1].text += lead; }
+      else segments.push({ orig: lead, text: lead, changed: false, label: '' });
+    }
+    if (item.res && item.res.text !== orig) {
+      parts.push(item.res.text);
+      anyChanged = true;
+      convertedWords += (item.end - item.start);
+      if (!labels.includes(item.res.label)) labels.push(item.res.label);
+      if (!detectedLayout && item.res.layout) detectedLayout = item.res.layout;
+      segments.push({ orig, text: item.res.text, changed: true, label: item.res.label });
+    } else {
+      parts.push(orig);
+      keptWords += (item.end - item.start);
+      if (segments.length && !segments[segments.length - 1].changed) { segments[segments.length - 1].orig += orig; segments[segments.length - 1].text += orig; }
+      else segments.push({ orig, text: orig, changed: false, label: '' });
+    }
+  }
+  if (trailing) {
+    parts.push(trailing);
+    if (segments.length && !segments[segments.length - 1].changed) { segments[segments.length - 1].orig += trailing; segments[segments.length - 1].text += trailing; }
+    else segments.push({ orig: trailing, text: trailing, changed: false, label: '' });
+  }
+  return { text: parts.join(''), changed: anyChanged, label: labels.join(' + '), detectedLayout, convertedWords, keptWords, segments };
+}
+
+function renderDiffBar(segments) {
+  diffBar.textContent = '';
+  const hasMix = segments.some(s => s.changed) && segments.some(s => !s.changed && s.text.trim());
+  if (!hasMix) { diffBar.hidden = true; return; }
+  for (const seg of segments) {
+    if (!seg.text.trim()) continue;
+    const chip = document.createElement('span');
+    chip.className = 'diff-chip ' + (seg.changed ? 'fixed' : 'kept');
+    if (seg.changed) {
+      const oldSpan = document.createElement('span');
+      oldSpan.className = 'old';
+      oldSpan.textContent = seg.orig.trim().slice(0, 28);
+      const arr = document.createTextNode(' \u2192 ');
+      const newSpan = document.createElement('span');
+      newSpan.textContent = seg.text.trim().slice(0, 32);
+      chip.appendChild(oldSpan); chip.appendChild(arr); chip.appendChild(newSpan);
+      if (seg.label) chip.title = seg.label;
+    } else {
+      chip.textContent = t('keptTag') + ' : ' + seg.text.trim().slice(0, 32);
+    }
+    diffBar.appendChild(chip);
+  }
+  diffBar.hidden = false;
+}
 
 function dirMessage(dir) {
   const lbl = latinName();
@@ -917,27 +1664,74 @@ function dirMessage(dir) {
 }
 function doConvert(opts) {
   const cfg = opts || {};
-  let out, msg;
-  if (settings.mode === 'latin') {
+  const val = input.value;
+  let out = '', msg = '';
+  smartBadge.hidden = true;
+  diffBar.hidden = true;
+  forceConvertBtn.hidden = true;
+
+  if (activePackId && installedPacks[activePackId]) {
+    const pk = installedPacks[activePackId];
+    const lay = Object.prototype.hasOwnProperty.call(MAPS, settings.layout) ? settings.layout : 'azerty';
+    const hasPackScript = pk._re ? pk._re.test(val) : false;
+    const tbl = hasPackScript
+      ? (lay === 'azerty' ? pk.maps.langToAz : pk.maps.langToQw)
+      : (lay === 'azerty' ? pk.maps.azToLang : pk.maps.qwToLang);
+    out = mapWith(val, tbl);
+    output.setAttribute('dir', pk.rtl && !hasPackScript ? 'rtl' : 'ltr');
+    const pname = (pk.name && pk.name[effLang()]) || pk.nativeName || pk.id.toUpperCase();
+    msg = t('dirPack').replace('{pack}', pname).replace('{layout}', MAPS[lay].label);
+    lastConv = { mode: 'hebrew', layout: lay, dir: hasPackScript ? 'toFr' : 'toHe', pack: pk.id };
+  } else if (settings.mode === 'latin') {
     const m = settings.latinDir === 'toAz' ? QW_TO_AZ : AZ_TO_QW;
-    out = [...input.value].map(ch => (ch in m ? m[ch] : ch)).join('');
+    out = mapWith(val, m);
     output.setAttribute('dir', 'ltr');
     msg = t(settings.latinDir === 'toAz' ? 'dirLatinAz' : 'dirLatinQw');
     lastConv = { mode: 'latin', latinDir: settings.latinDir };
+  } else if (settings.smart && settings.direction === 'auto' && !cfg.forceRaw && val.trim()) {
+    const lay = Object.prototype.hasOwnProperty.call(MAPS, settings.layout) ? settings.layout : 'azerty';
+    const res = smartConvertJS(val, lay);
+    if (res.changed) {
+      out = res.text;
+      msg = res.label;
+      smartBadge.className = 'smart-badge';
+      smartBadge.textContent = (res.keptWords > 0)
+        ? ('\u2726 ' + t('smartFixed').replace('{label}', res.label).replace('{n}', res.convertedWords).replace('{k}', res.keptWords))
+        : ('\u2726 ' + t('smartAll').replace('{label}', res.label));
+      smartBadge.hidden = false;
+      renderDiffBar(res.segments);
+      lastConv = { mode: 'hebrew', layout: res.detectedLayout || lay, dir: detectDir(val) };
+    } else if (smartCountLetters(val) <= 3) {
+      // Texte tres court (1-3 lettres) : conversion classique immediate.
+      const dir = detectDir(val);
+      const toFrench = dir === 'toFr';
+      out = convertSmart(val, toFrench ? MAPS[lay].toFr : MAPS[lay].toHe, MAPS[lay].capsSwap, toFrench);
+      msg = dirMessage(dir);
+      lastConv = { mode: 'hebrew', layout: lay, dir };
+    } else {
+      out = val;
+      msg = t('smartOk');
+      smartBadge.className = 'smart-badge ok';
+      smartBadge.textContent = '\u2713 ' + t('smartOk');
+      smartBadge.hidden = false;
+      forceConvertBtn.hidden = false;
+      lastConv = { mode: 'hebrew', layout: lay, dir: detectDir(val) };
+    }
+    output.setAttribute('dir', /[\u0590-\u05FF\u0600-\u06FF]/.test(out) && !/^[A-Za-z]/.test(out.trim()) ? 'rtl' : 'ltr');
   } else {
-    const dir = settings.direction !== 'auto' ? settings.direction : detectDir(input.value);
+    const dir = settings.direction !== 'auto' ? settings.direction : detectDir(val);
     const toFrench = dir === 'toFr';
     const lay = Object.prototype.hasOwnProperty.call(MAPS, settings.layout) ? settings.layout : 'azerty';
     const full = toFrench ? MAPS[lay].toFr : MAPS[lay].toHe;
     const swap = MAPS[lay].capsSwap;
-    out = convertSmart(input.value, full, swap, toFrench);
+    out = convertSmart(val, full, swap, toFrench);
     output.setAttribute('dir', /[\u0590-\u05FF]/.test(out) ? 'rtl' : 'ltr');
     msg = dirMessage(dir);
     lastConv = { mode: 'hebrew', layout: lay, dir };
   }
   output.textContent = out;
-  detect.textContent = input.value ? msg : '';
-  const n = input.value.length;
+  detect.textContent = val ? msg : '';
+  const n = val.length;
   document.querySelector('#stats small').textContent = n ? t('chars').replace('{n}', n) : '';
   if (settings.autocopy && out && !cfg.skipAutocopy) copyText(out);
   if (!cfg.skipSave) scheduleSave();
@@ -1004,9 +1798,9 @@ try {
 let lastConv = null;
 function saveHistory() { try { localStorage.setItem(HIST_KEY, JSON.stringify(history)); } catch {} }
 function histLabel(e) {
-  if (e.mode === 'latin') return e.latinDir === 'toAz' ? 'QWERTY → AZERTY' : 'AZERTY → QWERTY';
+  if (e.mode === 'latin') return e.latinDir === 'toAz' ? 'QWERTY \u2192 AZERTY' : 'AZERTY \u2192 QWERTY';
   const lbl = (MAPS[e.layout] || MAPS.azerty).label;
-  return e.dir === 'toFr' ? (t('langHe') + ' → ' + lbl) : (lbl + ' → ' + t('langHe'));
+  return e.dir === 'toFr' ? (t('langHe') + ' \u2192 ' + lbl) : (lbl + ' \u2192 ' + t('langHe'));
 }
 function renderHistory() {
   const list = document.getElementById('historyList');
@@ -1026,8 +1820,8 @@ function renderHistory() {
     io.className = 'hist-io';
     const bi = document.createElement('bdi'); bi.textContent = e.i;
     const bo = document.createElement('bdi'); bo.textContent = e.o;
-    io.appendChild(bi); io.appendChild(document.createTextNode(' → ')); io.appendChild(bo);
-    b.title = e.i + ' → ' + e.o;
+    io.appendChild(bi); io.appendChild(document.createTextNode(' \u2192 ')); io.appendChild(bo);
+    b.title = e.i + ' \u2192 ' + e.o;
     b.appendChild(head); b.appendChild(time); b.appendChild(io);
     b.onclick = () => restoreHistory(idx);
     list.appendChild(b);
@@ -1035,14 +1829,246 @@ function renderHistory() {
 }
 function restoreHistory(idx) {
   const e = history[idx]; if (!e) return;
+  activePackId = '';
   settings.mode = e.mode === 'latin' ? 'latin' : 'hebrew';
   if (Object.prototype.hasOwnProperty.call(MAPS, e.layout)) settings.layout = e.layout;
   if (e.latinDir === 'toAz' || e.latinDir === 'toQw') settings.latinDir = e.latinDir;
   input.value = e.i;
   applySettingsToUI(); doConvert(); input.focus();
 }
+
+// --- Barre de modes rapide + Boutique de packs telechargeables ---
+function syncModePills() {
+  const pills = document.querySelectorAll('#modePills [data-quick]');
+  pills.forEach(btn => {
+    const q = btn.getAttribute('data-quick');
+    const active = !activePackId && (
+      (q === 'smart' && settings.mode === 'hebrew' && settings.smart) ||
+      (q === 'hebrew' && settings.mode === 'hebrew' && !settings.smart) ||
+      (q === 'latin' && settings.mode === 'latin')
+    );
+    btn.setAttribute('aria-pressed', String(active));
+  });
+  const packHost = document.getElementById('packPills');
+  if (packHost) {
+    packHost.textContent = '';
+    for (const pid of Object.keys(installedPacks)) {
+      const pk = installedPacks[pid];
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'mode-pill';
+      b.textContent = pk.badge || pid.toUpperCase();
+      b.title = (pk.name && pk.name[effLang()]) || pk.nativeName || pid;
+      b.setAttribute('aria-pressed', String(activePackId === pid));
+      b.onclick = () => {
+        activePackId = (activePackId === pid) ? '' : pid;
+        syncModePills();
+        doConvert();
+        input.focus();
+      };
+      packHost.appendChild(b);
+    }
+  }
+  const cnt = document.getElementById('packsCount');
+  if (cnt) cnt.textContent = String(Object.keys(installedPacks).length);
+}
+
+function renderPacksUI() {
+  const grid = document.getElementById('packsGrid');
+  if (!grid) return;
+  grid.textContent = '';
+  const L = effLang();
+  for (const entry of PACK_CATALOG) {
+    const isInst = Boolean(installedPacks[entry.id]);
+    const card = document.createElement('div');
+    card.className = 'pack-card' + (isInst ? ' installed' : '');
+
+    const top = document.createElement('div');
+    top.className = 'pack-top';
+    const idWrap = document.createElement('div');
+    idWrap.className = 'pack-id';
+    const badge = document.createElement('span');
+    badge.className = 'pack-badge';
+    badge.textContent = entry.badge;
+    const names = document.createElement('div');
+    const title = document.createElement('div');
+    title.className = 'pack-title';
+    title.textContent = (entry.name && entry.name[L]) || entry.id;
+    const nat = document.createElement('div');
+    nat.className = 'pack-native';
+    nat.textContent = entry.nativeName;
+    names.appendChild(title); names.appendChild(nat);
+    idWrap.appendChild(badge); idWrap.appendChild(names);
+
+    const st = document.createElement('span');
+    st.className = 'pack-status' + (isInst ? ' ok' : '');
+    st.textContent = isInst ? t('packInstalled') : t('packAvailable');
+    top.appendChild(idWrap); top.appendChild(st);
+
+    const act = document.createElement('div');
+    act.className = 'pack-actions';
+    const sz = document.createElement('span');
+    sz.className = 'pack-size';
+    sz.textContent = (entry.size / 1024).toFixed(1) + ' Ko';
+    act.appendChild(sz);
+
+    const btns = document.createElement('div');
+    btns.style.display = 'flex';
+    btns.style.gap = '.35rem';
+    if (isInst) {
+      const useBtn = document.createElement('button');
+      useBtn.type = 'button';
+      useBtn.className = 'primary';
+      useBtn.textContent = t('packUse');
+      useBtn.onclick = () => {
+        activePackId = entry.id;
+        closePacks();
+        syncModePills();
+        doConvert();
+        input.focus();
+      };
+      const rmBtn = document.createElement('button');
+      rmBtn.type = 'button';
+      rmBtn.className = 'ghost';
+      rmBtn.textContent = t('packRemove');
+      rmBtn.onclick = () => removeLangPack(entry);
+      btns.appendChild(useBtn);
+      btns.appendChild(rmBtn);
+    } else {
+      const dlBtn = document.createElement('button');
+      dlBtn.type = 'button';
+      dlBtn.className = 'primary';
+      dlBtn.textContent = t('packDownload');
+      dlBtn.onclick = () => downloadLangPack(entry, dlBtn);
+      btns.appendChild(dlBtn);
+    }
+    act.appendChild(btns);
+    card.appendChild(top);
+    card.appendChild(act);
+    grid.appendChild(card);
+  }
+  syncModePills();
+}
+
+async function downloadLangPack(entry, btn) {
+  const statusEl = document.getElementById('packsStatus');
+  const name = (entry.name && entry.name[effLang()]) || entry.id;
+  if (btn) { btn.disabled = true; btn.textContent = t('packDownloading'); }
+  statusEl.textContent = t('packDownloading');
+  let lastErr = '';
+  for (const url of entry.urls) {
+    try {
+      const resp = await fetch(url, { cache: 'no-store' });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const buf = new Uint8Array(await resp.arrayBuffer());
+      const sha = sha256Hex(buf);
+      if (sha !== entry.sha256) throw new Error('SHA-256');
+      const rawText = new TextDecoder('utf-8').decode(buf);
+      const parsed = JSON.parse(rawText);
+      const pack = hydratePack(parsed);
+      if (!pack || pack.id !== entry.id) throw new Error('format');
+      localStorage.setItem(PACK_STORAGE_PREFIX + pack.id, rawText);
+      installedPacks[pack.id] = pack;
+      statusEl.textContent = t('packDone').replace('{name}', name);
+      renderPacksUI();
+      doConvert();
+      return;
+    } catch (e) {
+      lastErr = (e && e.message) ? e.message : String(e);
+    }
+  }
+  if (btn) { btn.disabled = false; btn.textContent = t('packDownload'); }
+  statusEl.textContent = t('packErr').replace('{name}', name).replace('{err}', lastErr);
+}
+
+function removeLangPack(entry) {
+  const statusEl = document.getElementById('packsStatus');
+  const name = (entry.name && entry.name[effLang()]) || entry.id;
+  try { localStorage.removeItem(PACK_STORAGE_PREFIX + entry.id); } catch {}
+  delete installedPacks[entry.id];
+  if (activePackId === entry.id) activePackId = '';
+  statusEl.textContent = t('packRemoved').replace('{name}', name);
+  renderPacksUI();
+  doConvert();
+}
+
+const packsModal = document.getElementById('packsModal');
+const packsOverlay = document.getElementById('packsOverlay');
+let lastPackFocus = null;
+function openPacks() {
+  lastPackFocus = document.activeElement;
+  renderPacksUI();
+  packsModal.inert = false;
+  packsModal.classList.add('open');
+  packsOverlay.classList.add('open');
+  document.getElementById('closePacks').focus();
+}
+function closePacks() {
+  if (!packsModal.classList.contains('open')) return;
+  packsModal.classList.remove('open');
+  packsOverlay.classList.remove('open');
+  packsModal.inert = true;
+  if (lastPackFocus && document.contains(lastPackFocus)) lastPackFocus.focus();
+}
+document.getElementById('openPacks').onclick = openPacks;
+document.getElementById('closePacks').onclick = closePacks;
+document.getElementById('donePacks').onclick = closePacks;
+packsOverlay.onclick = closePacks;
+document.getElementById('importPackBtn').onclick = () => document.getElementById('packFileInput').click();
+document.getElementById('packFileInput').onchange = async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const statusEl = document.getElementById('packsStatus');
+  try {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const rawText = new TextDecoder('utf-8').decode(buf);
+    const parsed = JSON.parse(rawText);
+    const known = PACK_CATALOG.find(c => c.id === parsed.id);
+    if (known && sha256Hex(buf) !== known.sha256) throw new Error('SHA-256');
+    const pack = hydratePack(parsed);
+    if (!pack) throw new Error('format');
+    localStorage.setItem(PACK_STORAGE_PREFIX + pack.id, rawText);
+    installedPacks[pack.id] = pack;
+    const nm = (pack.name && pack.name[effLang()]) || pack.nativeName || pack.id;
+    statusEl.textContent = t('packDone').replace('{name}', nm);
+    renderPacksUI();
+    doConvert();
+  } catch (err) {
+    statusEl.textContent = t('packErr').replace('{name}', file.name).replace('{err}', String(err.message || err));
+  }
+};
+
+document.querySelectorAll('#modePills [data-quick]').forEach(btn => {
+  btn.onclick = () => {
+    const q = btn.getAttribute('data-quick');
+    activePackId = '';
+    if (q === 'smart') { settings.mode = 'hebrew'; settings.smart = true; settings.direction = 'auto'; }
+    else if (q === 'hebrew') { settings.mode = 'hebrew'; settings.smart = false; }
+    else if (q === 'latin') { settings.mode = 'latin'; }
+    applySettingsToUI(); saveSettings(); doConvert(); input.focus();
+  };
+});
+
+document.getElementById('optSmart').onchange = e => {
+  settings.smart = e.target.checked;
+  if (settings.smart) { activePackId = ''; settings.mode = 'hebrew'; settings.direction = 'auto'; }
+  applySettingsToUI(); saveSettings(); doConvert();
+};
+document.getElementById('quickTheme').onclick = () => {
+  const cur = document.documentElement.getAttribute('data-theme');
+  settings.theme = cur === 'dark' ? 'light' : 'dark';
+  applySettingsToUI(); saveSettings();
+};
+document.getElementById('pasteBtn').onclick = async () => {
+  try {
+    const clip = await navigator.clipboard.readText();
+    if (clip) { input.value = clip; doConvert(); input.focus(); }
+  } catch { input.focus(); }
+};
+forceConvertBtn.onclick = () => { doConvert({ forceRaw: true }); };
+
 document.getElementById('swap').onclick = () => {
-  // en mode latin, inverser = aussi basculer le sens (tables exactement inverses)
   if (settings.mode === 'latin') {
     settings.latinDir = settings.latinDir === 'toAz' ? 'toQw' : 'toAz';
     applySettingsToUI();
@@ -1052,7 +2078,6 @@ document.getElementById('swap').onclick = () => {
 };
 document.getElementById('clear').onclick = () => { input.value = ''; doConvert(); input.focus(); };
 document.getElementById('layoutBtn').onclick = () => {
-  // Bascule manuelle du clavier physique (AZERTY <-> QWERTY), puis reconvertit.
   settings.layout = settings.layout === 'azerty' ? 'qwerty' : 'azerty';
   applySettingsToUI();
   saveSettings();
@@ -1071,9 +2096,11 @@ input.addEventListener('keydown', e => {
 });
 document.querySelectorAll('[data-ex]').forEach(b => {
   b.onclick = () => {
+    activePackId = '';
     if (b.getAttribute('data-mode')) settings.mode = b.getAttribute('data-mode');
     if (b.getAttribute('data-layout')) settings.layout = b.getAttribute('data-layout');
     if (b.getAttribute('data-latindir')) settings.latinDir = b.getAttribute('data-latindir');
+    if (b.getAttribute('data-smart') === '1') { settings.smart = true; settings.direction = 'auto'; }
     input.value = b.getAttribute('data-ex');
     applySettingsToUI(); doConvert();
   };
@@ -1091,7 +2118,7 @@ const suggestText = document.getElementById('suggestText');
 const suggestPreview = document.getElementById('suggestPreview');
 let suggestTimer = 0, suggestDismissed = '';
 function updateSuggestion() {
-  if (settings.mode !== 'hebrew') { suggestBox.hidden = true; return; }
+  if (settings.mode !== 'hebrew' || activePackId) { suggestBox.hidden = true; return; }
   const dir = settings.direction !== 'auto' ? settings.direction : detectDir(input.value);
   if (dir !== 'toFr' || input.value === suggestDismissed) { suggestBox.hidden = true; return; }
   const s = suggestReading(input.value, settings.layout);
@@ -1155,10 +2182,10 @@ document.getElementById('openSettings').onclick = openPanel;
 document.getElementById('closeSettings').onclick = closePanel;
 document.getElementById('doneSettings').onclick = closePanel;
 overlay.onclick = closePanel;
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closePanel(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePanel(); closePacks(); } });
 function bindRadio(name, key, after) {
   document.querySelectorAll('input[name="' + name + '"]').forEach(r => {
-    r.onchange = () => { settings[key] = r.value; applySettingsToUI(); saveSettings(); if (after) after(); };
+    r.onchange = () => { activePackId = ''; settings[key] = r.value; applySettingsToUI(); saveSettings(); if (after) after(); };
   });
 }
 bindRadio('lang', 'lang', () => doConvert());
@@ -1179,6 +2206,7 @@ document.getElementById('optRemember').onchange = e => { settings.remember = e.t
 document.getElementById('optHistory').onchange = e => { settings.history = e.target.checked; saveSettings(); };
 document.getElementById('historyClear').onclick = () => { history = []; saveHistory(); renderHistory(); };
 document.getElementById('resetSettings').onclick = () => {
+  activePackId = '';
   settings = Object.assign({}, DEFAULTS);
   applySettingsToUI(); saveSettings(); doConvert();
 };
@@ -1191,6 +2219,7 @@ if (window.matchMedia) {
 window.addEventListener('pagehide', () => { clearTimeout(saveTimer); saveSettings(); });
 
 // init
+loadInstalledPacks();
 if (settings.remember && savedText) input.value = savedText;
 // Ouverture depuis l'explorateur : l'exe (app.py) injecte le texte apres
 // chargement, car WebView2 refuse une URL file://...?text=... (page

@@ -45,7 +45,12 @@ VK_SHIFT = 0x10
 VK_MENU = 0x12
 VK_LWIN = 0x5B
 VK_RWIN = 0x5C
+VK_C = 0x43
 VK_V = 0x56
+VK_HOME = 0x24
+VK_RIGHT = 0x27
+VK_PAUSE = 0x13
+VK_SPACE = 0x20
 VK_RETURN = 0x0D
 VK_ESCAPE = 0x1B
 MAGIC = 0x434C5650  # "CLVP" : identifie nos propres evenements injectes
@@ -777,6 +782,9 @@ class Watcher:
         self._clip_set = None
         self._wndproc_ref = None
         self._hook_ref = None
+        self._live_lock = threading.Lock()
+        self._packs_cache = {}
+        self._packs_mtime = None
 
     # -- cycle de vie --
 
@@ -891,14 +899,20 @@ class Watcher:
             self.listener_ok = bool(u32.AddClipboardFormatListener(self.hwnd))
             # Raccourcis globaux en memoire (evite le delai ~1 s des .lnk et le
             # lancement d'un nouveau processus PyInstaller ~2-8 s) :
-            #   Ctrl+Alt+H -> conversion presse-papiers instantanee (~2 ms)
-            #   Ctrl+Alt+K -> ouverture rapide de l'application (~200 ms)
+            #   Ctrl+Alt+H      -> conversion presse-papiers intelligente (~2 ms)
+            #   Ctrl+Alt+K      -> ouverture rapide de l'application (~200 ms)
+            #   Pause           -> convertir le texte en cours de frappe (sans selection)
+            #   Ctrl+Alt+Espace -> idem (pour PC portables sans touche Pause)
             MOD_ALT, MOD_CONTROL, MOD_NOREPEAT = 0x0001, 0x0002, 0x4000
             self._hotkeys = []
-            for hk_id, vk in ((1, 0x48), (2, 0x4B)):
-                if u32.RegisterHotKey(
-                        self.hwnd, hk_id,
-                        MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, vk):
+            hotkey_specs = (
+                (1, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 0x48),
+                (2, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 0x4B),
+                (3, MOD_NOREPEAT, VK_PAUSE),
+                (4, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_SPACE),
+            )
+            for hk_id, mods, vk in hotkey_specs:
+                if u32.RegisterHotKey(self.hwnd, hk_id, mods, vk):
                     self._hotkeys.append(hk_id)
             self._add_tray()
             self.stop_handle = k32.CreateEventW(None, False, False, STOP_EVENT)
@@ -975,6 +989,8 @@ class Watcher:
                     self._convert_clipboard_async()
                 elif wparam == 2:  # Ctrl+Alt+K : ouvrir le convertisseur
                     self._open_app()
+                elif wparam in (3, 4):  # Pause / Ctrl+Alt+Espace : saisie en direct
+                    self._convert_live_typing_async()
                 return 0
             if msg == WM_TRAY:
                 code = lparam & 0xFFFF
@@ -1097,30 +1113,96 @@ class Watcher:
 
         threading.Thread(target=_save_and_notify, daemon=True).start()
 
+    def _get_packs(self):
+        """Charge les packs de langues telecharges (avec cache sur mtime)."""
+        try:
+            import lang_packs
+            d = lang_packs.packs_dir()
+            mt = os.path.getmtime(d) if os.path.isdir(d) else None
+            if mt != self._packs_mtime:
+                self._packs_cache = lang_packs.load_all_installed(d)
+                self._packs_mtime = mt
+            return self._packs_cache
+        except Exception:
+            return {}
+
+    def _toggle_lang_pack(self, pack_id):
+        """Telecharge ou supprime un pack optionnel en arriere-plan."""
+        def _run():
+            try:
+                import lang_packs
+                installed = set(lang_packs.list_installed())
+                entry = lang_packs.CATALOG_BY_ID.get(pack_id) or {}
+                label = entry.get('name', {}).get('fr', pack_id)
+                if pack_id in installed:
+                    lang_packs.remove_pack(pack_id)
+                    self._packs_mtime = None
+                    self._balloon(APP_NAME, 'Pack supprim\u00e9 : %s.' % label)
+                else:
+                    self._balloon(APP_NAME, 'T\u00e9l\u00e9chargement : %s...' % label)
+                    lang_packs.download_pack(pack_id)
+                    self._packs_mtime = None
+                    self._balloon(APP_NAME, 'Pack install\u00e9 : %s (pr\u00eat hors ligne).' % label)
+            except Exception as e:
+                try:
+                    self._balloon(APP_NAME, 'Erreur pack %s : %s' % (pack_id, str(e)[:120]))
+                except Exception:
+                    pass
+
+        threading.Thread(target=_run, daemon=True).start()
+
     def _menu(self):
         u32, _ = _win32()
         menu = u32.CreatePopupMenu()
         if not menu:
             return
-        label = ('Reprendre la surveillance' if self.paused
-                 else 'Suspendre la surveillance')
-        u32.AppendMenuW(menu, 0, 1, label)
-        u32.AppendMenuW(menu, 0, 2, 'Ouvrir le convertisseur')
-        u32.AppendMenuW(menu, 0x800, 0, None)  # MF_SEPARATOR
-        checked = 0x8  # MF_CHECKED
-        u32.AppendMenuW(menu, checked if self.default_layout == 'azerty' else 0,
-                        4, 'Défaut si ambigu : AZERTY')
-        u32.AppendMenuW(menu, checked if self.default_layout == 'qwerty' else 0,
-                        5, 'Défaut si ambigu : QWERTY')
-        u32.AppendMenuW(menu, 0x800, 0, None)
-        u32.AppendMenuW(menu, 0, 3, 'Quitter')
-        pt = POINT()
-        u32.GetCursorPos(ctypes.byref(pt))
-        u32.SetForegroundWindow(self.hwnd)
-        cmd = u32.TrackPopupMenu(menu, 0x100 | 0x2 | 0x80, pt.x, pt.y, 0,
-                                 self.hwnd, None)
-        u32.PostMessageW(self.hwnd, 0, 0, 0)  # WM_NULL
-        u32.DestroyMenu(menu)
+        sub_langs = None
+        lang_cmds = {}
+        try:
+            label = ('Reprendre la surveillance' if self.paused
+                     else 'Suspendre la surveillance')
+            u32.AppendMenuW(menu, 0x1 | 0x2, 0,
+                            'Saisie directe : Pause ou Ctrl+Alt+Espace')
+            u32.AppendMenuW(menu, 0x800, 0, None)  # MF_SEPARATOR
+            u32.AppendMenuW(menu, 0, 1, label)
+            u32.AppendMenuW(menu, 0, 2, 'Ouvrir le convertisseur (Ctrl+Alt+K)')
+            u32.AppendMenuW(menu, 0x800, 0, None)  # MF_SEPARATOR
+            checked = 0x8  # MF_CHECKED
+            u32.AppendMenuW(menu, checked if self.default_layout == 'azerty' else 0,
+                            4, 'Défaut si ambigu : AZERTY')
+            u32.AppendMenuW(menu, checked if self.default_layout == 'qwerty' else 0,
+                            5, 'Défaut si ambigu : QWERTY')
+            try:
+                import lang_packs
+                installed = set(lang_packs.list_installed())
+                sub_langs = u32.CreatePopupMenu()
+                if sub_langs:
+                    for idx, entry in enumerate(lang_packs.CATALOG):
+                        cid = 100 + idx
+                        pid = entry['id']
+                        lang_cmds[cid] = pid
+                        is_inst = pid in installed
+                        txt = '%s  (%s)' % (
+                            entry['name']['fr'],
+                            'install\u00e9' if is_inst else 't\u00e9l\u00e9charger',
+                        )
+                        u32.AppendMenuW(sub_langs, checked if is_inst else 0,
+                                        cid, txt)
+                    u32.AppendMenuW(menu, 0x800, 0, None)
+                    u32.AppendMenuW(menu, 0x10, sub_langs,
+                                    'Langues additionnelles (t\u00e9l\u00e9charger)')
+            except Exception:
+                pass
+            u32.AppendMenuW(menu, 0x800, 0, None)
+            u32.AppendMenuW(menu, 0, 3, 'Quitter')
+            pt = POINT()
+            u32.GetCursorPos(ctypes.byref(pt))
+            u32.SetForegroundWindow(self.hwnd)
+            cmd = u32.TrackPopupMenu(menu, 0x100 | 0x2 | 0x80, pt.x, pt.y, 0,
+                                     self.hwnd, None)
+            u32.PostMessageW(self.hwnd, 0, 0, 0)  # WM_NULL
+        finally:
+            u32.DestroyMenu(menu)
         if cmd == 1:
             self._toggle_pause()
         elif cmd == 2:
@@ -1129,6 +1211,8 @@ class Watcher:
             self._change_default_layout('azerty')
         elif cmd == 5:
             self._change_default_layout('qwerty')
+        elif cmd in lang_cmds:
+            self._toggle_lang_pack(lang_cmds[cmd])
         elif cmd == 3:
             u32.DestroyWindow(self.hwnd)
 
@@ -1140,13 +1224,28 @@ class Watcher:
             src = clip_get()
             if not src:
                 return
-            layout = normalize_layout(self.default_layout)
-            to_he, to_fr = self.fix.MAPS[layout]
-            direction = self.fix.autodir(src)
-            to_french = direction == 'toFr'
-            full = to_fr if to_french else to_he
-            swap = self.fix.CAPS_SWAP if layout == 'azerty' else None
-            out = self.fix.convert_smart(src, full, swap, to_french)
+            out = None
+            label = ''
+            try:
+                import smart_engine
+                res = smart_engine.smart_convert(
+                    src, self.models, self.fix, self.default_layout,
+                    packs=self._get_packs(), explicit=True)
+                if res.get('changed') and res.get('text'):
+                    out = res['text']
+                    label = res.get('label') or ''
+            except Exception:
+                out = None
+            if not out:
+                layout = normalize_layout(self.default_layout)
+                to_he, to_fr = self.fix.MAPS[layout]
+                direction = self.fix.autodir(src)
+                to_french = direction == 'toFr'
+                full = to_fr if to_french else to_he
+                swap = self.fix.CAPS_SWAP if layout == 'azerty' else None
+                out = self.fix.convert_smart(src, full, swap, to_french)
+                label = ('H\u00e9breu \u2192 %s' if to_french
+                         else '%s \u2192 H\u00e9breu') % layout_label(layout)
             if out and out != src:
                 self.self_set_text = out
                 clip_set(out)
@@ -1155,11 +1254,178 @@ class Watcher:
                 self.pending_seq = seq
                 self.handled_seq = seq
                 self.proposal = None
+                anchor = self._anchor(u32.GetForegroundWindow())
+                self.queue.put(('toast', 'Presse-papiers converti', label, anchor))
         except Exception:
             self.self_set_text = None
 
     def _convert_clipboard_async(self):
         threading.Thread(target=self._convert_clipboard_now,
+                         daemon=True).start()
+
+    def _send_keys(self, pairs):
+        """Envoie une sequence de touches [(vk, is_up), ...] marquee MAGIC."""
+        try:
+            u32, _ = _win32()
+            n = len(pairs)
+            events = (INPUT * n)()
+            for i, (vk, up) in enumerate(pairs):
+                events[i].type = 1  # INPUT_KEYBOARD
+                events[i].u.ki.wVk = vk
+                events[i].u.ki.wScan = 0
+                events[i].u.ki.dwFlags = 0x2 if up else 0
+                events[i].u.ki.time = 0
+                events[i].u.ki.dwExtraInfo = MAGIC
+            u32.SendInput(n, events, ctypes.sizeof(INPUT))
+        except Exception:
+            pass
+
+    def _wait_clip_seq(self, prev_seq, timeout=0.09):
+        u32, _ = _win32()
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            cur = u32.GetClipboardSequenceNumber()
+            if cur != prev_seq:
+                return cur
+            time.sleep(0.005)
+        return u32.GetClipboardSequenceNumber()
+
+    def _convert_live_typing_now(self):
+        """Convertit directement ce que l'utilisateur est en train d'ecrire dans
+        n'importe quelle appli (Pause ou Ctrl+Alt+Espace), sans selection manuelle :
+          - si un texte est selectionne, analyse et convertit la selection ;
+          - sinon, selectionne la ligne jusqu'au curseur (Shift+Home),
+            identifie la partie bien ecrite vs la partie mal tapee
+            (AZERTY/QWERTY/Hebreu + packs telecharges), remplace uniquement le
+            necessaire, et restaure le presse-papiers d'origine.
+        """
+        if not self._live_lock.acquire(blocking=False):
+            return
+        try:
+            if self.overlay_open:
+                return
+            u32, _ = _win32()
+            fg = u32.GetForegroundWindow()
+            if not fg or self._is_password_focus(fg):
+                return
+            self._wait_modifiers_up(timeout=0.35, wait_ctrl=True)
+            from win32_clip import win32_clip
+            clip_get, clip_set = win32_clip(skip_sensitive=True, max_chars=20000)
+            saved_clip = ''
+            try:
+                saved_clip = clip_get()
+            except Exception:
+                saved_clip = ''
+
+            seq0 = u32.GetClipboardSequenceNumber()
+            captured = ''
+            used_line_select = False
+
+            # Etape 1 : tester si l'utilisateur a deja une selection active.
+            self._send_keys(((VK_CONTROL, False), (VK_C, False),
+                             (VK_C, True), (VK_CONTROL, True)))
+            seq1 = self._wait_clip_seq(seq0, timeout=0.075)
+            if seq1 != seq0:
+                try:
+                    cand = clip_get()
+                except Exception:
+                    cand = ''
+                # VS Code / IDE copient toute la ligne avec '\n' sans selection.
+                if cand and not cand.endswith(('\n', '\r')):
+                    captured = cand
+
+            # Etape 2 : pas de selection -> selectionner depuis le debut de ligne (Shift+Home).
+            if not captured:
+                used_line_select = True
+                self._send_keys(((VK_SHIFT, False), (VK_HOME, False),
+                                 (VK_HOME, True), (VK_SHIFT, True)))
+                time.sleep(0.02)
+                seq_before = u32.GetClipboardSequenceNumber()
+                self._send_keys(((VK_CONTROL, False), (VK_C, False),
+                                 (VK_C, True), (VK_CONTROL, True)))
+                seq2 = self._wait_clip_seq(seq_before, timeout=0.095)
+                if seq2 != seq_before:
+                    try:
+                        captured = clip_get()
+                    except Exception:
+                        captured = ''
+
+            if not captured or not captured.strip():
+                if used_line_select:
+                    self._send_keys(((VK_RIGHT, False), (VK_RIGHT, True)))
+                return
+
+            # Etape 3 : analyse intelligente (bien ecrit vs mal ecrit + clavier AZERTY/QWERTY).
+            import smart_engine
+            res = smart_engine.smart_convert(
+                captured, self.models, self.fix, self.default_layout,
+                packs=self._get_packs(), explicit=True)
+
+            out = res['text'] if res['changed'] else None
+            label = res['label'] if res['changed'] else ''
+
+            # Repli sur selection explicite tres courte (ex. 1-3 lettres selectionnees)
+            if not out and not used_line_select:
+                layout = normalize_layout(self.default_layout)
+                to_he, to_fr = self.fix.MAPS[layout]
+                direction = self.fix.autodir(captured)
+                to_french = direction == 'toFr'
+                full = to_fr if to_french else to_he
+                swap = self.fix.CAPS_SWAP if layout == 'azerty' else None
+                fb = self.fix.convert_smart(captured, full, swap, to_french)
+                if fb and fb != captured:
+                    out = fb
+                    label = ('H\u00e9breu \u2192 %s' if to_french
+                             else '%s \u2192 H\u00e9breu') % layout_label(layout)
+
+            anchor = self._anchor(fg)
+            if out and out != captured:
+                self.self_set_text = out
+                clip_set(out)
+                seq_set = u32.GetClipboardSequenceNumber()
+                self.pending_seq = seq_set
+                self.handled_seq = seq_set
+                self.proposal = None
+                self._send_keys(((VK_CONTROL, False), (VK_V, False),
+                                 (VK_V, True), (VK_CONTROL, True)))
+                time.sleep(0.085)
+                # Restaure silencieusement le presse-papiers d'origine.
+                if saved_clip:
+                    try:
+                        self.self_set_text = saved_clip
+                        clip_set(saved_clip)
+                        seq_r = u32.GetClipboardSequenceNumber()
+                        self.pending_seq = seq_r
+                        self.handled_seq = seq_r
+                    except Exception:
+                        self.self_set_text = None
+                detail = label
+                if res.get('kept_words', 0) > 0 and res.get('converted_words', 0) > 0:
+                    detail = '%s \u00b7 %d mot(s) corrig\u00e9(s), %d conserv\u00e9(s)' % (
+                        label, res['converted_words'], res['kept_words'])
+                self.queue.put(('toast', 'Converti en direct', detail, anchor))
+            else:
+                if used_line_select:
+                    # Remet le curseur a la fin sans toucher au texte ni au presse-papiers.
+                    self._send_keys(((VK_RIGHT, False), (VK_RIGHT, True)))
+                if saved_clip:
+                    try:
+                        self.self_set_text = saved_clip
+                        clip_set(saved_clip)
+                        seq_r = u32.GetClipboardSequenceNumber()
+                        self.pending_seq = seq_r
+                        self.handled_seq = seq_r
+                    except Exception:
+                        self.self_set_text = None
+                self.queue.put(('toast', 'Texte d\u00e9j\u00e0 bien \u00e9crit',
+                                'Aucune faute de clavier d\u00e9tect\u00e9e', anchor))
+        except Exception:
+            self.self_set_text = None
+        finally:
+            self._live_lock.release()
+
+    def _convert_live_typing_async(self):
+        threading.Thread(target=self._convert_live_typing_now,
                          daemon=True).start()
 
     def _open_app(self):
@@ -1840,7 +2106,89 @@ def _run_tk(watcher):
     root = tk.Tk()
     root.withdraw()
     root.title(APP_NAME)
-    current = {'win': None, 'choose': None, 'popup': None}
+    current = {'win': None, 'choose': None, 'popup': None, 'toast': None}
+
+    def _get_toast():
+        t = current.get('toast')
+        if t is not None:
+            try:
+                if t['win'].winfo_exists():
+                    return t
+            except Exception:
+                pass
+            current['toast'] = None
+        w = tk.Toplevel(root)
+        w.withdraw()
+        w.overrideredirect(True)
+        w.attributes('-topmost', True)
+        try:
+            w.attributes('-toolwindow', True)
+        except Exception:
+            pass
+        w.configure(bg=EDGE)
+        shell = tk.Frame(w, bg=EDGE)
+        shell.pack(fill='both', expand=True)
+        card = tk.Frame(shell, bg=CARD)
+        card.pack(fill='both', expand=True, padx=1, pady=1)
+        tk.Frame(card, bg=ACCENT, width=4).pack(side='left', fill='y')
+        body = tk.Frame(card, bg=CARD, padx=14, pady=9)
+        body.pack(side='left', fill='both', expand=True)
+        title_lbl = tk.Label(body, text='', bg=CARD, fg=TEXT,
+                             font=('Segoe UI', 10, 'bold'), anchor='w')
+        title_lbl.pack(fill='x')
+        detail_lbl = tk.Label(body, text='', bg=CARD, fg=MUTED,
+                              font=('Segoe UI', 9), anchor='w')
+        detail_lbl.pack(fill='x', pady=(2, 0))
+        t = {'win': w, 'title': title_lbl, 'detail': detail_lbl, 'gen': 0,
+             'noactivate_done': False}
+        current['toast'] = t
+        return t
+
+    def _show_toast(title, detail, anchor):
+        try:
+            t = _get_toast()
+            w = t['win']
+            t['gen'] += 1
+            my_gen = t['gen']
+            t['title'].configure(text=title)
+            t['detail'].configure(text=detail or '')
+            w.update_idletasks()
+            tw = max(240, w.winfo_reqwidth())
+            th = w.winfo_reqheight()
+            left, top, right, bottom = work_area(anchor[0], anchor[1])
+            x = right - tw - 18
+            y = bottom - th - 18
+            w.geometry('%dx%d+%d+%d' % (tw, th, max(left + 8, x), max(top + 8, y)))
+            w.deiconify()
+            if sys.platform == 'win32' and not t['noactivate_done']:
+                try:
+                    u32 = ctypes.windll.user32
+                    hwnd = ctypes.c_void_p(w.winfo_id())
+                    r_hwnd = u32.GetAncestor(hwnd, 2)
+                    if r_hwnd:
+                        hwnd = ctypes.c_void_p(r_hwnd)
+                    GWL_EXSTYLE = -20
+                    WS_EX_NOACTIVATE = 0x08000000
+                    WS_EX_TOOLWINDOW = 0x00000080
+                    ex = u32.GetWindowLongW(hwnd, GWL_EXSTYLE)
+                    u32.SetWindowLongW(hwnd, GWL_EXSTYLE,
+                                       ex | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW)
+                    t['noactivate_done'] = True
+                except Exception:
+                    pass
+            w.update_idletasks()
+            _round_window(w)
+
+            def _hide(g=my_gen):
+                if t['gen'] == g:
+                    try:
+                        w.withdraw()
+                    except Exception:
+                        pass
+
+            w.after(1900, _hide)
+        except Exception:
+            pass
 
     def _reset_overlay():
         watcher.overlay_open = False
@@ -1882,6 +2230,8 @@ def _run_tk(watcher):
                             cb(item[1])
                         except Exception:
                             _reset_overlay()
+                elif kind == 'toast':
+                    _show_toast(item[1], item[2], item[3])
                 elif kind == 'error':
                     try:
                         messagebox.showerror(APP_NAME, item[1])

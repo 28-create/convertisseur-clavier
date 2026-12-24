@@ -1,0 +1,119 @@
+{
+  "version": "1.0.0",
+  "packs": [
+    {
+      "id": "ru",
+      "version": "1.0.0",
+      "name": {
+        "fr": "Russe (JCUKEN)",
+        "en": "Russian (JCUKEN)",
+        "he": "\u05e8\u05d5\u05e1\u05d9\u05ea (JCUKEN)"
+      },
+      "nativeName": "\u0420\u0443\u0441\u0441\u043a\u0438\u0439",
+      "badge": "RU",
+      "script": "cyrillic",
+      "rtl": false,
+      "size": 6255,
+      "sha256": "88e0a35cb7900ea136faa85e9561e1d23f513349702bb698dcd088afbaecfd66",
+      "urls": [
+        "https://28-create.github.io/convertisseur-clavier/lang-packs/ru.json",
+        "https://raw.githubusercontent.com/28-create/convertisseur-clavier/master/lang-packs/ru.json"
+      ]
+    },
+    {
+      "id": "ar",
+      "version": "1.0.0",
+      "name": {
+        "fr": "Arabe (101)",
+        "en": "Arabic (101)",
+        "he": "\u05e2\u05e8\u05d1\u05d9\u05ea (101)"
+      },
+      "nativeName": "\u0627\u0644\u0639\u0631\u0628\u064a\u0629",
+      "badge": "AR",
+      "script": "arabic",
+      "rtl": true,
+      "size": 5811,
+      "sha256": "d3b76ff3357eba02058eb38af94cdc8a9e6ea4b1d1de4af5094a03d7b41c2936",
+      "urls": [
+        "https://28-create.github.io/convertisseur-clavier/lang-packs/ar.json",
+        "https://raw.githubusercontent.com/28-create/convertisseur-clavier/master/lang-packs/ar.json"
+      ]
+    },
+    {
+      "id": "el",
+      "version": "1.0.0",
+      "name": {
+        "fr": "Grec (Standard)",
+        "en": "Greek (Standard)",
+        "he": "\u05d9\u05d5\u05d5\u05e0\u05d9\u05ea"
+      },
+      "nativeName": "\u0395\u03bb\u03bb\u03b7\u03bd\u03b9\u03ba\u03ac",
+      "badge": "EL",
+      "script": "greek",
+      "rtl": false,
+      "size": 4564,
+      "sha256": "7c0a820b3ea2e747c8ee1fbbf5f1767bc2aa6c7ce9e0b51c2050fce70c9a4281",
+      "urls": [
+        "https://28-create.github.io/convertisseur-clavier/lang-packs/el.json",
+        "https://raw.githubusercontent.com/28-create/convertisseur-clavier/master/lang-packs/el.json"
+      ]
+    },
+    {
+      "id": "uk",
+      "version": "1.0.0",
+      "name": {
+        "fr": "Ukrainien",
+        "en": "Ukrainian",
+        "he": "\u05d0\u05d5\u05e7\u05e8\u05d0\u05d9\u05e0\u05d9\u05ea"
+      },
+      "nativeName": "\u0423\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u0430",
+      "badge": "UK",
+      "script": "cyrillic",
+      "rtl": false,
+      "size": 6329,
+      "sha256": "fa0eae01f154345130da3b51fe90d308075a387551c2023968fc50b30de6d1f7",
+      "urls": [
+        "https://28-create.github.io/convertisseur-clavier/lang-packs/uk.json",
+        "https://raw.githubusercontent.com/28-create/convertisseur-clavier/master/lang-packs/uk.json"
+      ]
+    },
+    {
+      "id": "de",
+      "version": "1.0.0",
+      "name": {
+        "fr": "Allemand (QWERTZ)",
+        "en": "German (QWERTZ)",
+        "he": "\u05d2\u05e8\u05de\u05e0\u05d9\u05ea (QWERTZ)"
+      },
+      "nativeName": "Deutsch",
+      "badge": "DE",
+      "script": "latin",
+      "rtl": false,
+      "size": 2888,
+      "sha256": "be4171d2c448b507ea72b148875c288995c50243d4f5c108348106e7821b0f3e",
+      "urls": [
+        "https://28-create.github.io/convertisseur-clavier/lang-packs/de.json",
+        "https://raw.githubusercontent.com/28-create/convertisseur-clavier/master/lang-packs/de.json"
+      ]
+    },
+    {
+      "id": "es",
+      "version": "1.0.0",
+      "name": {
+        "fr": "Espagnol (QWERTY ES)",
+        "en": "Spanish (QWERTY ES)",
+        "he": "\u05e1\u05e4\u05e8\u05d3\u05d9\u05ea"
+      },
+      "nativeName": "Espa\u00f1ol",
+      "badge": "ES",
+      "script": "latin",
+      "rtl": false,
+      "size": 2922,
+      "sha256": "d53631b020007c981b147fa5d0a862ef787cb8a90b174223bfafbc04510392a8",
+      "urls": [
+        "https://28-create.github.io/convertisseur-clavier/lang-packs/es.json",
+        "https://raw.githubusercontent.com/28-create/convertisseur-clavier/master/lang-packs/es.json"
+      ]
+    }
+  ]
+}

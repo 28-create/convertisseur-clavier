@@ -163,8 +163,24 @@ def cmd_clipboard(mod, args):
     if not src:
         show_msg('Presse-papiers vide (ou texte manquant).', error=True)
         return 1
-    out, tag = convert_text(mod, src, args.layout, args.direction,
-                            args.mode, args.latin_dir)
+    out, tag = None, ''
+    if args.mode == 'hebrew' and args.direction == 'auto':
+        try:
+            import lang_packs
+            import paste_watch
+            import smart_engine
+            with open(page_path(), encoding='utf-8') as f:
+                models = paste_watch.load_models(f.read())
+            res = smart_engine.smart_convert(
+                src, models, mod, args.layout,
+                packs=lang_packs.load_all_installed(), explicit=True)
+            if res.get('changed') and res.get('text'):
+                out, tag = res['text'], res.get('label') or 'auto'
+        except Exception:
+            out = None
+    if not out:
+        out, tag = convert_text(mod, src, args.layout, args.direction,
+                                args.mode, args.latin_dir)
     try:
         clip_set(out)
     except Exception as e:
@@ -473,7 +489,41 @@ def build_parser():
                          'conversion avant Ctrl+V (icone de notification)')
     ap.add_argument('--paste-stop', action='store_true',
                     help='arrete la surveillance du presse-papiers')
+    ap.add_argument('--list-langs', action='store_true',
+                    help='liste les packs de langues optionnels')
+    ap.add_argument('--install-lang', metavar='ID',
+                    help='telecharge et installe un pack de langue (ex: ru, ar, el)')
+    ap.add_argument('--remove-lang', metavar='ID',
+                    help='supprime un pack de langue installe')
     return ap
+
+
+def cmd_lang_packs(args):
+    import lang_packs
+    if args.list_langs:
+        installed = set(lang_packs.list_installed())
+        for e in lang_packs.CATALOG:
+            st = 'installe' if e['id'] in installed else 'disponible'
+            show_msg('%-4s %-20s [%s]' % (e['id'], e['name']['fr'], st))
+        return 0
+    if args.install_lang:
+        try:
+            p = lang_packs.download_pack(args.install_lang)
+            show_msg('Pack installe : %s (%s)' % (p['id'], p['nativeName']))
+            return 0
+        except Exception as e:
+            show_msg('Installation impossible : %s' % e, error=True)
+            return 1
+    if args.remove_lang:
+        try:
+            ok = lang_packs.remove_pack(args.remove_lang)
+            show_msg('Pack supprime : %s' % args.remove_lang if ok
+                     else 'Pack absent : %s' % args.remove_lang)
+            return 0
+        except Exception as e:
+            show_msg('Suppression impossible : %s' % e, error=True)
+            return 1
+    return 0
 
 
 def main(argv=None):
@@ -495,6 +545,8 @@ def main(argv=None):
     if args.paste_stop:
         import paste_watch
         return paste_watch.run_stop()
+    if args.list_langs or args.install_lang or args.remove_lang:
+        return cmd_lang_packs(args)
     if args.paste_watch:
         import paste_watch
         return paste_watch.run(page_path(),

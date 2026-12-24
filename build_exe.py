@@ -74,6 +74,8 @@ def pyinstaller(name, onedir, outdir):
            '--add-data', os.path.abspath(FIX) + os.pathsep + '.',
            '--hidden-import', 'paste_watch',
            '--hidden-import', 'win32_clip',
+           '--hidden-import', 'smart_engine',
+           '--hidden-import', 'lang_packs',
            '--name', name]
     for mod in EXCLUDES:
         cmd += ['--exclude-module', mod]

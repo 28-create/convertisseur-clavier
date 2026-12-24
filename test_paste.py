@@ -567,12 +567,18 @@ def installer_checks():
         check('build_setup.py : %s' % tok, tok in bs)
     be = read('build_exe.py')
     check('build_exe.py embarque app.ico',
-          'ICON + os.pathsep' in be)
+          'ICON' in be and '--icon' in be and 'icon_abs + os.pathsep' in be)
     check('build_exe.py embarque le logo popup',
-          'icon128.png' in be and 'LOGO + os.pathsep' in be)
-    check('build_exe.py embarque paste_watch/win32_clip',
-          be.count('--hidden-import') >= 2
-          and 'paste_watch' in be and 'win32_clip' in be)
+          'icon128.png' in be and 'os.path.abspath(LOGO) + os.pathsep' in be)
+    check('build_exe.py embarque paste_watch/win32_clip/smart_engine/lang_packs',
+          be.count('--hidden-import') >= 4
+          and 'paste_watch' in be and 'win32_clip' in be
+          and 'smart_engine' in be and 'lang_packs' in be
+          and 'lang-packs' not in be)
+    check('paste_watch : raccourci saisie directe Pause + Ctrl+Alt+Espace',
+          'VK_PAUSE' in read('paste_watch.py')
+          and 'VK_SPACE' in read('paste_watch.py')
+          and '_convert_live_typing_now' in read('paste_watch.py'))
     check('build_exe.py : dossier onedir + portable onefile',
           '--onedir' in be and '--onefile' in be
           and 'ConvertisseurClavier-%s' in be and 'SHORT_NAME' in be)

@@ -1,5 +1,21 @@
 # Journal des modifications
 
+## v2.0.0 - 24 déc. 2026
+- **Raccourci universel de conversion en cours de frappe (`Pause` ou `Ctrl+Alt+Espace`)** :
+  - Fonctionne dans n'importe quelle application Windows (Word, Chrome, Edge, WhatsApp, Discord, Bloc-notes, Outlook…) **sans avoir à sélectionner le texte**.
+  - Si un passage est déjà sélectionné, convertit la sélection ; sinon, analyse la ligne en cours jusqu'au curseur, ne remplace que ce qui est mal tapé, restaure silencieusement le presse-papiers d'origine et affiche un mini toast flottant sans voler le focus.
+  - Protégé contre les champs mots de passe (`ES_PASSWORD`).
+- **Moteur de détection intelligente sans sélection (`smart_engine.py` + miroir JS)** :
+  - Sépare automatiquement les segments déjà bien écrits des segments mal tapés, y compris dans un texte mixte ou au sein d'un même alphabet (ex. `Bonjour tout le monde, חק ה/ןד נןקמ` → `Bonjour tout le monde, je vais bien`, ou `שלום לכולם, nv qkunl vhuo` → `שלום לכולם, מה שלומך היום`).
+  - Reconnaissance automatique du clavier physique **AZERTY / QWERTY**, y compris les fautes de clavier **QWERTY ⇄ AZERTY** en latin pur (ex. `sqlut co;;ent cq vq` → `salut comment ca va`, `zhqt qre you doing` → `what are you doing`), avec préservation des passages bilingues valides, URL et chemins.
+  - Également activé sur `Ctrl+Alt+H` (conversion presse-papiers).
+- **Langues additionnelles téléchargeables à la demande (`lang-packs/` + `lang_packs.py`)** :
+  - Aucune langue optionnelle n'est préinstallée dans l'application ni dans le Setup : 6 packs légers (~3–6 Ko chacun) téléchargeables au clic depuis l'application, le menu de la zone de notification ou la CLI (`--list-langs`, `--install-lang`, `--remove-lang`) : **Russe (JCUKEN)**, **Arabe (101)**, **Grec**, **Ukrainien**, **Allemand (QWERTZ)** et **Espagnol**.
+  - Vérification cryptographique **SHA-256** (en Python et en pur JS), stockage local hors ligne, désinstallation en un clic et import de fichier `.json` hors ligne.
+- **Refonte complète de l'interface (`convertisseur.html`)** :
+  - Nouvelle barre d'application moderne avec sélecteur de modes en pilules (`✦ Intelligent`, `Latin ⇄ Hébreu`, `QWERTY ⇄ AZERTY` + onglets dynamiques des packs installés), bascule thème clair/sombre en un clic et bouton **Langues** avec compteur.
+  - Bandeau des raccourcis système, atelier split-view pro avec bouton **Coller**, badge de diagnostic intelligent, barre visuelle de diff (segments conservés vs corrigés) et modale **Boutique de langues**.
+
 ## v1.16.1 - 1 déc. 2026
 - Ouverture de l'application ×20 à ×500 plus rapide :
   - Si la fenêtre Convertisseur Clavier est déjà ouverte, elle revient au
