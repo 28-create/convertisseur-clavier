@@ -1,5 +1,17 @@
 __pycache__/
 *.pyc
+.venv/
+venv/
+
+# Variables d'environnement et fichiers sensibles (ne jamais pousser sur GitHub)
+.env
+.env.local
+.env.*.local
+.env.*
+!.env.example
+*.pem
+*.key
+
 # Artefacts PyInstaller (build local du .exe, non versionnés)
 dist/
 build/
@@ -7,6 +19,11 @@ build/
 
 # Dependances Node (PWA apps/web)
 node_modules/
+apps/web/dist/
+
+# Fichiers systeme / editeurs
+.DS_Store
+Thumbs.db
 
 # Script de generation du guide utilisateur PDF (a ne pas versionner)
 make_guide_pdf.py
