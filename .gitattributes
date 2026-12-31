@@ -3,5 +3,9 @@
 * text=auto
 *.bat text eol=crlf
 *.ps1 text eol=crlf
-# Binaire (icone du .exe)
+# Binaire (icone du .exe, images, dictionnaire compresse)
 *.ico binary
+*.png binary
+*.bin binary
+# Packs de langues : LF strict (empreintes SHA-256 identiques sur Windows et Linux)
+lang-packs/*.json text eol=lf

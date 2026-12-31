@@ -34,7 +34,9 @@ jobs:
           python-version: '3.12'
 
       - name: Verifier la suite complete avant build
+        shell: bash
         run: |
+          set -euo pipefail
           python test_maps.py
           python test_app.py
           python test_lexicon.py
@@ -56,7 +58,9 @@ jobs:
           choco install innosetup -y --no-progress
 
       - name: Construire exe (--onedir + --onefile), Setup et extension
+        shell: bash
         run: |
+          set -euo pipefail
           python build_exe.py
           python build_setup.py
           python build_extension.py
