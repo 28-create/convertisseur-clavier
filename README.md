@@ -18,14 +18,29 @@ ou sur votre machine Windows.
 
 ## Fonctionnalités
 
+- **Sélection automatique exacte (Viterbi + dictionnaire hors ligne 938 000 mots)** :
+  distingue avec précision ce qui est bien écrit de ce qui ne veut rien dire
+  grâce à un dictionnaire complet **Français / Hébreu / Anglais** embarqué hors ligne,
+  sur texte court, moyen, long ou multi-lignes, dans les deux sens, que le texte
+  précédent soit dans la même langue ou dans une autre (`[bon]+[mauvais]`,
+  `[mauvais]+[bon]`, `[bon]+[mauvais]+[bon]`).
+- **Hébreu biblique, araméen, talmudique et rabbinique** :
+  reconnaît et protège le niqqud, les ta'amim, le maqaf (`אֶת־הַשָּׁמַיִם`),
+  le *vav* inversif, les préfixes/suffixes araméens (`ד-`, `-א`, `-ין`, `-ייא`…),
+  le Talmud, le Kaddish, le Zohar et les abréviations rabbiniques (`רש"י`, `רמב"ם`,
+  `קמ"ל`, `ד"ה`, `בס"ד`, `שו"ע`, `וכו'`…).
+- **Reconnaissance QWERTY ⇄ AZERTY ultra-fiable (raccourcis + `Ctrl+V` + page)** :
+  corrige les confusions QWERTY ⇄ AZERTY courtes, longues ou en majuscules
+  (`AU4IL` → `QU'IL`, `QVEC` → `AVEC`, `C4EST` → `C'EST`, `cq vq` → `ca va`,
+  `je t'qime` → `je t'aime`), tout en préservant les mots authentiques (`QWERTY`, `AZERTY`, `rashi`).
+- **Apprentissage adaptatif du clavier par défaut** :
+  enregistre automatiquement votre clavier physique (AZERTY / QWERTY) selon
+  l'utilisation réelle, **sauf** lorsqu'une inversion classique QWERTY ⇄ AZERTY
+  est détectée (qui ne modifie jamais votre clavier par défaut).
 - **Raccourci universel en cours de frappe (`Pause` ou `Ctrl+Alt+Espace`)** :
   dans n'importe quelle application Windows (Word, navigateur, WhatsApp,
-  Discord, Bloc-notes…), convertit instantanément ce que vous venez d'écrire
-  **sans rien sélectionner**, tout en restaurant votre presse-papiers.
-- **Détection intelligente par segments + reconnaissance AZERTY / QWERTY** :
-  distingue automatiquement ce qui est déjà bien écrit de ce qui a été mal
-  tapé (y compris les textes mixtes et les confusions **QWERTY ⇄ AZERTY**),
-  et conserve intacts les textes bilingues valides, URL et chemins.
+  Discord, Bloc-notes…), convertit instantanément uniquement la partie mal tapée
+  **sans rien sélectionner**, tout en restaurant tous les formats de votre presse-papiers.
 - **Langues additionnelles téléchargeables (optionnelles)** : Russe (JCUKEN),
   Arabe (101), Grec, Ukrainien, Allemand (QWERTZ) et Espagnol — non
   préinstallées dans l'application, téléchargeables au clic avec vérification
@@ -39,22 +54,24 @@ ou sur votre machine Windows.
 - Réglages persistants en stockage local — rien ne quitte l'appareil.
 - Raccourci presse-papiers Windows : `Ctrl+C`, `Ctrl+Alt+H`, `Ctrl+V`.
 - **Surveillance avant `Ctrl+V`** : si le texte collé se lit nettement mieux
-  avec l'autre clavier, une proposition apparaît avant l'insertion
-  (`Entrée` = convertir, `Maj+Entrée` = coller l'original, `Échap` = annuler).
-  Elle reste ouverte jusqu'à un choix ou un clic ailleurs. Les lettres finales
-  hébraïques restent surveillées ; les artefacts de ponctuation des tables ne
-  bloquent plus une lecture correcte.
+  avec l'autre clavier (Hébreu ⇄ Latin ou QWERTY ⇄ AZERTY), une proposition apparaît
+  avant l'insertion (`Entrée` = convertir, `Maj+Entrée` = coller l'original,
+  `Échap` = annuler). Elle reste ouverte jusqu'à un choix ou un clic ailleurs.
 - Setup Windows (assistant, sans admin) : menu Démarrer, touches globales,
   menu clic droit de l'Explorateur et démarrage automatique de la surveillance.
-- Extension navigateur Chrome/Edge : clic droit sur une sélection,
-  `Ctrl+Maj+H`, popup de conversion (section 4).
-- Jeux de tests automatisés (mappings, intégrité de la page, extension).
+- Extension navigateur Chrome/Edge (MV3 `activeTab` + `scripting`, i18n FR/EN/HE) :
+  clic droit sur une sélection, `Ctrl+Maj+H`, popup de conversion (section 4).
+- Jeux de tests automatisés complets (dictionnaire, segmentation Viterbi, mappings,
+  surveillance, intégrité de la page, extension, store, PWA).
 
 ## Fichiers
 
 | Fichier | Rôle |
 |---|---|
-| `convertisseur.html` | Page web unique (hors ligne). **Source de vérité des mappings.** |
+| `convertisseur.html` | Page web unique (hors ligne). **Source de vérité des mappings et filtres de Bloom JS.** |
+| `lexicon.py` / `lexicon.bin` | Dictionnaire hors ligne exact (~938 000 formes FR/HE/Araméen/EN) et analyse morphologique. |
+| `gen_lexicon.py` | Régénère `lexicon.bin` et les filtres de Bloom JS de `convertisseur.html`. |
+| `smart_engine.py` | Moteur de segmentation exacte par programmation dynamique de Viterbi + dictionnaire. |
 | `fix-presse-papiers.py` / `.bat` | Raccourci presse-papiers Windows (usage quotidien). |
 | `installer-raccourci.ps1` | Crée le raccourci Bureau + touche globale (`Ctrl+Alt+H`). |
 | `installer.ps1` / `desinstaller.ps1` | Installe le vrai programme (menu Démarrer + `Ctrl+Alt+K` + `Ctrl+Alt+H` + menu clic droit + désinstallation). |
@@ -62,20 +79,23 @@ ou sur votre machine Windows.
 | `build_setup.py` | Compile le Setup (`--check` seul en CI, sans Inno). |
 | `build_extension.py` | Construit `dist\ConvertisseurClavier-extension-X.Y.Z.zip` (paquet à déposer sur les stores). |
 | `app.py` | Application Windows : la page dans une fenêtre native (PyInstaller), verbes CLI et surveillance. |
-| `paste_watch.py` | Guetteur `Ctrl+V` : détection, fenêtre de proposition, icône de notification, crochet clavier Win32. |
-| `win32_clip.py` | Presse-papiers Unicode Win32 partagé par `app.py` et `paste_watch.py`. |
-| `extension/` | Extension Chrome/Edge (Manifest V3) : clic droit, `Ctrl+Maj+H`, popup. |
+| `paste_watch.py` | Guetteur `Ctrl+V` et saisie directe : détection, fenêtre de proposition, apprentissage adaptatif, icône de notification. |
+| `win32_clip.py` | Presse-papiers Unicode + snapshot multi-formats Win32 partagé par `app.py` et `paste_watch.py`. |
+| `extension/` | Extension Chrome/Edge (Manifest V3, `activeTab` + `scripting`, i18n FR/EN/HE). |
 | `PRIVACY.md` / `confidentialite.html` | Politique de confidentialité (page publiée par GitHub Pages). |
+| `THIRD_PARTY_NOTICES.md` | Attributions des dictionnaires et corpus libres / domaine public. |
 | `gen_maps.py` | Régénère les tables du `.py` **et le cœur de l'extension** depuis le HTML. |
 | `gen_ngrams.py` | Régénère les modèles de n-grammes (suggestion de lecture et veto hébreu). |
+| `test_lexicon.py` | Test du dictionnaire hors ligne (FR, HE, biblique, araméen, rabbinique, Bloom JS). |
+| `test_smart.py` | Test exhaustif de la segmentation exacte Viterbi, QWERTY ⇄ AZERTY et parité JS/Python. |
 | `test_maps.py` | Test anti-dérive + non-régression des mappings. |
 | `test_app.py` | Test de l'app : encodages `.txt`, injection du préchargement, verbes CLI. |
-| `test_paste.py` | Test de la surveillance : détection, modèle hébreu, parité page, démarrage auto. |
+| `test_paste.py` | Test de la surveillance : détection, apprentissage adaptatif, modèle hébreu, parité page, démarrage auto. |
 | `test_ngrams.py` | Test de la détection : cas ciblés + corpus de référence. |
 | `eval/` | Corpus de référence (280 textes) et évaluation détaillée de la détection. |
 | `test_extension.py` | Test de l'extension : manifeste, icônes, CSP, câblage du clic droit, conversions. |
 | `test_store.py` | Test du paquet store : manifeste et ses limites, textes de fiche, zip reproductible. |
-| `store/` | Textes de la fiche (fr/en) et justifications de permissions, prêts à coller. |
+| `store/` | Textes de la fiche (fr/en), visuels et justifications de permissions, prêts à coller. |
 | `test_page.py` | Test d'intégrité : hors ligne, ids, i18n, RTL, syntaxe JS, version. |
 | `build_exe.py` | Construit `dist\ConvertisseurClavier-X.Y.Z\` (dossier installé par le Setup, démarrage rapide) et `dist\ConvertisseurClavier-X.Y.Z.exe` (portable, un seul fichier). |
 | `app.ico` | Icône de l'exe (dérivée de `logo.svg`). |

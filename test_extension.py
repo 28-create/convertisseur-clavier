@@ -18,7 +18,7 @@ from gen_version import read_version
 EXT = 'extension'
 MANIFEST = os.path.join(EXT, 'manifest.json')
 CORE = os.path.join(EXT, 'js', 'core.js')
-PERMISSIONS = ['clipboardWrite', 'contextMenus', 'storage']
+PERMISSIONS = ['activeTab', 'clipboardWrite', 'contextMenus', 'scripting', 'storage']
 
 results = []
 
@@ -84,12 +84,15 @@ def run_background():
         return None
     prog = r'''
 const fs = require("fs"), vm = require("vm");
-const handlers = {}, menus = [], sent = [];
+const handlers = {}, menus = [], sent = [], injected = [];
 globalThis.chrome = {
   runtime: {
     onInstalled: { addListener: f => { handlers.installed = f; } },
     onStartup: { addListener: f => { handlers.startup = f; } },
     lastError: null,
+  },
+  i18n: {
+    getMessage: k => k,
   },
   contextMenus: {
     removeAll(cb) { cb(); },
@@ -97,6 +100,9 @@ globalThis.chrome = {
     onClicked: { addListener: f => { handlers.click = f; } },
   },
   commands: { onCommand: { addListener: f => { handlers.command = f; } } },
+  scripting: {
+    async executeScript(spec) { injected.push(spec); },
+  },
   storage: {
     local: { get: async () => ({ settings: {
       layout: "qwerty", mode: "latin", latinDir: "toAz" } }) },
@@ -113,11 +119,11 @@ globalThis.chrome = {
 };
 vm.runInThisContext(fs.readFileSync("extension/background.js", "utf8"));
 handlers.installed();
-if (handlers.click) handlers.click({ menuItemId: "conv-he", frameId: 3 }, { id: 7 });
+if (handlers.click) handlers.click({ menuItemId: "conv-he", frameId: 3, selectionText: "qkuo" }, { id: 7 });
 if (handlers.command) handlers.command("convert-selection", { id: 8 });
 setTimeout(() => {
-  console.log(JSON.stringify({ menus: menus.map(m => m.id), sent }));
-}, 30);
+  console.log(JSON.stringify({ menus: menus.map(m => m.id), sent, injected }));
+}, 40);
 '''
     r = subprocess.run(['node', '-e', prog], capture_output=True, text=True,
                        encoding='utf-8', errors='replace')
@@ -148,6 +154,22 @@ def main():
     check('version == APP_VERSION', m.get('version') == ver,
           '%s/%s' % (m.get('version'), ver))
     check('nom et description', bool(m.get('name')) and bool(m.get('description')))
+    check('default_locale present', m.get('default_locale') == 'fr',
+          str(m.get('default_locale')))
+
+    locales = {}
+    for loc in ('fr', 'en', 'he'):
+        p = os.path.join(EXT, '_locales', loc, 'messages.json')
+        if os.path.isfile(p):
+            try:
+                locales[loc] = set(json.loads(read(p)).keys())
+            except ValueError:
+                locales[loc] = set()
+        else:
+            locales[loc] = set()
+    check('locales fr/en/he presentes et identiques',
+          bool(locales['fr']) and locales['fr'] == locales['en'] == locales['he'],
+          str({k: len(v) for k, v in locales.items()}))
 
     sw = (m.get('background') or {}).get('service_worker')
     check('service worker present',
@@ -165,14 +187,9 @@ def main():
             icons_ok = False
     check('icones PNG 16/32/48/128', icons_ok)
 
-    scripts = (m.get('content_scripts') or [{}])[0]
-    check('content script sur toutes les pages',
-          scripts.get('matches') == ['<all_urls>'])
-    check('content script : coeur puis logique',
-          scripts.get('js') == ['js/core.js', 'content.js'])
-    check('content script dans tous les cadres',
-          scripts.get('all_frames') is True)
-    for rel in scripts.get('js') or []:
+    check('aucun content_script permanent <all_urls>',
+          not m.get('content_scripts'), str(m.get('content_scripts')))
+    for rel in ('js/core.js', 'content.js'):
         check('fichier %s' % rel, os.path.isfile(os.path.join(EXT, rel)))
 
     check('permissions minimales',
@@ -285,13 +302,21 @@ def main():
         print('PASS menu clic droit ignore (node indisponible)')
     else:
         sent = bg.get('sent') or []
+        injected = bg.get('injected') or []
         check('3 entrees de menu', bg.get('menus') ==
               ['conv-auto', 'conv-he', 'conv-fr'], str(bg.get('menus')))
+        check('injection scripting a la demande (core puis content)',
+              len(injected) == 2
+              and injected[0].get('files') == ['js/core.js', 'content.js']
+              and injected[0].get('target') == {'tabId': 7, 'frameIds': [3]}
+              and injected[1].get('target') == {'tabId': 8, 'allFrames': True},
+              str(injected))
         first = ((sent[0] if sent else {}).get('msg') or {}).get('opts') or {}
-        check('clic droit vers le champ actif (frameId + mode hebrew force)',
+        check('clic droit vers le champ actif (frameId + mode hebrew force + fallbackText)',
               len(sent) == 2 and sent[0].get('id') == 7
               and (sent[0].get('opts') or {}).get('frameId') == 3
               and sent[0]['msg'].get('type') == 'conv-selection'
+              and sent[0]['msg'].get('fallbackText') == 'qkuo'
               and first.get('mode') == 'hebrew'
               and first.get('direction') == 'toHe'
               and first.get('layout') == 'qwerty', str(sent[:1]))
@@ -300,8 +325,11 @@ def main():
               len(sent) == 2 and sent[1].get('id') == 8
               and second.get('direction') == 'auto', str(sent[1:2]))
         content_src = read(os.path.join(EXT, 'content.js'))
-        check('content.js : shadow closed + garde copyText + readOnly',
+        check('content.js : garde idempotente + shadow DOM + setter React + readOnly',
               "mode: 'closed'" in content_src and 'internalCopy' in content_src
+              and '__convExtLoaded' in content_src
+              and 'deepActiveElement' in content_src
+              and 'setNativeValue' in content_src
               and 'el.readOnly || el.disabled' in content_src
               and 'el.isConnected' in content_src)
 

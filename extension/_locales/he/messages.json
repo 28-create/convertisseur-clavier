@@ -1,0 +1,89 @@
+{
+  "extName": {
+    "message": "ממיר מקלדת — לטינית ⇄ עברית"
+  },
+  "extShortName": {
+    "message": "ממיר מקלדת"
+  },
+  "extDescription": {
+    "message": "ממיר טקסט שהוקלד בפריסת מקלדת שגויה (AZERTY/QWERTY ⇄ עברית), 100% מקומי."
+  },
+  "cmdConvertDesc": {
+    "message": "המרת הבחירה בשדה הפעיל"
+  },
+  "menuAuto": {
+    "message": "המר בחירה"
+  },
+  "menuHe": {
+    "message": "המר לעברית"
+  },
+  "menuFr": {
+    "message": "המר ללטינית"
+  },
+  "toastEmpty": {
+    "message": "יש לבחור תחילה טקסט להמרה."
+  },
+  "toastNoChange": {
+    "message": "ללא שינוי (הטקסט כבר מומר?)."
+  },
+  "toastReplaced": {
+    "message": "הומר בשדה."
+  },
+  "toastCopied": {
+    "message": "הועתק ללוח הגזירים."
+  },
+  "toastCopyFail": {
+    "message": "לא ניתן להעתיק בדף זה."
+  },
+  "popupSub": {
+    "message": "לטינית ⇄ עברית · 100% מקומי"
+  },
+  "lblMode": {
+    "message": "מצב"
+  },
+  "optAuto": {
+    "message": "עברית ⇄ לטינית (אוטומטי)"
+  },
+  "optToHe": {
+    "message": "לעברית"
+  },
+  "optToFr": {
+    "message": "ללטינית"
+  },
+  "optToAz": {
+    "message": "QWERTY → AZERTY"
+  },
+  "optToQw": {
+    "message": "AZERTY → QWERTY"
+  },
+  "lblLayout": {
+    "message": "מקלדת"
+  },
+  "optAzerty": {
+    "message": "AZERTY (צרפתית)"
+  },
+  "optQwerty": {
+    "message": "QWERTY (אנגלית)"
+  },
+  "lblInput": {
+    "message": "טקסט"
+  },
+  "lblOutput": {
+    "message": "תוצאה"
+  },
+  "btnCopy": {
+    "message": "העתק"
+  },
+  "statusCopied": {
+    "message": "הועתק!"
+  },
+  "statusCopyFail": {
+    "message": "ההעתקה נכשלה."
+  },
+  "popupHint1": {
+    "message": "לחיצה ימנית בדף ← « המר בחירה »."
+  },
+  "popupHint2": {
+    "message": "קיצור דרך:"
+  }
+}

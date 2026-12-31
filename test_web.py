@@ -68,14 +68,19 @@ def main():
 
     index = read(WEB / 'index.html')
     for token in ('lang="fr"', 'name="viewport"', 'favicon.svg',
-                  'apple-touch-icon.png', 'apple-mobile-web-app-capable'):
+                  'apple-touch-icon.png', 'apple-mobile-web-app-capable',
+                  'Content-Security-Policy'):
         check('page web : %s' % token, token in index)
     check('page web : pas de ressource distante',
           'http://' not in index and 'https://' not in index)
+    check('page web : aucun script inline',
+          '<script>' not in index and '<script ' not in index.replace('<script type="module" src=', ''))
 
     main_tsx = read(WEB / 'src' / 'main.tsx')
-    check('service worker enregistre', 'registerSW' in main_tsx)
-    check('virtual:pwa-register importe', 'virtual:pwa-register' in main_tsx)
+    check('service worker enregistre',
+          'serviceWorker' in main_tsx and '.register(' in main_tsx)
+    check('service worker sans cache HTTP',
+          "updateViaCache: 'none'" in main_tsx)
 
     favicon = WEB / 'public' / 'favicon.svg'
     check('favicon identique a logo.svg',

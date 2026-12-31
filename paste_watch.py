@@ -377,13 +377,74 @@ def _layout_candidates(text, direction, models, fix_mod):
     return out
 
 
+def _detect_via_smart(text, models, fix_mod, default_layout):
+    """Detection complementaire par smart_engine (Viterbi + dictionnaire) :
+    couvre QWERTY <-> AZERTY (y compris phrases courtes et majuscules) et
+    textes mixtes contenant un segment mal tape."""
+    try:
+        import smart_engine
+    except Exception:
+        return None
+    res = smart_engine.smart_convert(
+        text, models, fix_mod, default_layout, packs=None, explicit=False)
+    if not res.get('changed') or not res.get('text') or res['text'] == text:
+        return None
+    kind = res.get('primary_kind') or ''
+    if kind == 'latin_toAz':
+        direction = 'toAz'
+    elif kind == 'latin_toQw':
+        direction = 'toQw'
+    elif kind in ('azerty_to_he', 'qwerty_to_he'):
+        direction = 'toHe'
+    elif kind in ('he_to_azerty', 'he_to_qwerty'):
+        direction = 'toFr'
+    else:
+        direction = 'toFr'
+    lay = normalize_layout(res.get('detected_layout') or default_layout)
+    return {
+        'direction': direction,
+        'layout': lay,
+        'detected_layout': lay,
+        'text': res['text'],
+        'source_text': text,
+        'source_score': 0.0,
+        'score': 0.0,
+        'effective_score': 0.0,
+        'margin': 2.0,
+        'layout_ambiguous': False,
+        'layout_default': default_layout,
+        'layout_scores': {lay: 0.0},
+        'kind': kind,
+        'label': res.get('label') or '',
+        'smart': True,
+        'kept_words': int(res.get('kept_words', 0)),
+        'converted_words': int(res.get('converted_words', 0)),
+        'is_latin_inversion': bool(res.get('is_latin_inversion')),
+    }
+
+
+def _is_mostly_valid_hebrew(text):
+    """Vrai si la majorite des mots hebreux du texte sont dans le dictionnaire
+    (hebreu moderne, biblique, arameen, talmudique ou abreviation rabbinique)."""
+    try:
+        import lexicon
+    except Exception:
+        return False
+    toks = [tok for tok in text.split() if HEB_RE.search(tok)]
+    if not toks:
+        return False
+    valid = sum(1 for tok in toks if lexicon.is_hebrew_word(tok))
+    return valid > 0 and (valid * 2 >= len(toks) and valid >= len(toks) - 1)
+
+
 def detect_text(text, models, fix_mod, default_layout=DEFAULT_LAYOUT):
     """Rend None ou {direction, layout, text, source_text, score, ...}.
 
     Compare la lecture actuelle (modele de sa langue) aux deux dispositions
-    possibles, et ne propose que si l'ecart avec la source est net. Si les
-    deux dispositions restent plausibles et proches (peu de lettres pour les
-    distinguer), la disposition par defaut de l'utilisateur est utilisee.
+    possibles, et ne propose que si l'ecart avec la source est net. Detecte
+    aussi les erreurs QWERTY <-> AZERTY et les segments mixtes mal tapes via
+    smart_engine + dictionnaire hors ligne, tout en preservant les textes
+    bilingues, bibliques, arameens et rabbiniques authentiques.
     """
     text = '' if text is None else str(text)
     default_layout = normalize_layout(default_layout)
@@ -392,12 +453,15 @@ def detect_text(text, models, fix_mod, default_layout=DEFAULT_LAYOUT):
     lat, heb = count_scripts(text)
     if lat + heb < MIN_LETTERS:
         return None
-    if SYMBOL_RE.search(text):  # URL, chemin, code, adresse...
-        return None
+    # Les '<' colles en fin de mot (ex. "enfin<<<m") viennent de '.' en AZERTY->QWERTY
+    sym_check = SYMBOL_RE.search(text)
+    if sym_check:
+        if not ('<' in text and not re.search(r'[@\\>{}[\]|~^=$`#]', text)
+                and re.search(r'[A-Za-z]<+', text)):
+            return None
     if lat and heb:
         # Sous Windows en clavier hebreu, Shift+lettre produit une majuscule
-        # ASCII attachee a un mot hebreu (ex. "Bםמחםור" = "Bonjour"). On
-        # accepte ce cas precis en toFr tout en rejetant tout texte mixte reel.
+        # ASCII attachee a un mot hebreu (ex. "Bםמחםור" = "Bonjour").
         latin_chars = [ch for ch in text
                        if ch.isalpha() and not ('\u0590' <= ch <= '\u05ff')]
         all_upper_ascii = all('A' <= ch <= 'Z' for ch in latin_chars)
@@ -406,16 +470,20 @@ def detect_text(text, models, fix_mod, default_layout=DEFAULT_LAYOUT):
             for tok in text.split()
         )
         if not (all_upper_ascii and has_cap_he_token and heb >= lat * 2):
-            return None
+            # Texte mixte : deleguer a smart_engine (ne modifie rien si bilingue valide)
+            return _detect_via_smart(text, models, fix_mod, default_layout)
         direction = 'toFr'
         source_score = score_hebrew(models, text)
     else:
         direction = 'toHe' if lat else 'toFr'
         source_score = (score_latin(models, text) if lat
                         else score_hebrew(models, text))
+    # Proteger l'hebreu/arameen/biblique/rabbinique authentique contre tout faux positif
+    if direction == 'toFr' and _is_mostly_valid_hebrew(text):
+        return _detect_via_smart(text, models, fix_mod, default_layout)
     candidates = _layout_candidates(text, direction, models, fix_mod)
     if source_score is None or not candidates:
-        return None
+        return _detect_via_smart(text, models, fix_mod, default_layout)
     ranked = sorted(candidates.values(),
                     key=lambda item: item['effective'], reverse=True)
     best = ranked[0]
@@ -432,13 +500,44 @@ def detect_text(text, models, fix_mod, default_layout=DEFAULT_LAYOUT):
             ambiguous = True
 
     if not best['text'].strip() or best['text'] == text:
-        return None
+        return _detect_via_smart(text, models, fix_mod, default_layout)
     if best['effective'] < MIN_TARGET:
-        return None
+        return _detect_via_smart(text, models, fix_mod, default_layout)
     need = MARGIN if lat + heb >= SHORT_LETTERS else SHORT_MARGIN
     margin = best['effective'] - source_score
     if margin < need:
-        return None
+        return _detect_via_smart(text, models, fix_mod, default_layout)
+    # Si le texte contient plusieurs mots, verifier si smart_engine detecte
+    # une inversion QWERTY<->AZERTY ou un segment valide a preserver (ex.
+    # "שלום לכולם, נםמחםור אםוא ךק ףםמגק" -> preserver "שלום לכולם,").
+    if len(text.split()) >= 2:
+        smart_res = _detect_via_smart(text, models, fix_mod, default_layout)
+        if smart_res:
+            if smart_res.get('is_latin_inversion'):
+                return smart_res
+            if smart_res.get('kept_words', 0) >= 2 and smart_res.get('converted_words', 0) >= 1:
+                # Ne preferer smart_res que si la conversion globale abimerait
+                # reellement des mots valides de la source (ex. "שלום לכולם," -> "qkuo kfukoù"),
+                # et non quand la conversion globale produit 100 % de mots cibles valides
+                # (ex. "אישמל טםו הקרט צובי" -> "thank you very much").
+                try:
+                    import lexicon
+                    src_toks = text.split()
+                    dst_toks = best['text'].split()
+                    corrupted = 0
+                    for stk, dtk in zip(src_toks, dst_toks):
+                        src_ok = (lexicon.is_hebrew_word(stk) if direction == 'toFr'
+                                  else lexicon.classify_latin(stk) is not None)
+                        dst_ok = (lexicon.classify_latin(dtk) is not None if direction == 'toFr'
+                                  else lexicon.is_hebrew_word(dtk))
+                        if src_ok and not dst_ok:
+                            corrupted += 1
+                    if corrupted >= 2:
+                        return smart_res
+                except Exception:
+                    pass
+    kind = (('%s_to_he' % best['layout']) if direction == 'toHe'
+            else ('he_to_%s' % best['layout']))
     return {'direction': direction, 'layout': best['layout'],
             'detected_layout': detected_layout,
             'text': best['text'], 'source_text': text,
@@ -447,7 +546,60 @@ def detect_text(text, models, fix_mod, default_layout=DEFAULT_LAYOUT):
             'margin': margin, 'layout_ambiguous': ambiguous,
             'layout_default': default_layout,
             'layout_scores': {layout: candidate['effective']
-                              for layout, candidate in candidates.items()}}
+                              for layout, candidate in candidates.items()},
+            'kind': kind, 'is_latin_inversion': False}
+
+
+def compute_live_replacement(core_text, models, fix_mod, default_layout=DEFAULT_LAYOUT,
+                             packs=None, selection_only=False, used_line_select=False):
+    """Calcule le remplacement intelligent pour la conversion directe (Pause /
+    Ctrl+Alt+Espace / Ctrl+Alt+S).
+
+    - Utilise smart_engine (Viterbi + dictionnaire FR/HE/Arameen/EN) pour isoler
+      exactement les mots mal tapes sans toucher aux mots valides.
+    - En mode selection automatique (used_line_select=True), ne force JAMAIS la
+      conversion d'un mot court deja valide dans le dictionnaire (ex. "oui", "שלום").
+    - En selection manuelle explicite (selection_only=True ou not used_line_select),
+      force la conversion si le moteur intelligent n'a rien detecte.
+
+    Retourne (out_core_or_None, label, res_dict).
+    """
+    import smart_engine
+    res = smart_engine.smart_convert(
+        core_text, models, fix_mod, default_layout,
+        packs=packs, explicit=True)
+    out_core = res['text'] if res.get('changed') else None
+    label = res.get('label', '') if res.get('changed') else ''
+
+    if out_core:
+        return out_core, label, res
+
+    letters_n = sum(1 for ch in core_text if ch.isalpha())
+    allow_fallback = selection_only or (not used_line_select)
+    if not allow_fallback and letters_n <= 3 and letters_n >= 2:
+        # En auto-selection, ne forcer un mot tres court que s'il n'est PAS valide
+        try:
+            import lexicon
+            tok = core_text.strip()
+            if not (lexicon.is_french_word(tok) or lexicon.is_english_word(tok)
+                    or lexicon.is_hebrew_word(tok)):
+                allow_fallback = True
+        except Exception:
+            allow_fallback = False
+
+    if allow_fallback and letters_n >= 1:
+        layout = normalize_layout(default_layout)
+        to_he, to_fr = fix_mod.MAPS[layout]
+        direction = fix_mod.autodir(core_text)
+        to_french = direction == 'toFr'
+        full = to_fr if to_french else to_he
+        swap = fix_mod.CAPS_SWAP if layout == 'azerty' else None
+        fb = fix_mod.convert_smart(core_text, full, swap, to_french)
+        if fb and fb != core_text:
+            out_core = fb
+            label = ('H\u00e9breu \u2192 %s' if to_french
+                     else '%s \u2192 H\u00e9breu') % layout_label(layout)
+    return out_core, label, res
 
 
 def truncate(text, limit=160):
@@ -558,6 +710,46 @@ def normalize_hotkeys(raw):
     return out
 
 
+TERMINAL_PROCESSES = frozenset((
+    'windowsterminal.exe', 'wt.exe', 'cmd.exe', 'powershell.exe', 'pwsh.exe',
+    'conhost.exe', 'mintty.exe', 'alacritty.exe', 'wezterm-gui.exe',
+    'hyper.exe', 'putty.exe', 'kitty.exe',
+))
+PASSWORD_MANAGER_PROCESSES = frozenset((
+    'keepass.exe', 'keepassxc.exe', 'bitwarden.exe', '1password.exe',
+    'enpass.exe', 'dashlane.exe', 'lastpass.exe', 'roboform.exe',
+))
+_DIAG_LOCK = threading.Lock()
+_DIAG_MAX_BYTES = 128 * 1024
+_ORIGIN_127_RE = re.compile(r'^http://127\.0\.0\.1(?::(\d{1,5}))?$')
+
+
+def is_allowed_bridge_origin(origin, expected_port=None):
+    """Autorise uniquement null (page locale file://) ou 127.0.0.1[:port]."""
+    if origin is None or origin == 'null':
+        return True
+    m = _ORIGIN_127_RE.match(str(origin))
+    if not m:
+        return False
+    if expected_port is not None and m.group(1):
+        try:
+            return int(m.group(1)) == int(expected_port)
+        except ValueError:
+            return False
+    return True
+
+
+def normalize_excluded_apps(raw):
+    if not isinstance(raw, (list, tuple)):
+        return []
+    out = []
+    for item in raw:
+        name = str(item or '').strip().lower()
+        if name and len(name) <= 80 and name not in out:
+            out.append(name)
+    return out[:64]
+
+
 def settings_path():
     """Fichier de reglages du guetteur (surchargeable pour les tests)."""
     override = os.environ.get(SETTINGS_ENV)
@@ -574,6 +766,84 @@ def bridge_info_path():
     return os.path.join(os.path.dirname(settings_path()), 'bridge.json')
 
 
+def diagnostics_log_path():
+    return os.path.join(os.path.dirname(settings_path()), 'diagnostics.log')
+
+
+def diag_log(event, detail=''):
+    """Journal technique local (rotation 128 Ko). Ne loggue JAMAIS de texte utilisateur."""
+    try:
+        path = diagnostics_log_path()
+        folder = os.path.dirname(path)
+        if folder:
+            os.makedirs(folder, exist_ok=True)
+        ts = time.strftime('%Y-%m-%d %H:%M:%S')
+        safe_ev = str(event).replace('\r', ' ').replace('\n', ' ')[:64]
+        safe_dt = str(detail).replace('\r', ' ').replace('\n', ' ')[:200]
+        line = '%s [%s] %s\n' % (ts, safe_ev, safe_dt) if safe_dt else '%s [%s]\n' % (ts, safe_ev)
+        with _DIAG_LOCK:
+            try:
+                if os.path.isfile(path) and os.path.getsize(path) > _DIAG_MAX_BYTES:
+                    prev = path + '.1'
+                    os.replace(path, prev)
+            except OSError:
+                pass
+            with open(path, 'a', encoding='utf-8', newline='\n') as f:
+                f.write(line)
+    except Exception:
+        pass
+
+
+def normalize_layout_stats(raw):
+    out = {'azerty': 0, 'qwerty': 0}
+    if not isinstance(raw, dict):
+        return out
+    for k in LAYOUTS:
+        try:
+            v = int(raw.get(k, 0))
+            out[k] = max(0, min(100000, v))
+        except (ValueError, TypeError):
+            out[k] = 0
+    return out
+
+
+_LATIN_INVERSION_KINDS = frozenset((
+    'latin_toAz', 'latin_toQw', 'toAz', 'toQw', 'qw_to_az', 'az_to_qw',
+))
+
+
+def record_layout_usage(kind, detected_layout, path=None):
+    """Enregistre l'utilisation reelle du clavier physique (AZERTY / QWERTY) et
+    met a jour le clavier par defaut automatiquement — SAUF si une erreur
+    classique d'inversion QWERTY <-> AZERTY est detectee (celle-ci ne doit
+    jamais ecraser le vrai clavier physique de l'utilisateur).
+
+    Retourne le nouveau clavier par defaut ('azerty' | 'qwerty') ou None si ignore.
+    """
+    if not kind or str(kind) in _LATIN_INVERSION_KINDS:
+        return None
+    if detected_layout not in LAYOUTS:
+        return None
+    path = path or settings_path()
+    cfg = load_settings(path)
+    stats = normalize_layout_stats(cfg.get('layout_stats'))
+    stats[detected_layout] = stats.get(detected_layout, 0) + 1
+    # Amortissement glissant pour s'adapter si l'utilisateur change de clavier
+    if stats['azerty'] + stats['qwerty'] >= 40:
+        stats['azerty'] = max(0, stats['azerty'] // 2)
+        stats['qwerty'] = max(0, stats['qwerty'] // 2)
+    other = 'qwerty' if detected_layout == 'azerty' else 'azerty'
+    new_default = cfg['default_layout']
+    if cfg.get('auto_learn_layout', True):
+        if stats[detected_layout] >= 2 and stats[detected_layout] > stats[other]:
+            new_default = detected_layout
+    save_settings({
+        'default_layout': new_default,
+        'layout_stats': stats,
+    }, path)
+    return new_default
+
+
 def load_settings(path=None):
     """Lit les reglages du guetteur (clavier par defaut, auto_select, raccourcis)."""
     path = path or settings_path()
@@ -588,10 +858,16 @@ def load_settings(path=None):
     auto_select = raw.get('auto_select')
     if not isinstance(auto_select, bool):
         auto_select = True
+    auto_learn = raw.get('auto_learn_layout')
+    if not isinstance(auto_learn, bool):
+        auto_learn = True
     return {
         'default_layout': normalize_layout(raw.get('default_layout')),
         'auto_select': auto_select,
+        'auto_learn_layout': auto_learn,
+        'layout_stats': normalize_layout_stats(raw.get('layout_stats')),
         'hotkeys': normalize_hotkeys(raw.get('hotkeys')),
+        'excluded_apps': normalize_excluded_apps(raw.get('excluded_apps')),
     }
 
 
@@ -602,18 +878,33 @@ def save_settings(settings, path=None):
     existing = load_settings(path) if os.path.isfile(path) else {
         'default_layout': DEFAULT_LAYOUT,
         'auto_select': True,
+        'auto_learn_layout': True,
+        'layout_stats': {'azerty': 0, 'qwerty': 0},
         'hotkeys': dict(DEFAULT_HOTKEYS),
+        'excluded_apps': [],
     }
     layout = normalize_layout(src.get('default_layout', existing['default_layout']))
     auto_select = (src['auto_select'] if isinstance(src.get('auto_select'), bool)
                    else existing['auto_select'])
+    auto_learn = (src['auto_learn_layout']
+                  if isinstance(src.get('auto_learn_layout'), bool)
+                  else existing.get('auto_learn_layout', True))
+    layout_stats = (normalize_layout_stats(src['layout_stats'])
+                    if isinstance(src.get('layout_stats'), dict)
+                    else existing.get('layout_stats', {'azerty': 0, 'qwerty': 0}))
     hotkeys = (normalize_hotkeys(src['hotkeys'])
                if isinstance(src.get('hotkeys'), dict)
                else existing['hotkeys'])
+    excluded_apps = (normalize_excluded_apps(src['excluded_apps'])
+                     if isinstance(src.get('excluded_apps'), (list, tuple))
+                     else existing['excluded_apps'])
     payload = {
         'default_layout': layout,
         'auto_select': auto_select,
+        'auto_learn_layout': auto_learn,
+        'layout_stats': layout_stats,
         'hotkeys': hotkeys,
+        'excluded_apps': excluded_apps,
     }
     tmp = path + '.tmp'
     try:
@@ -623,6 +914,11 @@ def save_settings(settings, path=None):
         with open(tmp, 'w', encoding='utf-8', newline='\n') as f:
             json.dump(payload, f, ensure_ascii=True, indent=2)
             f.write('\n')
+        if os.name == 'posix':
+            try:
+                os.chmod(tmp, 0o600)
+            except OSError:
+                pass
         os.replace(tmp, path)
         return True
     except Exception:
@@ -851,6 +1147,13 @@ def _win32():
         k32.OpenEventW.argtypes = [ui, ctypes.c_int, ctypes.c_wchar_p]
         k32.OpenProcess.restype = vp
         k32.OpenProcess.argtypes = [ui, ctypes.c_int, ul]
+        try:
+            k32.QueryFullProcessImageNameW.restype = ctypes.c_int
+            k32.QueryFullProcessImageNameW.argtypes = [
+                vp, ul, ctypes.c_wchar_p, ctypes.POINTER(ul),
+            ]
+        except Exception:
+            pass
         k32.SetEvent.restype = ctypes.c_int
         k32.SetEvent.argtypes = [vp]
         k32.WaitForSingleObject.restype = ui
@@ -908,9 +1211,11 @@ class Watcher:
         self.default_layout = cfg['default_layout']
         self.auto_select = cfg['auto_select']
         self.hotkeys = dict(cfg['hotkeys'])
+        self.excluded_apps = list(cfg.get('excluded_apps') or ())
         self.hotkey_status = {}
         self._hotkeys = []
         self._hk_actions = {}
+        self._state_lock = threading.RLock()
         self._bridge_server = None
         self._bridge_thread = None
         self._bridge_token = None
@@ -948,6 +1253,11 @@ class Watcher:
     def start(self):
         with open(self.html_path, encoding='utf-8') as f:
             self.models = load_models(f.read())
+        try:
+            import lexicon
+            lexicon.warmup_async()
+        except Exception:
+            pass
         from win32_clip import win32_clip
         self._clip_get, self._clip_set = win32_clip(
             skip_sensitive=True, max_chars=MAX_TEXT + 16)
@@ -991,10 +1301,10 @@ class Watcher:
 
                 def _cors_headers(self):
                     origin = self.headers.get('Origin')
-                    if origin in (None, 'null') or (
-                            origin and origin.startswith('http://127.0.0.1')):
+                    if is_allowed_bridge_origin(origin, watcher._bridge_port):
                         self.send_header('Access-Control-Allow-Origin',
                                          origin or 'null')
+                    self.send_header('Vary', 'Origin')
                     self.send_header('Access-Control-Allow-Headers',
                                      'Content-Type, X-Conv-Token')
                     self.send_header('Access-Control-Allow-Methods',
@@ -1011,6 +1321,15 @@ class Watcher:
                     self.wfile.write(raw)
 
                 def _check_auth(self):
+                    origin = self.headers.get('Origin')
+                    if origin is not None and not is_allowed_bridge_origin(
+                            origin, watcher._bridge_port):
+                        self._send_json(403, {'error': 'bad_origin'})
+                        return False
+                    sfs = (self.headers.get('Sec-Fetch-Site') or '').lower()
+                    if sfs == 'cross-site':
+                        self._send_json(403, {'error': 'cross_site'})
+                        return False
                     got = self.headers.get('X-Conv-Token') or ''
                     if not secrets.compare_digest(got, token):
                         self._send_json(403, {'error': 'forbidden'})
@@ -1018,6 +1337,12 @@ class Watcher:
                     return True
 
                 def do_OPTIONS(self):
+                    origin = self.headers.get('Origin')
+                    if origin is not None and not is_allowed_bridge_origin(
+                            origin, watcher._bridge_port):
+                        self.send_response(403)
+                        self.end_headers()
+                        return
                     self.send_response(204)
                     self._cors_headers()
                     self.end_headers()
@@ -1031,13 +1356,15 @@ class Watcher:
                             inst = lang_packs.list_installed()
                         except Exception:
                             inst = []
-                        self._send_json(200, {
-                            'default_layout': watcher.default_layout,
-                            'auto_select': watcher.auto_select,
-                            'hotkeys': dict(watcher.hotkeys),
-                            'hotkey_status': dict(watcher.hotkey_status),
-                            'installed_packs': inst,
-                        })
+                        with watcher._state_lock:
+                            payload = {
+                                'default_layout': watcher.default_layout,
+                                'auto_select': watcher.auto_select,
+                                'hotkeys': dict(watcher.hotkeys),
+                                'hotkey_status': dict(watcher.hotkey_status),
+                                'installed_packs': inst,
+                            }
+                        self._send_json(200, payload)
                         return
                     self._send_json(404, {'error': 'not_found'})
 
@@ -1064,13 +1391,15 @@ class Watcher:
                         # Attendre brievement la re-inscription Win32
                         if ok and sys.platform == 'win32' and watcher.hwnd:
                             time.sleep(0.06)
-                        self._send_json(200 if ok else 500, {
-                            'ok': ok,
-                            'default_layout': watcher.default_layout,
-                            'auto_select': watcher.auto_select,
-                            'hotkeys': dict(watcher.hotkeys),
-                            'hotkey_status': dict(watcher.hotkey_status),
-                        })
+                        with watcher._state_lock:
+                            resp = {
+                                'ok': ok,
+                                'default_layout': watcher.default_layout,
+                                'auto_select': watcher.auto_select,
+                                'hotkeys': dict(watcher.hotkeys),
+                                'hotkey_status': dict(watcher.hotkey_status),
+                            }
+                        self._send_json(200 if ok else 500, resp)
                         return
                     if self.path == '/packs':
                         try:
@@ -1078,15 +1407,19 @@ class Watcher:
                             action = body.get('action')
                             pid = body.get('id')
                             if action == 'install' and isinstance(body.get('raw'), str):
-                                raw_b = body['raw'].encode('utf-8')
                                 entry = lang_packs.CATALOG_BY_ID.get(pid)
-                                exp_sha = entry['sha256'] if entry else None
+                                if not entry:
+                                    self._send_json(400, {'error': 'unknown_pack'})
+                                    return
+                                raw_b = body['raw'].encode('utf-8')
                                 lang_packs.install_from_bytes(
-                                    raw_b, expected_sha256=exp_sha)
-                                watcher._packs_mtime = None
+                                    raw_b, expected_sha256=entry['sha256'])
+                                with watcher._state_lock:
+                                    watcher._packs_mtime = None
                             elif action == 'remove' and isinstance(pid, str):
                                 lang_packs.remove_pack(pid)
-                                watcher._packs_mtime = None
+                                with watcher._state_lock:
+                                    watcher._packs_mtime = None
                             else:
                                 self._send_json(400, {'error': 'bad_action'})
                                 return
@@ -1112,11 +1445,18 @@ class Watcher:
             tmp = self._bridge_path + '.tmp'
             with open(tmp, 'w', encoding='utf-8', newline='\n') as f:
                 json.dump({'port': port, 'token': token, 'pid': os.getpid()}, f)
+            if os.name == 'posix':
+                try:
+                    os.chmod(tmp, 0o600)
+                except OSError:
+                    pass
             os.replace(tmp, self._bridge_path)
             self._bridge_thread = threading.Thread(
                 target=srv.serve_forever, daemon=True)
             self._bridge_thread.start()
-        except Exception:
+            diag_log('bridge_started', '127.0.0.1:%d' % port)
+        except Exception as e:
+            diag_log('bridge_error', str(e))
             self._bridge_server = None
 
     def _stop_bridge(self):
@@ -1463,10 +1803,25 @@ class Watcher:
     def set_default_layout(self, layout):
         """Memorise le clavier utilise quand la detection est ambigue."""
         layout = normalize_layout(layout)
-        if save_settings({'default_layout': layout}):
+        cfg = load_settings()
+        stats = normalize_layout_stats(cfg.get('layout_stats'))
+        other = 'qwerty' if layout == 'azerty' else 'azerty'
+        stats[layout] = max(stats.get(layout, 0), stats.get(other, 0) + 3)
+        if save_settings({'default_layout': layout, 'layout_stats': stats}):
             self.default_layout = layout
             return True
         return False
+
+    def record_usage(self, kind, detected_layout):
+        """Apprend automatiquement le clavier physique par defaut selon l'usage,
+        sauf s'il s'agit d'une inversion classique QWERTY <-> AZERTY."""
+        try:
+            updated = record_layout_usage(kind, detected_layout)
+            if updated in LAYOUTS:
+                self.default_layout = updated
+            return updated
+        except Exception:
+            return None
 
     def _change_default_layout(self, layout):
         def _save_and_notify():
@@ -1582,6 +1937,7 @@ class Watcher:
             except Exception:
                 pass
             u32.AppendMenuW(menu, 0x800, 0, None)
+            u32.AppendMenuW(menu, 0, 8, 'Journal de diagnostic\u2026')
             u32.AppendMenuW(menu, 0, 3, 'Quitter')
             pt = POINT()
             u32.GetCursorPos(ctypes.byref(pt))
@@ -1599,6 +1955,8 @@ class Watcher:
             self._open_app(section='shortcuts')
         elif cmd == 7:
             self._toggle_auto_select()
+        elif cmd == 8:
+            self._open_diagnostics()
         elif cmd == 4:
             self._change_default_layout('azerty')
         elif cmd == 5:
@@ -1607,6 +1965,15 @@ class Watcher:
             self._toggle_lang_pack(lang_cmds[cmd])
         elif cmd == 3:
             u32.DestroyWindow(self.hwnd)
+
+    def _open_diagnostics(self):
+        diag_log('diagnostics_opened')
+        try:
+            path = diagnostics_log_path()
+            if os.path.isfile(path) and sys.platform == 'win32':
+                os.startfile(path)
+        except Exception:
+            pass
 
     def _convert_clipboard_now(self):
         """Conversion directe du presse-papiers en memoire (Ctrl+Alt+H, ~2 ms)."""
@@ -1639,6 +2006,11 @@ class Watcher:
                 label = ('H\u00e9breu \u2192 %s' if to_french
                          else '%s \u2192 H\u00e9breu') % layout_label(layout)
             if out and out != src:
+                try:
+                    if res and res.get('changed') and not res.get('is_latin_inversion'):
+                        self.record_usage(res.get('primary_kind'), res.get('detected_layout'))
+                except Exception:
+                    pass
                 self.self_set_text = out
                 clip_set(out)
                 u32, _ = _win32()
@@ -1734,16 +2106,64 @@ class Watcher:
             time.sleep(0.008)
         return u32.GetClipboardSequenceNumber()
 
-    def _restore_clipboard(self, saved_clip, clip_set):
-        if not saved_clip:
-            return
+    def _foreground_process_name(self, hwnd):
+        """Rend le nom de l'executable en minuscules (ex. 'cmd.exe') ou ''."""
+        if sys.platform != 'win32' or not hwnd:
+            return ''
+        hproc = None
+        try:
+            u32, k32 = _win32()
+            pid = ctypes.c_ulong(0)
+            u32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+            if not pid.value:
+                return ''
+            PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+            hproc = k32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid.value)
+            if not hproc:
+                return ''
+            size = ctypes.c_ulong(512)
+            buf = ctypes.create_unicode_buffer(512)
+            if k32.QueryFullProcessImageNameW(hproc, 0, buf, ctypes.byref(size)):
+                return os.path.basename(buf.value).lower()
+        except Exception:
+            pass
+        finally:
+            if hproc:
+                try:
+                    _K32.CloseHandle(hproc)
+                except Exception:
+                    pass
+        return ''
+
+    def _is_excluded_process(self, proc_name):
+        if not proc_name:
+            return False
+        low = proc_name.lower()
+        return (low in PASSWORD_MANAGER_PROCESSES
+                or low in getattr(self, 'excluded_apps', ()))
+
+    def _is_terminal_process(self, proc_name):
+        return bool(proc_name and proc_name.lower() in TERMINAL_PROCESSES)
+
+    def _restore_clipboard(self, saved_clip, clip_set, saved_snap=None, clip_restore=None):
         try:
             u32, _ = _win32()
+            if saved_snap and clip_restore is not None:
+                self.self_set_text = saved_clip or None
+                if clip_restore(saved_snap):
+                    seq_r = u32.GetClipboardSequenceNumber()
+                    with self._state_lock:
+                        self.pending_seq = seq_r
+                        self.handled_seq = seq_r
+                    return
+            if not saved_clip:
+                return
             self.self_set_text = saved_clip
             clip_set(saved_clip)
             seq_r = u32.GetClipboardSequenceNumber()
-            self.pending_seq = seq_r
-            self.handled_seq = seq_r
+            with self._state_lock:
+                self.pending_seq = seq_r
+                self.handled_seq = seq_r
         except Exception:
             self.self_set_text = None
 
@@ -1755,7 +2175,9 @@ class Watcher:
             sinon selectionne du curseur au debut de la ligne (LShift+Home
             avec KEYEVENTF_EXTENDEDKEY + wScan), analyse le bien/mal ecrit
             et remplace uniquement la partie mal tapee.
-        Dans tous les cas, restaure silencieusement le presse-papiers d'origine.
+        Preserves les formats non-texte du presse-papiers et exclut les
+        gestionnaires de mots de passe ainsi que l'envoi de Ctrl+C dans les
+        terminaux (evite SIGINT).
         """
         if not self._live_lock.acquire(blocking=False):
             return
@@ -1766,11 +2188,30 @@ class Watcher:
             fg = u32.GetForegroundWindow()
             if not fg or self._is_password_focus(fg):
                 return
+            proc = self._foreground_process_name(fg)
+            if self._is_excluded_process(proc):
+                diag_log('live_skip_excluded', proc)
+                return
             anchor = self._anchor(fg)
+            if self._is_terminal_process(proc) and not selection_only:
+                diag_log('live_skip_terminal', proc)
+                self.queue.put((
+                    'toast',
+                    'Terminal d\u00e9tect\u00e9',
+                    'S\u00e9lectionnez le texte puis Ctrl+Alt+H (Ctrl+C \u00e9vit\u00e9)',
+                    anchor,
+                ))
+                return
             self._release_all_modifiers(timeout=0.90)
 
-            from win32_clip import win32_clip
+            from win32_clip import win32_clip, win32_clip_snapshot
             clip_get, clip_set = win32_clip(skip_sensitive=True, max_chars=20000)
+            clip_snap, clip_restore = win32_clip_snapshot()
+            saved_snap = None
+            try:
+                saved_snap = clip_snap()
+            except Exception:
+                saved_snap = None
             saved_clip = ''
             try:
                 saved_clip = clip_get()
@@ -1810,7 +2251,7 @@ class Watcher:
             if not captured or not captured.strip():
                 if used_line_select:
                     self._send_tap(VK_RIGHT)
-                self._restore_clipboard(saved_clip, clip_set)
+                self._restore_clipboard(saved_clip, clip_set, saved_snap, clip_restore)
                 msg = ('S\u00e9lectionnez d\u2019abord un texte'
                        if selection_only else 'Aucun texte d\u00e9tect\u00e9 sur la ligne')
                 self.queue.put(('toast', 'Rien \u00e0 convertir', msg, anchor))
@@ -1826,42 +2267,27 @@ class Watcher:
             elif core_text.endswith('\r'):
                 trail_nl, core_text = '\r', core_text[:-1]
 
-            # Etape 3 : analyse intelligente (bien ecrit vs mal ecrit + AZERTY/QWERTY + packs).
-            import smart_engine
-            res = smart_engine.smart_convert(
+            # Etape 3 : analyse intelligente (Viterbi + dictionnaire FR/HE/Arameen/EN + packs).
+            out_core, label, res = compute_live_replacement(
                 core_text, self.models, self.fix, self.default_layout,
-                packs=self._get_packs(), explicit=True)
-
-            out_core = res['text'] if res['changed'] else None
-            label = res['label'] if res['changed'] else ''
-
-            # En selection explicite (ou mot tres court isole), forcer la conversion si besoin.
-            letters_n = sum(1 for ch in core_text if ch.isalpha())
-            if not out_core and (selection_only or (not used_line_select) or letters_n <= 3):
-                layout = normalize_layout(self.default_layout)
-                to_he, to_fr = self.fix.MAPS[layout]
-                direction = self.fix.autodir(core_text)
-                to_french = direction == 'toFr'
-                full = to_fr if to_french else to_he
-                swap = self.fix.CAPS_SWAP if layout == 'azerty' else None
-                fb = self.fix.convert_smart(core_text, full, swap, to_french)
-                if fb and fb != core_text:
-                    out_core = fb
-                    label = ('H\u00e9breu \u2192 %s' if to_french
-                             else '%s \u2192 H\u00e9breu') % layout_label(layout)
+                packs=self._get_packs(), selection_only=selection_only,
+                used_line_select=used_line_select)
 
             if out_core and out_core != core_text:
+                if res.get('changed') and not res.get('is_latin_inversion'):
+                    self.record_usage(res.get('primary_kind'), res.get('detected_layout'))
                 out = out_core + trail_nl
                 self.self_set_text = out
                 clip_set(out)
                 seq_set = u32.GetClipboardSequenceNumber()
-                self.pending_seq = seq_set
-                self.handled_seq = seq_set
-                self.proposal = None
+                with self._state_lock:
+                    self.pending_seq = seq_set
+                    self.handled_seq = seq_set
+                    self.proposal = None
                 time.sleep(0.025)
                 self._send_chord(VK_LCONTROL, VK_V)
                 time.sleep(0.110)
-                self._restore_clipboard(saved_clip, clip_set)
+                self._restore_clipboard(saved_clip, clip_set, saved_snap, clip_restore)
                 detail = label
                 if res.get('kept_words', 0) > 0 and res.get('converted_words', 0) > 0:
                     detail = '%s \u00b7 %d mot(s) corrig\u00e9(s), %d conserv\u00e9(s)' % (
@@ -1871,10 +2297,11 @@ class Watcher:
             else:
                 if used_line_select:
                     self._send_tap(VK_RIGHT)
-                self._restore_clipboard(saved_clip, clip_set)
+                self._restore_clipboard(saved_clip, clip_set, saved_snap, clip_restore)
                 self.queue.put(('toast', 'Texte d\u00e9j\u00e0 bien \u00e9crit',
                                 'Aucune faute de clavier d\u00e9tect\u00e9e', anchor))
-        except Exception:
+        except Exception as e:
+            diag_log('live_typing_error', str(e))
             self.self_set_text = None
         finally:
             self._live_lock.release()
@@ -1906,6 +2333,9 @@ class Watcher:
     # -- crochet clavier --
 
     def _hook(self, ncode, wparam, lparam):
+        # Callback WH_KEYBOARD_LL strictement non-bloquante : aucun appel
+        # inter-processus (GetGUIThreadInfo / GetClassNameW / ClientToScreen)
+        # ici afin de ne jamais depasser LowLevelHooksTimeout (~300 ms).
         if ncode < 0:
             return _U32.CallNextHookEx(None, ncode, wparam, lparam)
         try:
@@ -1951,12 +2381,9 @@ class Watcher:
                     or self.handled_seq == seq):
                 return _U32.CallNextHookEx(None, ncode, wparam, lparam)
             target = _U32.GetForegroundWindow()
-            if self._is_password_focus(target):
-                return _U32.CallNextHookEx(None, ncode, wparam, lparam)
             self.block_v = True
             self.overlay_open = True
-            anchor = self._anchor(target)
-            self.queue.put(('propose', prop, target, anchor))
+            self.queue.put(('propose_check', prop, target))
             return 1
         except Exception:
             return _U32.CallNextHookEx(None, ncode, wparam, lparam)
@@ -2015,6 +2442,9 @@ class Watcher:
                     self.self_set_text = prop['text']
                     self._clip_set(prop['text'])
                     self.handled_seq = _U32.GetClipboardSequenceNumber()
+                    if not prop.get('is_latin_inversion'):
+                        kind = prop.get('kind') or prop.get('direction')
+                        self.record_usage(kind, prop.get('layout'))
                 except Exception as e:
                     self.self_set_text = None
                     err = 'Ecriture du presse-papiers impossible : %s' % e
@@ -2321,6 +2751,8 @@ def _get_popup(root, watcher, current):
         data = state['data'] or {}
         if state['manual']:
             return 'Choix manuel'
+        if data.get('label'):
+            return data['label']
         if data.get('layout_ambiguous'):
             return 'Détection ambiguë'
         return 'Détection automatique'
@@ -2333,7 +2765,30 @@ def _get_popup(root, watcher, current):
         if manual:
             state['manual'] = True
         state['layout'] = layout
-        if data['direction'] == 'toHe':
+        if data.get('direction') in ('toAz', 'toQw'):
+            tbl_dir = 'toAz' if layout == 'azerty' else 'toQw'
+            try:
+                import smart_engine
+                sr = smart_engine.smart_convert(
+                    data['source_text'], watcher.models, watcher.fix, layout,
+                    explicit=True)
+                state['text'] = (sr['text'] if sr.get('changed')
+                                 else watcher.fix.convert(
+                                     data['source_text'],
+                                     watcher.fix.LATIN_MAPS[tbl_dir]))
+            except Exception:
+                state['text'] = watcher.fix.convert(
+                    data['source_text'], watcher.fix.LATIN_MAPS[tbl_dir])
+        elif data.get('smart'):
+            try:
+                import smart_engine
+                sr = smart_engine.smart_convert(
+                    data['source_text'], watcher.models, watcher.fix, layout,
+                    explicit=True)
+                state['text'] = sr['text'] if sr.get('changed') else data['text']
+            except Exception:
+                state['text'] = data['text']
+        elif data['direction'] == 'toHe':
             state['text'] = _convert_to_hebrew(
                 data['source_text'], layout, watcher.fix)
         else:
@@ -2662,7 +3117,21 @@ def _run_tk(watcher):
                 except queue.Empty:
                     break
                 kind = item[0]
-                if kind == 'propose':
+                if kind == 'propose_check':
+                    prop, target = item[1], item[2]
+                    try:
+                        proc = watcher._foreground_process_name(target)
+                        if (watcher._is_excluded_process(proc)
+                                or watcher._is_password_focus(target)):
+                            diag_log('paste_skip_sensitive', proc or 'password')
+                            watcher.resolve('keep', prop, target)
+                        else:
+                            anchor = watcher._anchor(target)
+                            show_proposal(root, watcher, prop, target, anchor,
+                                          current)
+                    except Exception:
+                        _reset_overlay()
+                elif kind == 'propose':
                     try:
                         show_proposal(root, watcher, item[1], item[2], item[3],
                                       current)
@@ -2693,14 +3162,32 @@ def _run_tk(watcher):
         finally:
             if not stopped:
                 try:
-                    delay = 10 if watcher.overlay_open else 20
+                    delay = 10 if watcher.overlay_open else 80
                     root.after(delay, poll)
                 except Exception:
                     _reset_overlay()
 
     root.after(150, _prewarm)
-    root.after(20, poll)
+    root.after(40, poll)
     root.mainloop()
+
+
+def _enable_dpi_awareness():
+    """Active Per-Monitor DPI Awareness V2 (Windows 10+) pour des coordonnees exactes."""
+    if sys.platform != 'win32':
+        return
+    try:
+        u32 = ctypes.WinDLL('user32', use_last_error=True)
+        # DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = (HANDLE)-4
+        if hasattr(u32, 'SetProcessDpiAwarenessContext'):
+            u32.SetProcessDpiAwarenessContext.argtypes = [ctypes.c_void_p]
+            u32.SetProcessDpiAwarenessContext.restype = ctypes.c_int
+            if u32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4 & 0xFFFFFFFFFFFFFFFF)):
+                return
+        if hasattr(u32, 'SetProcessDPIAware'):
+            u32.SetProcessDPIAware()
+    except Exception:
+        pass
 
 
 _MUTEX = None
@@ -2740,6 +3227,8 @@ def run(html_path=None, icon_path=None, fix_mod=None):
         return 1
     if not _single_instance():
         return 0
+    _enable_dpi_awareness()
+    diag_log('watcher_start')
     watcher = Watcher(html_path, icon_path, fix_mod)
     try:
         watcher.start()

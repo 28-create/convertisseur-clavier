@@ -1,5 +1,22 @@
 # Journal des modifications
 
+## v2.2.0 - 31 déc. 2026
+- **Dictionnaire hors ligne complet Français / Hébreu / Araméen / Anglais (`lexicon.bin` + `lexicon.py` + filtres de Bloom JS)** :
+  - Plus de **938 000 formes fléchies exactes** embarquées hors ligne (~607 Ko compressés, 0 % de faux positifs) : 351 000 formes françaises (élisions `j'ai`/`qu'il`/`c'est`, accents, traits d'union), 468 000 formes hébraïques, 118 000 formes anglaises et un lexique dédié **araméen, biblique, mishnique, talmudique et rabbinique**.
+  - Support natif du **niqqud** et des **ta'amim**, du **maqaf** (`אֶת־הַשָּׁמַיִם`), du *vav* inversif biblique (`ויאמר`, `ויהי`), des préfixes hébreux/araméens (`ו/ה/ב/כ/ל/מ/ש/ד` et combinaisons), des suffixes araméens (`-א`, `-ין`, `-ייא`, `-ותא`, `-יה`, `-יהו`, `-ינן`…) et des **abréviations rabbiniques** (*rashei tevot* : `רש"י`, `רמב"ם`, `קמ"ל`, `ד"ה`, `בס"ד`, `שו"ע`, `וכו'`…).
+  - Miroir JS synchrone par filtres de Bloom intégré dans `convertisseur.html` (parité 20/20 vérifiée sous Node.js).
+- **Sélection automatique exacte par programmation dynamique de Viterbi (`smart_engine.py` + `convertisseur.html`)** :
+  - Isole avec précision uniquement les mots mal tapés sur texte court, moyen, long ou multi-lignes, dans les deux sens (`FR ⇄ HE`, `EN ⇄ HE`, `QWERTY ⇄ AZERTY`), que le passage précédent soit dans la **même langue** ou dans **une autre langue** : `[bon]+[mauvais]`, `[mauvais]+[bon]`, `[bon]+[mauvais]+[bon]` (ex. `שלום לכולם, נםמחםור אםוא ךק ףםמגק` → `שלום לכולם, bonjour tout le monde`, sans toucher à l'hébreu valide).
+  - Remplacement intelligent en saisie directe (`Pause` / `Ctrl+Alt+Espace`) : ne corrompt jamais un mot court déjà valide en mode sélection automatique, préserve les retours à la ligne et tous les formats du presse-papiers (images, fichiers, HTML, RTF via `win32_clip_snapshot`).
+- **Reconnaissance QWERTY ⇄ AZERTY boostée à 100 % (raccourcis + surveillance `Ctrl+V` + page)** :
+  - Détecte désormais les phrases complètes, courtes, partielles ou en MAJUSCULES — y compris l'apostrophe `4` → `'` (`AU4IL` → `QU'IL`, `C4EST` → `C'EST`, `J4QI` → `J'AI`), les apostrophes déjà présentes (`je t'qime` → `je t'aime`, `j'qi` → `j'ai` sans jamais produire `jùai`), les chiffres accentués (`d2j0 tr7s frqn9qis` → `déjà très français`) et les fautes courtes (`qvec`, `cq vq` → `ca va`), tout en préservant les mots valides comme `QWERTY`, `AZERTY` ou `rashi`.
+  - Évalué sur le corpus de référence (280 phrases, 6 directions) : **100 %** sur QWERTY→AZERTY et AZERTY→QWERTY, **96–99 %** sur Hébreu ⇄ Latin, **0 faux positif**.
+- **Apprentissage automatique du clavier par défaut selon l'utilisation (`record_layout_usage`)** :
+  - Mémorise et ajuste automatiquement votre clavier physique par défaut (**AZERTY** ou **QWERTY**) à partir de vos conversions réelles Hébreu ⇄ Latin, **sans jamais l'écraser lorsqu'une inversion classique QWERTY ⇄ AZERTY est détectée**.
+- **Durcissement sécurité, confidentialité, Windows, Extension MV3 et CI/CD** :
+  - Extension Chrome/Edge migrée vers `activeTab` + `scripting` à la demande (suppression de `<all_urls>` permanent), internationalisation `_locales/{fr,en,he}`, support Shadow DOM + React/Vue et visuels Chrome Web Store générés (`store/assets/`).
+  - Pont local `127.0.0.1` durci (validation stricte `Origin` + rejet `Sec-Fetch-Site: cross-site`, `/packs` limité au catalogue SHA-256), crochet clavier `WH_KEYBOARD_LL` non-bloquant, exclusions terminaux et gestionnaires de mots de passe, DPI Awareness V2, journal de diagnostic local (`--diagnostics`) et workflow automatisé de release Windows + SLSA.
+
 ## v2.1.0 - 24 déc. 2026
 - **Correctif majeur du raccourci de conversion directe (`Ctrl+Alt+Espace` / `Pause`)** :
   - Correction de l'injection clavier Win32 (`SendInput`) : codes matériels `wScan` via `MapVirtualKeyW`, drapeau `KEYEVENTF_EXTENDEDKEY` (`0x0001`) sur `VK_HOME` / `VK_RIGHT`, utilisation explicite de `VK_LSHIFT` et `VK_LCONTROL`, attente étendue et relâchement garanti de `Ctrl`/`Alt`/`Shift`/`Win` après le raccourci, espacement fiable entre événements clavier et délai presse-papiers adapté à Word, Chrome, Edge et Electron (WhatsApp/Discord).

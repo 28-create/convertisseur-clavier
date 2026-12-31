@@ -58,20 +58,31 @@ Assert-SafeName 'LnkPressePapiers' $LnkPressePapiers
 
 if (-not $Exe) {
   # Tri par version numerique, pas par nom : sinon 9.9.9 passerait
-  # devant 10.0.0 (comparaison alphabetique).
-  $candidat = Get-ChildItem -LiteralPath $PSScriptRoot -Filter 'ConvertisseurClavier-*.exe' |
+  # devant 10.0.0 (comparaison alphabetique). Accepte un dossier --onedir
+  # (demarrage rapide) ou un --onefile .exe.
+  $dirCand = Get-ChildItem -LiteralPath $PSScriptRoot -Directory -Filter 'ConvertisseurClavier-*' |
+    Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'ConvertisseurClavier.exe') -PathType Leaf } |
     ForEach-Object {
       $m = [regex]::Match($_.Name, '\d+\.\d+\.\d+')
       $v = if ($m.Success) { [version]$m.Value } else { [version]'0.0.0' }
-      [PSCustomObject]@{ Fichier = $_; Version = $v }
-    } |
-    Sort-Object -Property Version -Descending | Select-Object -First 1
-  if (-not $candidat) { Write-Host "Aucun ConvertisseurClavier-*.exe a cote du script."; exit 1 }
-  $Exe = $candidat.Fichier.FullName
+      [PSCustomObject]@{ Chemin = $_.FullName; Version = $v; IsDir = $true }
+    }
+  $exeCand = Get-ChildItem -LiteralPath $PSScriptRoot -File -Filter 'ConvertisseurClavier-*.exe' |
+    ForEach-Object {
+      $m = [regex]::Match($_.Name, '\d+\.\d+\.\d+')
+      $v = if ($m.Success) { [version]$m.Value } else { [version]'0.0.0' }
+      [PSCustomObject]@{ Chemin = $_.FullName; Version = $v; IsDir = $false }
+    }
+  $candidat = @($dirCand + $exeCand) |
+    Sort-Object -Property Version, IsDir -Descending | Select-Object -First 1
+  if (-not $candidat) { Write-Host "Aucun ConvertisseurClavier-* a cote du script."; exit 1 }
+  $Exe = $candidat.Chemin
 }
-if (-not (Test-Path -LiteralPath $Exe -PathType Leaf)) { Write-Host "Introuvable : $Exe"; exit 1 }
+$isDirSrc = Test-Path -LiteralPath $Exe -PathType Container
+$exeSrc = if ($isDirSrc) { Join-Path $Exe 'ConvertisseurClavier.exe' } else { $Exe }
+if (-not (Test-Path -LiteralPath $exeSrc -PathType Leaf)) { Write-Host "Introuvable : $exeSrc"; exit 1 }
 
-$ver = (Get-Item -LiteralPath $Exe).VersionInfo.ProductVersion
+$ver = (Get-Item -LiteralPath $exeSrc).VersionInfo.ProductVersion
 if (-not $ver) {
   $m = [regex]::Match([IO.Path]::GetFileName($Exe), '(\d+\.\d+\.\d+)')
   $ver = if ($m.Success) { $m.Groups[1].Value } else { 'inconnue' }
@@ -88,7 +99,11 @@ if (Test-Path -LiteralPath $exeInst) {
     # Ancienne version sans --paste-stop (ou exe de test) : on continue.
   }
 }
-Copy-Item -LiteralPath $Exe -Destination $exeInst -Force
+if ($isDirSrc) {
+  Copy-Item -LiteralPath (Join-Path $Exe '*') -Destination $AppDir -Recurse -Force
+} else {
+  Copy-Item -LiteralPath $exeSrc -Destination $exeInst -Force
+}
 $desinstSrc = Join-Path $PSScriptRoot 'desinstaller.ps1'
 if (Test-Path -LiteralPath $desinstSrc) { Copy-Item -LiteralPath $desinstSrc -Destination $AppDir -Force }
 

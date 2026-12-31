@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
 <title>Politique de confidentialité — Convertisseur Clavier</title>
-<meta name="description" content="Politique de confidentialité du Convertisseur Clavier : aucune donnée collectée, tout est traité localement.">
+<meta name="description" content="Politique de confidentialité du Convertisseur Clavier : aucune donnée personnelle collectée, conversions 100 % locales.">
 <style>
   :root { color-scheme: light dark; --fg: #1b1f24; --bg: #fbfbfd; --muted: #5b6673; --line: #dfe3e8; --accent: #2f5fd0; }
   @media (prefers-color-scheme: dark) {
@@ -37,13 +37,16 @@
   <img src="extension/icons/icon128.png" alt="" width="48" height="48">
   <h1>Politique de confidentialité</h1>
   <p class="sub">Convertisseur Clavier — Latin ⇄ Hébreu · dernière mise à jour :
-    <time datetime="2026-10-19">19 octobre 2026</time></p>
+    <time datetime="2026-12-26">26 décembre 2026</time></p>
 </header>
 
-<p class="lead">Aucune donnée ne sort de votre appareil : ni serveur, ni compte,
-ni statistique, ni publicité, ni traceur.</p>
+<p class="lead">Vos textes ne quittent jamais votre appareil : ni serveur de
+traitement, ni compte, ni statistique, ni publicité, ni traceur. Les seules
+requêtes réseau possibles sont les téléchargements explicitement déclenchés
+par vous pour installer un pack de langue optionnel depuis GitHub (vérifié par
+SHA-256).</p>
 
-<p>Cette page couvre la page web, l'application Windows
+<p>Cette page couvre la page web, la PWA, l'application Windows
 (<code>ConvertisseurClavier-X.Y.Z.exe</code>, <code>Setup_ConvertisseurClavier-X.Y.Z.exe</code>)
 et l'extension navigateur Chrome / Edge.</p>
 
@@ -54,56 +57,73 @@ adresse e-mail, ni identifiant.</p>
 
 <h2>Ce qui est traité, et où</h2>
 <ul>
-  <li>Les conversions sont calculées <strong>localement</strong>, à partir de
-    tables embarquées.</li>
-  <li>Le <strong>presse-papiers</strong> est lu et écrit sur une action
-    explicite de votre part : <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd> dans
-    l'application, ou le menu clic droit de l'extension.</li>
-  <li>Si vous activez la <strong>surveillance avant Ctrl+V</strong> (option du
-    Setup), le guetteur lit le presse-papiers <strong>localement</strong>, quand
-    son contenu change et lorsque vous appuyez sur <kbd>Ctrl</kbd>+<kbd>V</kbd>,
-    uniquement pour calculer une proposition. Rien n'est journalisé ni envoyé ;
-    le presse-papiers n'est réécrit que si vous choisissez
-    « Convertir et coller ».</li>
-  <li>Aucun texte converti n'est journalisé, envoyé, ni conservé.</li>
+  <li><strong>Conversions locales</strong> : calculées sur votre appareil à
+    partir des tables embarquées ou des packs de langues que vous avez installés.</li>
+  <li><strong>Presse-papiers et saisie directe</strong> : lus et écrits sur une
+    action explicite (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd>,
+    <kbd>Pause</kbd>, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Espace</kbd>,
+    <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd> dans l'application, ou le clic
+    droit / <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>H</kbd> dans l'extension). La
+    saisie directe restaure votre presse-papiers d'origine (y compris les formats
+    non-texte) et exclut par défaut les terminaux et gestionnaires de mots de passe.</li>
+  <li><strong>Surveillance avant Ctrl+V</strong> (option du Setup) : le guetteur
+    lit le presse-papiers <strong>localement</strong>, quand son contenu change et
+    lorsque vous appuyez sur <kbd>Ctrl</kbd>+<kbd>V</kbd>, uniquement pour calculer
+    une proposition. Les formats marqués confidentiels par les gestionnaires de
+    mots de passe sont ignorés. Rien n'est envoyé ; le presse-papiers n'est réécrit
+    que si vous choisissez « Convertir et coller ».</li>
+  <li><strong>Pont local Windows (<code>127.0.0.1</code>)</strong> : lorsque le
+    guetteur est actif, un pont HTTP strictement local (jeton de session aléatoire
+    dans <code>bridge.json</code>) synchronise les raccourcis et packs de langues
+    avec la fenêtre de l'application. Aucun trafic ne quitte la machine.</li>
+  <li><strong>Packs de langues optionnels (HTTPS sur demande)</strong> : si vous
+    cliquez sur « Télécharger », un fichier JSON statique est récupéré depuis
+    GitHub Pages ou GitHub Raw, vérifié par son empreinte <strong>SHA-256</strong>,
+    puis conservé en local pour un usage hors ligne.</li>
+  <li><strong>Journal de diagnostic local</strong> : des événements techniques
+    (démarrage, état des raccourcis, erreurs) peuvent être écrits localement dans
+    <code>diagnostics.log</code> sans <strong>jamais</strong> contenir vos textes
+    ni le contenu du presse-papiers.</li>
 </ul>
 
 <h2>Ce qui est stocké sur votre appareil</h2>
 <table>
   <tr><th>Support</th><th>Stockage local</th></tr>
-  <tr><td>Page web</td><td>réglages et historique de la session (<code>localStorage</code>)</td></tr>
+  <tr><td>Page web / PWA</td><td>réglages, historique de session, préférences de raccourcis et packs installés (<code>localStorage</code>)</td></tr>
   <tr><td>Extension</td><td>réglages de mode et de clavier (<code>chrome.storage.local</code>)</td></tr>
-  <tr><td>Application</td><td>réglages du guetteur (<code>%LOCALAPPDATA%\ConvertisseurClavier\paste_watch.json</code>)</td></tr>
+  <tr><td>Application Windows</td><td>réglages (<code>%LOCALAPPDATA%\ConvertisseurClavier\paste_watch.json</code>), jeton de session (<code>bridge.json</code>), packs (<code>lang-packs\*.json</code>) et journal technique (<code>diagnostics.log</code>)</td></tr>
 </table>
 <p>Ces données ne quittent pas votre machine. Vous les effacez en vidant les
-données du site, en désinstallant l'extension, ou en supprimant
-<code>%LOCALAPPDATA%\Programs\ConvertisseurClavier</code> et
-<code>%LOCALAPPDATA%\ConvertisseurClavier\paste_watch.json</code>.</p>
+données du site, en désinstallant l'extension, ou en désinstallant l'application
+Windows (qui propose le nettoyage de <code>%LOCALAPPDATA%\ConvertisseurClavier</code>).</p>
 
 <h2>Permissions de l'extension</h2>
 <table>
   <tr><th>Permission</th><th>Pourquoi</th></tr>
-  <tr><td><code>contextMenus</code></td><td>ajouter l'entrée « Convertir la sélection » au clic droit</td></tr>
-  <tr><td><code>clipboardWrite</code></td><td>copier le résultat quand le texte n'est pas dans un champ</td></tr>
+  <tr><td><code>activeTab</code></td><td>accéder uniquement à l'onglet actif au moment exact où vous déclenchez le clic droit ou <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>H</kbd> (aucun accès permanent <code>&lt;all_urls&gt;</code>)</td></tr>
+  <tr><td><code>scripting</code></td><td>injecter à la demande le script local de conversion dans l'onglet actif lors de votre action explicite</td></tr>
+  <tr><td><code>contextMenus</code></td><td>ajouter les entrées « Convertir la sélection », « Convertir en hébreu » et « Convertir en latin » au clic droit</td></tr>
+  <tr><td><code>clipboardWrite</code></td><td>copier le résultat quand le texte n'est pas dans un champ modifiable</td></tr>
   <tr><td><code>storage</code></td><td>mémoriser vos réglages (mode, clavier) en local</td></tr>
-  <tr><td>accès aux pages (<code>content_scripts</code>)</td><td>lire la sélection et remplacer le texte dans le champ actif, uniquement quand vous déclenchez la conversion</td></tr>
 </table>
-<p>L'extension ne contient <strong>aucun code distant</strong> et n'émet
-<strong>aucune requête réseau</strong>.</p>
+<p>L'extension ne contient <strong>aucun code distant</strong>, ne demande
+<strong>aucun accès permanent aux sites</strong> et n'émet <strong>aucune requête
+réseau</strong>.</p>
 
 <h2>Hébergement et tiers</h2>
-<p>La page web est publiée par GitHub Pages. Comme tout hébergeur, GitHub peut
-journaliser techniquement les requêtes HTTP (adresse IP, agent utilisateur)
-pour fournir et protéger le service ; nous n'avons pas accès à ces journaux et
-n'en tirons aucune statistique. Voir la
+<p>La page web et les packs statiques optionnels sont hébergés par GitHub
+(GitHub Pages / GitHub Raw). Comme tout hébergeur, GitHub peut journaliser
+techniquement les requêtes HTTP (adresse IP, agent utilisateur) pour fournir et
+protéger le service ; nous n'avons pas accès à ces journaux et n'en tirons
+aucune statistique. Voir la
 <a href="https://docs.github.com/fr/site-policy/privacy-policies/github-privacy-statement">politique de confidentialité de GitHub</a>.
 Aucun autre tiers n'intervient : pas de régie publicitaire, pas d'outil de
 mesure d'audience, pas de police d'écriture distante.</p>
 
 <h2>Vos droits (RGPD)</h2>
-<p>Aucune donnée personnelle n'étant traitée, il n'y a rien à consulter,
-corriger, exporter ou supprimer. Pour toute question, ouvrez une
-<a href="https://github.com/28-create/convertisseur-clavier/issues">issue sur le dépôt</a>.</p>
+<p>Aucune donnée personnelle n'étant collectée ni stockée par l'éditeur, il n'y a
+rien à consulter, corriger, exporter ou supprimer côté serveur. Pour toute question,
+ouvrez une <a href="https://github.com/28-create/convertisseur-clavier/issues">issue sur le dépôt</a>.</p>
 
 <h2>Modifications</h2>
 <p>Toute évolution de cette politique sera publiée sur cette page et dans
@@ -113,40 +133,58 @@ corriger, exporter ou supprimer. Pour toute question, ouvrez une
 
 <section lang="en">
 <h1>Privacy policy</h1>
-<p class="sub">Last updated: 19 October 2026</p>
+<p class="sub">Last updated: 26 December 2026</p>
 
-<p class="lead">Nothing ever leaves your device: no server, no account, no
-analytics, no advertising, no tracker.</p>
+<p class="lead">Your text never leaves your device: no processing server, no
+account, no analytics, no advertising, no tracker. The only possible network
+requests are on-demand downloads you explicitly trigger to install an optional
+language pack from GitHub (SHA-256 verified).</p>
 
-<p>The Convertisseur Clavier (web page, Windows application, browser extension
-for Chrome / Edge) collects <strong>no data at all</strong>. Conversions run
-locally from embedded tables.</p>
+<p>The Convertisseur Clavier (web page, PWA, Windows application, browser
+extension for Chrome / Edge) collects <strong>no personal data at all</strong>.
+All conversions run locally on your machine.</p>
 
 <ul>
-  <li><strong>Clipboard</strong>: read and written when you explicitly trigger
-    a conversion (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd> in the
-    application, or the extension's right-click menu). If you enable the
-    optional <strong>Ctrl+V watcher</strong>, it reads the clipboard locally
-    when the content changes and when you press <kbd>Ctrl</kbd>+<kbd>V</kbd>,
-    only to compute a conversion proposal. Nothing is logged or sent; the
-    clipboard is rewritten only if you choose "Convert and paste".</li>
-  <li><strong>Stored on your device</strong>: your settings
-    (<code>localStorage</code> in the page, <code>chrome.storage.local</code> in
-    the extension, and
-    <code>%LOCALAPPDATA%\ConvertisseurClavier\paste_watch.json</code> for the
-    watcher). Clearing site data, uninstalling the extension, or deleting those
-    files removes them.</li>
-  <li><strong>Extension permissions</strong>: <code>contextMenus</code>,
-    <code>clipboardWrite</code>, <code>storage</code>, and page access via
-    <code>content_scripts</code> to read the selection and replace the text in
-    the active field — only when you ask for it. No remote code, no network
-    request.</li>
-  <li><strong>Hosting</strong>: the web page is served by GitHub Pages, which
-    may keep standard technical request logs; we have no access to them. No
-    other third party is involved.</li>
-  <li><strong>Your rights</strong>: since no personal data is processed, there
-    is nothing to access or delete. For any question, open an issue on the
-    repository.</li>
+  <li><strong>Clipboard &amp; direct typing</strong>: read and written when you
+    explicitly trigger a conversion (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd>,
+    <kbd>Pause</kbd>, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>,
+    <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd> in the app, or right-click /
+    <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> in the extension). Direct typing
+    restores the original clipboard (including non-text formats) and skips
+    terminals and password managers by default.</li>
+  <li><strong>Optional Ctrl+V watcher</strong>: reads the clipboard locally when
+    content changes and when you press <kbd>Ctrl</kbd>+<kbd>V</kbd>, only to
+    compute a conversion proposal. Concealed password-manager formats are skipped.
+    Nothing is sent; the clipboard is rewritten only if you choose "Convert and
+    paste".</li>
+  <li><strong>Local loopback bridge (<code>127.0.0.1</code>)</strong>: synchronizes
+    hotkey and language-pack settings locally between the Windows app window and
+    the watcher using a random per-session token (<code>bridge.json</code>). No
+    traffic leaves the device.</li>
+  <li><strong>Optional language packs (on-demand HTTPS)</strong>: only when you
+    click "Download", a static JSON pack is fetched from GitHub Pages / GitHub Raw,
+    verified against its pinned <strong>SHA-256</strong> hash, and stored locally
+    for offline use.</li>
+  <li><strong>Local diagnostic log</strong>: technical lifecycle events only
+    (<code>diagnostics.log</code>); user text and clipboard contents are never
+    logged.</li>
+  <li><strong>Stored on your device</strong>: settings, session history and
+    installed packs (<code>localStorage</code> in the page/PWA,
+    <code>chrome.storage.local</code> in the extension, and
+    <code>%LOCALAPPDATA%\ConvertisseurClavier\</code> on Windows including
+    <code>paste_watch.json</code>, <code>bridge.json</code>,
+    <code>lang-packs\*.json</code> and <code>diagnostics.log</code>).</li>
+  <li><strong>Extension permissions</strong>: <code>activeTab</code> and
+    <code>scripting</code> (on-demand injection into the active tab only on user
+    action — no permanent <code>&lt;all_urls&gt;</code> access),
+    <code>contextMenus</code>, <code>clipboardWrite</code>, and
+    <code>storage</code>. No remote code, no network requests.</li>
+  <li><strong>Hosting</strong>: the web page and optional static language packs
+    are served by GitHub Pages / GitHub Raw, which may keep standard technical
+    HTTP logs; we have no access to them. No other third party is involved.</li>
+  <li><strong>Your rights</strong>: since no personal data is collected by us,
+    there is nothing to access or delete remotely. For any question, open an issue
+    on the repository.</li>
 </ul>
 </section>
 

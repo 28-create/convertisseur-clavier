@@ -10,7 +10,8 @@ param(
   [string]$RunName = 'ConvertisseurClavier',
   [string]$ShellRoot = '',
   [string]$ShellName = 'ConvertisseurClavier',
-  [string]$LnkPressePapiers = 'Convertisseur Clavier - Presse-papiers'
+  [string]$LnkPressePapiers = 'Convertisseur Clavier - Presse-papiers',
+  [switch]$SupprimerDonnees
 )
 $ErrorActionPreference = 'Stop'
 
@@ -54,4 +55,17 @@ foreach ($k in @(
   if (Test-Path -LiteralPath $k) { Remove-Item -LiteralPath $k -Recurse -Force }
 }
 if (Test-Path -LiteralPath $AppDir) { Remove-Item -LiteralPath $AppDir -Recurse -Force }
+if ($RegName -eq 'ConvertisseurClavier' -and $env:LOCALAPPDATA) {
+  $dataDir = Join-Path $env:LOCALAPPDATA 'ConvertisseurClavier'
+  if (Test-Path -LiteralPath $dataDir) {
+    if ($SupprimerDonnees) {
+      Remove-Item -LiteralPath $dataDir -Recurse -Force -ErrorAction SilentlyContinue
+    } else {
+      foreach ($f in @('bridge.json', 'bridge.json.tmp', 'diagnostics.log', 'diagnostics.log.1')) {
+        $fp = Join-Path $dataDir $f
+        if (Test-Path -LiteralPath $fp) { Remove-Item -LiteralPath $fp -Force -ErrorAction SilentlyContinue }
+      }
+    }
+  }
+}
 Write-Host 'Desinstalle.'

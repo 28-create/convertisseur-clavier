@@ -1,0 +1,89 @@
+{
+  "extName": {
+    "message": "Convertisseur Clavier — Latin ⇄ Hébreu"
+  },
+  "extShortName": {
+    "message": "Convertisseur Clavier"
+  },
+  "extDescription": {
+    "message": "Convertit le texte tapé avec le mauvais clavier (AZERTY/QWERTY ⇄ hébreu), 100 % local."
+  },
+  "cmdConvertDesc": {
+    "message": "Convertir la sélection dans le champ actif"
+  },
+  "menuAuto": {
+    "message": "Convertir la sélection"
+  },
+  "menuHe": {
+    "message": "Convertir en hébreu"
+  },
+  "menuFr": {
+    "message": "Convertir en latin"
+  },
+  "toastEmpty": {
+    "message": "Sélectionnez d’abord du texte à convertir."
+  },
+  "toastNoChange": {
+    "message": "Aucun changement (texte déjà converti ?)."
+  },
+  "toastReplaced": {
+    "message": "Converti dans le champ."
+  },
+  "toastCopied": {
+    "message": "Copié dans le presse-papiers."
+  },
+  "toastCopyFail": {
+    "message": "Copie impossible dans cette page."
+  },
+  "popupSub": {
+    "message": "Latin ⇄ Hébreu · 100 % local"
+  },
+  "lblMode": {
+    "message": "Mode"
+  },
+  "optAuto": {
+    "message": "Hébreu ⇄ Latin (auto)"
+  },
+  "optToHe": {
+    "message": "Vers l’hébreu"
+  },
+  "optToFr": {
+    "message": "Vers le latin"
+  },
+  "optToAz": {
+    "message": "QWERTY → AZERTY"
+  },
+  "optToQw": {
+    "message": "AZERTY → QWERTY"
+  },
+  "lblLayout": {
+    "message": "Clavier"
+  },
+  "optAzerty": {
+    "message": "AZERTY (français)"
+  },
+  "optQwerty": {
+    "message": "QWERTY (anglais)"
+  },
+  "lblInput": {
+    "message": "Texte"
+  },
+  "lblOutput": {
+    "message": "Résultat"
+  },
+  "btnCopy": {
+    "message": "Copier"
+  },
+  "statusCopied": {
+    "message": "Copié !"
+  },
+  "statusCopyFail": {
+    "message": "Copie impossible."
+  },
+  "popupHint1": {
+    "message": "Clic droit dans une page → « Convertir la sélection »."
+  },
+  "popupHint2": {
+    "message": "Raccourci :"
+  }
+}

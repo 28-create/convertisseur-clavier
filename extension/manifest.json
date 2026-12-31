@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Convertisseur Clavier — Latin ⇄ Hébreu",
-  "short_name": "Convertisseur Clavier",
-  "version": "2.1.0",
-  "description": "Convertit le texte tapé avec le mauvais clavier (AZERTY/QWERTY ⇄ hébreu), 100 % local.",
+  "default_locale": "fr",
+  "name": "__MSG_extName__",
+  "short_name": "__MSG_extShortName__",
+  "version": "2.2.0",
+  "description": "__MSG_extDescription__",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -11,7 +12,7 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "Convertisseur Clavier",
+    "default_title": "__MSG_extShortName__",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
@@ -24,29 +25,18 @@
     "service_worker": "background.js"
   },
   "permissions": [
+    "activeTab",
     "clipboardWrite",
     "contextMenus",
+    "scripting",
     "storage"
-  ],
-  "content_scripts": [
-    {
-      "matches": [
-        "<all_urls>"
-      ],
-      "js": [
-        "js/core.js",
-        "content.js"
-      ],
-      "run_at": "document_idle",
-      "all_frames": true
-    }
   ],
   "commands": {
     "convert-selection": {
       "suggested_key": {
         "default": "Ctrl+Shift+H"
       },
-      "description": "Convertir la sélection dans le champ actif"
+      "description": "__MSG_cmdConvertDesc__"
     }
   }
 }

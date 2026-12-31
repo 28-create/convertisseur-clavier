@@ -17,17 +17,14 @@ c'est le format exigé. Il est écrit dans `dist/` (non versionné).
 
 ## 2. Images demandées par les stores
 
-| Image | Taille | Obligatoire |
-|---|---|---|
-| Icône de la fiche | 128×128 PNG | oui (déjà : `extension/icons/icon128.png`) |
-| Captures d'écran | 1280×800 **ou** 640×400, 1 à 5 | oui (au moins 1) |
-| Petite tuile promotionnelle | 440×280 | fortement recommandée |
-| Grande tuile (mise en avant) | 1400×560 | optionnelle |
+| Image | Taille | Obligatoire | Fichier prêt |
+|---|---|---|---|
+| Icône de la fiche | 128×128 PNG | oui | `extension/icons/icon128.png` |
+| Captures d'écran | 1280×800, 1 à 5 | oui (au moins 1) | `store/assets/screenshot-1280x800.png` |
+| Petite tuile promotionnelle | 440×280 | fortement recommandée | `store/assets/tile-440x280.png` |
+| Grande tuile (mise en avant) | 1400×560 | optionnelle | — |
 
-Pour les captures : charge l'extension, ouvre un onglet, sélectionne un texte
-hébreu mal converti, puis capture le **popup** et le **clic droit** en action
-(touche `Impr. écran` ou `Win+Maj+S`). Évite les mockups : la revue compare les
-images au comportement réel.
+Régénération des visuels store : `python tools/gen_store_assets.py`.
 
 ## 3. Chrome Web Store
 
@@ -37,18 +34,19 @@ images au comportement réel.
 2. **Nouveau contenu** → dépose `dist\ConvertisseurClavier-extension-X.Y.Z.zip`.
 3. **Fiche du store** : nom, description courte
    (`store/description-courte-fr.txt`), description longue
-   (`store/description-longue-fr.md`), catégorie *Productivité*, langue
-   *Français*, puis les images du point 2.
+   (`store/description-longue-fr.md`), catégorie *Productivité*, langues
+   *Français / English / עברית* (locales embarquées `_locales/`), puis les images
+   du point 2.
 4. **Confidentialité** : reprendre `store/justifications-permissions.md`
-   (objectif unique, justification de chaque permission, « aucune donnée
-   collectée », URL de la politique de confidentialité).
+   (objectif unique, justification de `activeTab`, `scripting`, `contextMenus`,
+   `clipboardWrite`, `storage`, « aucune donnée collectée », URL de la politique
+   de confidentialité).
 5. **Distribution** : visibilité *Publique*, pays, et statut **non-commerçant**
    (DSA).
 6. **Envoyer pour examen**.
 
-Délais : le plus souvent moins de 24 h, mais un **nouveau développeur** avec
-une **nouvelle extension** demandant l'accès à toutes les pages peut attendre
-plusieurs jours (jusqu'à ~3 semaines). Au-delà de 3 semaines, écrire au support.
+Délais : avec `activeTab` + `scripting` (sans `<all_urls>` permanent), la revue
+automatisée aboutit généralement en moins de 24–48 h.
 
 ## 4. Edge Add-ons (gratuit)
 
@@ -71,9 +69,9 @@ Le courriel indique la politique violée. Les causes les plus probables ici :
 
 | Motif | Correction |
 |---|---|
-| Accès `<all_urls>` insuffisamment justifié | détailler la justification (déjà rédigée dans `justifications-permissions.md`) |
+| Permission `scripting` / `activeTab` à préciser | détailler la justification (déjà rédigée dans `justifications-permissions.md`) |
 | Objectif unique pas clair | reprendre la phrase du même fichier, sans élargir |
-| Capture d'écran non représentative | refaire une capture réelle du popup / clic droit |
+| Capture d'écran non représentative | régénérer via `python tools/gen_store_assets.py` |
 | Politique de confidentialité manquante | vérifier que l'URL Pages répond bien |
 
 Tu peux corriger et resoumettre autant de fois que nécessaire : un rejet n'est

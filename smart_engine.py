@@ -1,44 +1,73 @@
 # -*- coding: utf-8 -*-
-r"""Moteur de detection et conversion intelligente par segments.
+r"""Moteur de detection et conversion intelligente par programmation dynamique (Viterbi).
 
-Analyse un texte sans selection prealable :
-  1. Separe automatiquement les segments deja bien ecrits des segments mal tapes.
-  2. Reconnait la langue et le clavier (AZERTY, QWERTY, Hebreu + packs telecharges).
-  3. Detecte aussi les fautes de clavier latin <-> latin (QWERTY <-> AZERTY).
-  4. Preserve integralement les espaces, la ponctuation, les URL/chemins/code et
-     les passages authentiques (y compris les textes bilingues bien ecrits).
+Analyse un texte complet sans selection prealable :
+  1. S'appuie sur le dictionnaire hors ligne Francais / Hebreu / Arameen-Rabbinique /
+     Anglais (lexicon.py) combine aux modeles trigrammes (paste_watch.py).
+  2. Segmente exactement les passages bien ecrits et les passages mal tapes par
+     Viterbi sur l'ensemble des jetons — y compris au sein d'une meme ecriture
+     (ex. hebreu authentique suivi de francais tape sur clavier hebreu, ou
+     francais valide suivi d'hebreu/QWERTY mal tape, ou [bon]+[mauvais]+[bon]).
+  3. Reconnait les erreurs QWERTY <-> AZERTY (courtes, longues, majuscules,
+     apostrophes '4' -> "'", apostrophe deja presente j'qi -> j'ai, ponctuation
+     collee ';'/','), tout en preservant les mots valides (QWERTY, AZERTY, rashi...).
+  4. Protege integralement l'hebreu biblique (avec/sans niqqud et maqaf),
+     l'arameen talmudique, les abreviations rabbiniques (רש"י, קמ"ל, שו"ע, וכו'),
+     les URL, adresses e-mail, chemins, code et espaces/retours a la ligne.
 
 Importable sous Linux et Windows (aucune dependance externe).
 """
 import re
 
 import lang_packs
+import lexicon
 import paste_watch
 
 _TOKEN_RE = re.compile(r'\S+')
 _HEB_RE = re.compile(r'[\u0590-\u05ff]')
+_NIQQUD_RE = re.compile(r'[\u0591-\u05bd\u05bf\u05c1-\u05c2\u05c4-\u05c7]')
 _LAT_LETTER_RE = re.compile(
     r'[A-Za-z\u00e0-\u00ff\u0152\u0153\u0178]'
 )
 _URL_OR_PATH_RE = re.compile(
-    r'^(?:https?://|www\.|[A-Za-z]:\\|\\\\|/\w)'
+    r'^(?:https?://|www\.|[A-Za-z]:\\|\\\\|/[A-Za-z0-9_.-]+/)'
     r'|[\w.+-]+@[\w-]+\.[\w.-]+',
     re.I,
 )
-_CODE_SYM_RE = re.compile(r'[@\\<>{}[\]|~^=$`#]')
-# Ponctuation collee a des lettres (ex. ";onde", "co;;ent", "a,i") : signal
-# fort de mauvaise disposition AZERTY/QWERTY en sortie latine.
-_GLUED_PUNCT_RE = re.compile(r'(?:(?<=^)|(?<=\s))[;,](?=[A-Za-z])|(?<=[A-Za-z])[;,](?=[A-Za-z])')
+_CODE_SYM_RE = re.compile(r'[@\\>{}[\]|~^=$`#]')
+# Ponctuation collee a des lettres (ex. ";onde", "co;;ent", ",y", "nq,e")
+_GLUED_PUNCT_RE = re.compile(
+    r'(?:^|(?<=\s))[;,](?=[A-Za-z])'
+    r'|(?<=[A-Za-z])[;,](?=[A-Za-z])'
+)
+# Chiffre clavier AZERTY/QWERTY colle entre des lettres (ex. "AU4IL", "C4EST", "d2j0", "tr7s", "frqn9qis")
+_INNER_DIGIT_RE = re.compile(r'(?<=[A-Za-z])[024679](?=[A-Za-z])')
+# Chiffre AZERTY en fin de mot court (ex. "d2j0")
+_TRAIL_AZ_DIGIT_RE = re.compile(r'^[A-Za-z]*[2679][A-Za-z]+[0279]$')
+_BOUNDARY_PUNCT_RE = re.compile(r'[.,;:!?\-\u2013\u2014()"\'\u00ab\u00bb]$')
 
-# Seuils calibres sur les modeles trigrammes (latin/hebreu) et bigrammes (packs).
-MIN_TARGET_HE = -4.5
-MIN_TARGET_LAT = -4.2
-MIN_TARGET_PACK = -3.8
-MARGIN_HE_LAT = 0.75
-MARGIN_SHORT_HE_LAT = 0.95
-MARGIN_LAT_LAT = 0.55
-MARGIN_PACK = 0.75
-SPLIT_PENALTY = 1.6  # evite de couper un mot isole sans gain reel
+# Tables de permutation lettres-seules (preserve 'm'/'M' et apostrophe pour
+# les fautes partielles ou clavier Mac ex. "t'qime" -> "t'aime", "qmi" -> "ami").
+_QW_TO_AZ_LETTERS = {
+    'q': 'a', 'Q': 'A', 'a': 'q', 'A': 'Q',
+    'w': 'z', 'W': 'Z', 'z': 'w', 'Z': 'W',
+    '4': "'", '2': '\u00e9', '7': '\u00e8', '9': '\u00e7',
+    '0': '\u00e0', '6': '-',
+}
+_AZ_TO_QW_LETTERS = {
+    'a': 'q', 'A': 'Q', 'q': 'a', 'Q': 'A',
+    'z': 'w', 'Z': 'W', 'w': 'z', 'W': 'Z',
+}
+
+_EDGE_LEAD_PUNCT = '([{"\u00ab\u201c\u201e'
+_EDGE_TRAIL_PUNCT_AZ = '.,!?)]}"\u00bb\u201d'
+_EDGE_TRAIL_PUNCT_QW = '.!?)]}"\u00bb\u201d'
+
+# Poids Viterbi calibres (dictionnaire + trigrammes + structure)
+TRANS_BASE = 2.6
+TRANS_BOUNDARY = 1.7
+START_CONV_PENALTY = 1.5
+LAYOUT_TIE_BONUS = 0.25
 
 
 def _score_lang_one(models, lang, text):
@@ -63,17 +92,16 @@ def _score_latin_best(models, text, packs=None):
 
 
 def _tokenize(text):
-    """Decoupe en liste de (prefix_ws, token) + trailing_ws sans rien perdre."""
+    """Decoupe en liste de (prefix_ws, token, start_idx, end_idx) + trailing_ws."""
     tokens = []
     pos = 0
     for m in _TOKEN_RE.finditer(text):
-        tokens.append((text[pos:m.start()], m.group(0)))
+        tokens.append((text[pos:m.start()], m.group(0), m.start(), m.end()))
         pos = m.end()
     return tokens, text[pos:]
 
 
 def _join_tokens(tokens, start, end):
-    """Reconstruit la tranche tokens[start:end] (sans le ws avant start)."""
     if start >= end:
         return ''
     parts = [tokens[start][1]]
@@ -83,18 +111,23 @@ def _join_tokens(tokens, start, end):
     return ''.join(parts)
 
 
+def _count_letters(text):
+    return sum(1 for ch in text if ch.isalpha())
+
+
 def _token_script(tok, packs):
     """Classe un jeton : 'skip', 'he', 'lat', 'pack:<id>', ou 'neutral'."""
     if _URL_OR_PATH_RE.search(tok):
         return 'skip'
-    # Signes de code stricts : si le mot n'est pas de l'hebreu/latin naturel
     if _CODE_SYM_RE.search(tok):
-        # En AZERTY/QWERTY, 'a'/'q' peut produire '/' mais pas '@' ni '{' ni '='.
+        return 'skip'
+    # '<' seul ou balise HTML (<tag>) = code, mais "libre<" / "enfin<<<m" = '.' AZERTY->QWERTY
+    if '<' in tok and not re.search(r'[A-Za-z]<+[mM.,!?]?$', tok):
         return 'skip'
     if _HEB_RE.search(tok):
-        # Cas Windows Shift+lettre en clavier hebreu : "Bםמחםור" -> 'he'
         lat_chars = [ch for ch in tok
                      if ch.isalpha() and not ('\u0590' <= ch <= '\u05ff')]
+        # Cas Windows Shift+lettre sur clavier hebreu (ex. "Bםמחםור" = "Bonjour")
         if not lat_chars or all('A' <= ch <= 'Z' for ch in lat_chars):
             return 'he'
         return 'skip'
@@ -108,321 +141,580 @@ def _token_script(tok, packs):
     return 'neutral'
 
 
-def _count_letters(text):
-    return sum(1 for ch in text if ch.isalpha())
+def _split_edges(tok, trail_chars):
+    lead = ''
+    i = 0
+    while i < len(tok) and tok[i] in _EDGE_LEAD_PUNCT:
+        lead += tok[i]
+        i += 1
+    j = len(tok)
+    trail = ''
+    while j > i and tok[j - 1] in trail_chars:
+        trail = tok[j - 1] + trail
+        j -= 1
+    return lead, tok[i:j], trail
 
 
-def _is_meaningful(text):
-    return _count_letters(text) >= 2
+def smart_latin_convert_token(tok, direction, fix_mod):
+    """Convertit intelligemment un jeton QWERTY <-> AZERTY.
 
-
-def _eval_hebrew_run(text, models, fix_mod, default_layout, packs, explicit=False):
-    """Evalue si un segment hebreu est en fait du latin (AZERTY ou QWERTY)."""
-    default_layout = paste_watch.normalize_layout(default_layout)
-    heb_n = len(_HEB_RE.findall(text))
-    if heb_n < (2 if explicit else 4):
-        return None
-    src_score = paste_watch.score_hebrew(models, text)
-    if src_score is None:
-        src_score = -7.0 if explicit and heb_n >= 2 else None
-        if src_score is None:
-            return None
-    cands = paste_watch._layout_candidates(text, 'toFr', models, fix_mod)
-    if not cands:
-        return None
-    # Penaliser les artefacts de disposition AZERTY/QWERTY (ex. ";onde" au lieu de "monde").
-    for cand in cands.values():
-        glued = len(_GLUED_PUNCT_RE.findall(cand['text']))
-        if glued:
-            cand['effective'] -= 1.2 * glued
-    ranked = sorted(cands.values(), key=lambda c: c['effective'], reverse=True)
-    best = ranked[0]
-    if len(ranked) > 1:
-        second = ranked[1]
-        close = (best['effective'] - second['effective'] < 0.55
-                 and best['text'] != second['text'])
-        if (close and second['effective'] >= MIN_TARGET_LAT
-                and cands.get(default_layout) is not None
-                and cands[default_layout]['effective'] >= MIN_TARGET_LAT):
-            best = cands[default_layout]
-    if not best['text'].strip() or best['text'] == text:
-        return None
-    if best['effective'] < MIN_TARGET_LAT:
-        return None
-    need = MARGIN_HE_LAT if heb_n >= 8 else (0.55 if explicit else MARGIN_SHORT_HE_LAT)
-    margin = best['effective'] - src_score
-    if margin < need:
-        return None
-    lay = best['layout']
-    lbl = 'H\u00e9breu \u2192 %s' % ('AZERTY' if lay == 'azerty' else 'QWERTY')
-    return {
-        'text': best['text'],
-        'kind': 'he_to_' + lay,
-        'layout': lay,
-        'direction': 'toFr',
-        'label': lbl,
-        'margin': margin,
-        'score': best['effective'],
-    }
-
-
-def _eval_pack_script_run(text, pid, pack, models, default_layout, explicit=False):
-    """Evalue si un segment cyrillique/arabe/grec est en fait du latin mal tape."""
-    default_layout = paste_watch.normalize_layout(default_layout)
-    n_let = _count_letters(text)
-    if n_let < (3 if explicit else 4):
-        return None
-    src_score = lang_packs.score_pack_text(pack, text)
-    if src_score is None:
-        return None
-    cands = {}
-    for lay in ('azerty', 'qwerty'):
-        conv = lang_packs.convert_with_pack(text, pack, 'fromLang', lay)
-        sc = paste_watch.score_latin(models, conv)
-        if sc is not None:
-            cands[lay] = {'layout': lay, 'text': conv, 'effective': sc}
-    if not cands:
-        return None
-    ranked = sorted(cands.values(), key=lambda c: c['effective'], reverse=True)
-    best = ranked[0]
-    if len(ranked) > 1:
-        second = ranked[1]
-        if (best['effective'] - second['effective'] < 0.6
-                and cands.get(default_layout) is not None
-                and cands[default_layout]['effective'] >= MIN_TARGET_LAT):
-            best = cands[default_layout]
-    if best['effective'] < MIN_TARGET_LAT:
-        return None
-    margin = best['effective'] - src_score
-    if margin < MARGIN_PACK:
-        return None
-    lay = best['layout']
-    name = pack.get('name', {}).get('fr', pid.upper())
-    lbl = '%s \u2192 %s' % (name, 'AZERTY' if lay == 'azerty' else 'QWERTY')
-    return {
-        'text': best['text'],
-        'kind': '%s_to_%s' % (pid, lay),
-        'layout': lay,
-        'direction': 'fromPack',
-        'pack_id': pid,
-        'label': lbl,
-        'margin': margin,
-        'score': best['effective'],
-    }
-
-
-def _eval_latin_segment(text, models, fix_mod, default_layout, packs, explicit=False):
-    """Teste si un segment latin est en fait de l'hebreu, du QWERTY<->AZERTY,
-    ou une langue telechargee. Rend le meilleur candidat ou None."""
-    default_layout = paste_watch.normalize_layout(default_layout)
-    n_let = _count_letters(text)
-    if n_let < (3 if explicit else 4):
-        return None
-    src_score = _score_latin_best(models, text, packs)
-    if src_score is None:
-        return None
-
-    best_res = None
-
-    # 1. Candidats Latin -> Hebreu (AZERTY et QWERTY)
-    he_cands = paste_watch._layout_candidates(text, 'toHe', models, fix_mod)
-    if he_cands:
-        ranked = sorted(he_cands.values(), key=lambda c: c['effective'], reverse=True)
-        cand = ranked[0]
-        if len(ranked) > 1:
-            second = ranked[1]
-            close = (cand['effective'] - second['effective'] < paste_watch.LAYOUT_MARGIN
-                     and cand['text'] != second['text'])
-            if (close and second['effective'] >= MIN_TARGET_HE
-                    and he_cands.get(default_layout) is not None
-                    and he_cands[default_layout]['effective'] >= MIN_TARGET_HE):
-                cand = he_cands[default_layout]
-        need = MARGIN_HE_LAT if n_let >= 8 else (0.65 if explicit else MARGIN_SHORT_HE_LAT)
-        margin = cand['effective'] - src_score
-        if (cand['text'].strip() and cand['text'] != text
-                and cand['effective'] >= MIN_TARGET_HE and margin >= need):
-            lay = cand['layout']
-            lbl = '%s \u2192 H\u00e9breu' % ('AZERTY' if lay == 'azerty' else 'QWERTY')
-            best_res = {
-                'text': cand['text'],
-                'kind': lay + '_to_he',
-                'layout': lay,
-                'direction': 'toHe',
-                'label': lbl,
-                'margin': margin,
-                'score': cand['effective'],
-            }
-
-    # 2. Candidats Latin -> Latin (QWERTY -> AZERTY pour francais, AZERTY -> QWERTY pour anglais)
-    # Exige au moins 5 lettres et un gain franc pour eviter tout faux positif sur des mots valides.
-    if n_let >= 5:
-        for latin_dir, target_lang, label in (
-            ('toAz', 'fr', 'QWERTY \u2192 AZERTY'),
-            ('toQw', 'en', 'AZERTY \u2192 QWERTY'),
-        ):
-            conv = fix_mod.convert(text, fix_mod.LATIN_MAPS[latin_dir])
-            if conv == text or not conv.strip():
-                continue
-            # Au moins une lettre (pas seulement ponctuation) doit avoir change.
-            changed_letters = sum(
-                1 for a, b in zip(text, conv)
-                if a != b and (a.isalpha() or b.isalpha())
-            )
-            if changed_letters == 0:
-                continue
-            tgt_score = _score_lang_one(models, target_lang, conv)
-            if tgt_score is None or tgt_score < -3.4:
-                continue
-            # Penalite douce si des ponctuations de debut/fin ont mute inutilement
-            pen = 0.0
-            if ';' in conv and ';' not in text and latin_dir == 'toAz':
-                pen += 0.35
-            eff = tgt_score - pen
-            margin = eff - src_score
-            need_ll = MARGIN_LAT_LAT if n_let >= 10 else 0.85
-            if margin >= need_ll and (best_res is None or margin > best_res['margin'] + 0.15):
-                best_res = {
-                    'text': conv,
-                    'kind': 'latin_' + latin_dir,
-                    'layout': 'azerty' if latin_dir == 'toAz' else 'qwerty',
-                    'direction': latin_dir,
-                    'label': label,
-                    'margin': margin,
-                    'score': eff,
-                }
-
-    # 3. Candidats Latin -> packs telecharges (ex. Russe, Arabe, Grec, Allemand, Espagnol)
-    if packs:
-        for pid, pack in packs.items():
-            for lay in ('qwerty', 'azerty'):
-                conv = lang_packs.convert_with_pack(text, pack, 'toLang', lay)
-                if conv == text or not conv.strip():
-                    continue
-                if pack.get('script') == 'latin':
-                    changed_letters = sum(
-                        1 for a, b in zip(text, conv)
-                        if a != b and (a.isalpha() or b.isalpha())
-                    )
-                    if changed_letters == 0:
-                        continue
-                sc = lang_packs.score_pack_text(pack, conv)
-                if sc is None or sc < MIN_TARGET_PACK:
-                    continue
-                margin = sc - src_score
-                need_p = MARGIN_PACK if n_let >= 7 else 1.0
-                if margin >= need_p and (best_res is None or margin > best_res['margin'] + 0.1):
-                    name = pack.get('name', {}).get('fr', pid.upper())
-                    lbl = '%s \u2192 %s' % ('AZERTY' if lay == 'azerty' else 'QWERTY', name)
-                    best_res = {
-                        'text': conv,
-                        'kind': '%s_to_%s' % (lay, pid),
-                        'layout': lay,
-                        'direction': 'toPack',
-                        'pack_id': pid,
-                        'label': lbl,
-                        'margin': margin,
-                        'score': sc,
-                    }
-
-    return best_res
-
-
-def _analyze_latin_run(tokens, start, end, models, fix_mod, default_layout, packs, explicit):
-    """Analyse un run de jetons latins (indices start..end).
-
-    Detecte :
-      - si le run entier est mal tape, OU
-      - s'il existe un point de rupture k (prefixe bien ecrit + suffixe mal tape,
-        ou prefixe mal tape + suffixe bien ecrit).
-    Rend une liste de segments [{'start', 'end', 'res'}].
+    - Preserve les ponctuations d'extremite naturelles (.,!? en toAz).
+    - Preserve une apostrophe deja valide entre deux lettres (j'qi -> j'ai,
+      au lieu de j\u00f9ai).
+    - Mappe les chiffres internes AZERTY (AU4IL -> QU'IL, C4EST -> C'EST,
+      d2j0 -> d\u00e9j\u00e0, frqn9qis -> fran\u00e7ais).
+    - Gere aussi les fautes partielles ou clavier hybride conservant 'm'
+      (ex. "t'qime" -> "t'aime", "qmi" -> "ami").
     """
-    full_text = _join_tokens(tokens, start, end)
-    n_tok = end - start
-
-    # Evaluer d'abord le run entier.
-    whole_res = _eval_latin_segment(
-        full_text, models, fix_mod, default_layout, packs, explicit=explicit)
-    whole_score = 0.0
-    if whole_res is not None:
-        whole_score = _count_letters(full_text) * whole_res['margin']
-
-    if n_tok <= 1:
-        if whole_res is not None:
-            return [{'start': start, 'end': end, 'res': whole_res}]
-        return [{'start': start, 'end': end, 'res': None}]
-
-    # Chercher un point de coupure k (prefixe bon + suffixe mal tape) :
-    # cas typique de la frappe continue ("Bonjour tout le monde, nv qkuol"
-    # ou "Hello world, j'qi un proble;e qvec ;on clqvier").
-    best_split = None
-    best_gain = whole_score
-    # Limiter la fenetre de recherche aux 40 derniers jetons pour rester O(1) rapide.
-    min_k = max(start + 1, end - 40)
-    for k in range(min_k, end):
-        prefix = _join_tokens(tokens, start, k)
-        suffix = _join_tokens(tokens, k, end)
-        if not _is_meaningful(prefix) or not _is_meaningful(suffix):
-            continue
-        pref_lat = _score_latin_best(models, prefix, packs)
-        if pref_lat is None or pref_lat < -3.6:
-            # Le prefixe lui-meme ne ressemble pas a du bon latin : ne pas couper ici.
-            continue
-        suf_res = _eval_latin_segment(
-            suffix, models, fix_mod, default_layout, packs, explicit=explicit)
-        if suf_res is None:
-            continue
-        # Verifier que le premier mot du suffixe est vraiment mieux converti
-        # (empeche d'engloutir un mot français valide juste avant le charabia).
-        first_tok = tokens[k][1]
-        if suf_res['direction'] in ('toAz', 'toQw'):
-            conv_first = fix_mod.convert(first_tok, fix_mod.LATIN_MAPS[suf_res['direction']])
-            if conv_first == first_tok:
-                continue
-        suf_letters = _count_letters(suffix)
-        gain = suf_letters * suf_res['margin'] - SPLIT_PENALTY
-        # Si le run entier etait deja converti, ne couper en k que si
-        # convertir le prefixe l'abimait reellement (ex. "Hello world," -> "Hello zorld;").
-        if whole_res is not None:
-            wdir = whole_res['direction']
-            if wdir in ('toAz', 'toQw'):
-                p_conv = fix_mod.convert(prefix, fix_mod.LATIN_MAPS[wdir])
-                p_conv_sc = _score_lang_one(models, 'fr' if wdir == 'toAz' else 'en', p_conv)
-            elif wdir == 'toHe':
-                p_conv = paste_watch._convert_to_hebrew(prefix, whole_res['layout'], fix_mod)
-                p_conv_sc = paste_watch.score_hebrew(models, p_conv)
-            elif wdir == 'toPack' and packs and whole_res.get('pack_id') in packs:
-                pk = packs[whole_res['pack_id']]
-                p_conv = lang_packs.convert_with_pack(prefix, pk, 'toLang', whole_res['layout'])
-                p_conv_sc = lang_packs.score_pack_text(pk, p_conv)
+    if direction == 'toAz':
+        lead, core, trail = _split_edges(tok, _EDGE_TRAIL_PUNCT_AZ)
+        if not core:
+            return tok
+        tbl = fix_mod.LATIN_MAPS['toAz']
+        out = []
+        n = len(core)
+        for idx, ch in enumerate(core):
+            if ch in ("'", '\u2019') and 0 < idx < n - 1 \
+                    and core[idx - 1].isalpha() and core[idx + 1].isalpha():
+                out.append("'")
             else:
-                p_conv_sc = None
-            if p_conv_sc is not None and pref_lat > p_conv_sc + 0.35:
-                gain += _count_letters(prefix) * (pref_lat - p_conv_sc)
-            elif p_conv_sc is not None and p_conv_sc > pref_lat + 0.15:
-                # Le prefixe lui-meme gagne a etre converti : ne pas le laisser de cote !
-                continue
-        if gain > best_gain:
-            best_gain = gain
-            best_split = (k, suf_res)
+                out.append(tbl.get(ch, ch))
+        cand = lead + ''.join(out) + trail
+        if lexicon.is_french_word(cand):
+            return cand
+        # Variante conservant m/M si la conversion brute casse un mot partiel (ex. t'qime)
+        if ('m' in core or 'M' in core) and ';' not in core and ':' not in core:
+            alt_chars = []
+            for idx, ch in enumerate(core):
+                if ch in ("'", '\u2019'):
+                    alt_chars.append("'")
+                else:
+                    alt_chars.append(_QW_TO_AZ_LETTERS.get(ch, ch))
+            alt = lead + ''.join(alt_chars) + trail
+            if alt != tok and lexicon.is_french_word(alt):
+                return alt
+        return cand
 
-    if best_split is not None:
-        k, suf_res = best_split
-        # Recursivement verifier si le prefixe contient lui-meme une erreur plus tot ?
-        # Ici on sait deja que le prefixe est du bon latin, donc on le conserve intact.
-        return [
-            {'start': start, 'end': k, 'res': None},
-            {'start': k, 'end': end, 'res': suf_res},
-        ]
+    # direction == 'toQw' (anglais tape sur AZERTY)
+    lead, core, trail = _split_edges(tok, _EDGE_TRAIL_PUNCT_QW)
+    if not core:
+        return tok
+    tbl = fix_mod.LATIN_MAPS['toQw']
+    # Essayer d'abord en gardant une eventuelle virgule finale comme lettre 'm' (ex. fro, -> from)
+    out = []
+    n = len(core)
+    for idx, ch in enumerate(core):
+        if ch in ("'", '\u2019') and 0 < idx < n - 1 \
+                and core[idx - 1].isalpha() and core[idx + 1].isalpha():
+            out.append("'")
+        else:
+            out.append(tbl.get(ch, ch))
+    cand = lead + ''.join(out) + trail
+    if lexicon.is_english_word(cand):
+        return cand
+    # Si la virgule finale etait une vraie ponctuation (ex. "zhqt," -> "what,")
+    if core.endswith(','):
+        c2 = ''.join(
+            ("'" if (ch in ("'", '\u2019') and 0 < idx < len(core) - 2
+                     and core[idx - 1].isalpha() and core[idx + 1].isalpha())
+             else tbl.get(ch, ch))
+            for idx, ch in enumerate(core[:-1])
+        )
+        cand2 = lead + c2 + ',' + trail
+        if lexicon.is_english_word(cand2):
+            return cand2
+        cand = cand2
+    # Variante conservant m/M si la conversion brute casse un mot partiel (ex. nqme -> name)
+    if ('m' in core or 'M' in core) and ',' not in core and '?' not in core:
+        alt = lead + ''.join(_AZ_TO_QW_LETTERS.get(ch, ch) for ch in core) + trail
+        if alt != tok and lexicon.is_english_word(alt):
+            return alt
+    return cand
 
-    if whole_res is not None:
-        return [{'start': start, 'end': end, 'res': whole_res}]
-    return [{'start': start, 'end': end, 'res': None}]
+
+def _convert_token_state(tok, state, fix_mod, packs):
+    if state == 'keep':
+        return tok
+    if state == 'az_to_he':
+        return paste_watch.convert_for_layout(tok, 'azerty', 'toHe', fix_mod)
+    if state == 'qw_to_he':
+        return paste_watch.convert_for_layout(tok, 'qwerty', 'toHe', fix_mod)
+    if state == 'he_to_az':
+        cand = paste_watch.convert_for_layout(tok, 'azerty', 'toFr', fix_mod)
+        # Si le jeton se terminait par une vraie virgule ',' (mappee en 'u accent grave'),
+        # la preserver des qu'elle casse un mot francais valide (ex. "ףםמגק," -> "monde,").
+        if tok.endswith(',') and not lexicon.is_french_word(cand):
+            alt = paste_watch.convert_for_layout(tok[:-1], 'azerty', 'toFr', fix_mod) + ','
+            if lexicon.classify_latin(alt) is not None:
+                return alt
+        return cand
+    if state == 'he_to_qw':
+        cand = paste_watch.convert_for_layout(tok, 'qwerty', 'toFr', fix_mod)
+        if tok.endswith(',') and lexicon.classify_latin(cand) is None:
+            alt = paste_watch.convert_for_layout(tok[:-1], 'qwerty', 'toFr', fix_mod) + ','
+            if lexicon.classify_latin(alt) is not None:
+                return alt
+        return cand
+    if state == 'qw_to_az':
+        return smart_latin_convert_token(tok, 'toAz', fix_mod)
+    if state == 'az_to_qw':
+        return smart_latin_convert_token(tok, 'toQw', fix_mod)
+    if packs and ':to_pack:' in state:
+        lay, _tag, pid = state.split(':')
+        return lang_packs.convert_with_pack(tok, packs[pid], 'toLang', lay)
+    if packs and ':from_pack:' in state:
+        lay, _tag, pid = state.split(':')
+        return lang_packs.convert_with_pack(tok, packs[pid], 'fromLang', lay)
+    return tok
+
+
+def _structural_penalty(tok, target_script, orig_tok=None):
+    pen = 0.0
+    if target_script == 'he':
+        if lexicon.has_invalid_hebrew_sofit(tok):
+            pen -= 8.0
+        if '/' in tok:
+            pen -= 6.5
+        if _CODE_SYM_RE.search(tok):
+            pen -= 6.0
+        # Melange latin minuscule dans un mot cense etre hebreu
+        if any('a' <= ch <= 'z' for ch in tok):
+            pen -= 5.0
+        # Si une lettre latine ASCII source (ex. 'w' QWERTY -> "'") a produit une
+        # apostrophe attachee en tete d'hebreu (ex. "wxcv" -> "'סבה"), penaliser.
+        if orig_tok and tok.startswith("'") and orig_tok[0].isascii() and orig_tok[0].isalpha():
+            pen -= 6.0
+    elif target_script == 'lat':
+        if _HEB_RE.search(tok):
+            pen -= 7.0
+        if _GLUED_PUNCT_RE.search(tok):
+            pen -= 4.5
+        if _INNER_DIGIT_RE.search(tok) or _TRAIL_AZ_DIGIT_RE.match(tok):
+            pen -= 3.8
+        if _CODE_SYM_RE.search(tok):
+            pen -= 6.0
+    return pen
+
+
+def _is_proper_noun_shape(tok):
+    clean = tok.strip(_EDGE_LEAD_PUNCT + _EDGE_TRAIL_PUNCT_AZ + ";:'")
+    if len(clean) < 2:
+        return False
+    letters = [ch for ch in clean if ch.isalpha()]
+    if len(letters) < 2 or len(letters) != len(clean):
+        return False
+    # Majuscule initiale + minuscules (Paris, Mimran, Berklee) ou camelCase (iOS, macOS)
+    if letters[0].isupper() and all(ch.islower() for ch in letters[1:]):
+        return True
+    if any(ch.islower() for ch in letters) and sum(1 for ch in letters if ch.isupper()) >= 2:
+        return True
+    return False
+
+
+def _ngram_contrib(models, text, target_script, lang_hint=None, packs=None):
+    n_let = _count_letters(text)
+    if n_let < 2:
+        return 0.0
+    if target_script == 'he':
+        sc = paste_watch.score_hebrew(models, text)
+        center = -4.0
+    elif target_script == 'lat':
+        if lang_hint in ('fr', 'en'):
+            sc = _score_lang_one(models, lang_hint, text)
+        else:
+            sc = _score_latin_best(models, text, packs)
+        center = -3.8
+    elif target_script.startswith('pack:') and packs:
+        pid = target_script[5:]
+        pk = packs.get(pid)
+        sc = lang_packs.score_pack_text(pk, text) if pk else None
+        center = -3.6
+    else:
+        sc = None
+        center = -3.8
+    if sc is None:
+        return 0.0
+    val = (sc - center) * min(n_let, 8) * 0.45
+    return max(-6.5, min(6.5, val))
+
+
+def _state_meta(state, packs):
+    if state == 'az_to_he':
+        return {'kind': 'azerty_to_he', 'layout': 'azerty', 'direction': 'toHe',
+                'label': 'AZERTY \u2192 H\u00e9breu', 'target': 'he'}
+    if state == 'qw_to_he':
+        return {'kind': 'qwerty_to_he', 'layout': 'qwerty', 'direction': 'toHe',
+                'label': 'QWERTY \u2192 H\u00e9breu', 'target': 'he'}
+    if state == 'he_to_az':
+        return {'kind': 'he_to_azerty', 'layout': 'azerty', 'direction': 'toFr',
+                'label': 'H\u00e9breu \u2192 AZERTY', 'target': 'lat'}
+    if state == 'he_to_qw':
+        return {'kind': 'he_to_qwerty', 'layout': 'qwerty', 'direction': 'toFr',
+                'label': 'H\u00e9breu \u2192 QWERTY', 'target': 'lat'}
+    if state == 'qw_to_az':
+        return {'kind': 'latin_toAz', 'layout': 'azerty', 'direction': 'toAz',
+                'label': 'QWERTY \u2192 AZERTY', 'target': 'lat'}
+    if state == 'az_to_qw':
+        return {'kind': 'latin_toQw', 'layout': 'qwerty', 'direction': 'toQw',
+                'label': 'AZERTY \u2192 QWERTY', 'target': 'lat'}
+    if packs and ':to_pack:' in state:
+        lay, _tag, pid = state.split(':')
+        name = packs[pid].get('name', {}).get('fr', pid.upper())
+        return {'kind': '%s_to_%s' % (lay, pid), 'layout': lay,
+                'direction': 'toPack', 'pack_id': pid,
+                'label': '%s \u2192 %s' % ('AZERTY' if lay == 'azerty' else 'QWERTY', name),
+                'target': 'pack:' + pid}
+    if packs and ':from_pack:' in state:
+        lay, _tag, pid = state.split(':')
+        name = packs[pid].get('name', {}).get('fr', pid.upper())
+        return {'kind': '%s_to_%s' % (pid, lay), 'layout': lay,
+                'direction': 'fromPack', 'pack_id': pid,
+                'label': '%s \u2192 %s' % (name, 'AZERTY' if lay == 'azerty' else 'QWERTY'),
+                'target': 'lat'}
+    return {'kind': 'keep', 'layout': None, 'direction': 'keep', 'label': '', 'target': 'keep'}
+
+
+def _is_valid_in_target(cand, state):
+    if state in ('az_to_he', 'qw_to_he'):
+        return lexicon.is_hebrew_word(cand)
+    if state == 'qw_to_az':
+        return lexicon.is_french_word(cand)
+    if state == 'az_to_qw':
+        return lexicon.is_english_word(cand)
+    if state in ('he_to_az', 'he_to_qw') or ':from_pack:' in state:
+        return lexicon.classify_latin(cand) is not None
+    return False
+
+
+def _token_keep_info(tok, script, models, packs):
+    """Retourne (keep_score, orig_is_dict_valid)."""
+    if script in ('skip', 'neutral'):
+        return 10.0, False
+    n_let = _count_letters(tok)
+    if script == 'he':
+        if lexicon.is_hebrew_word(tok):
+            sc = 5.5 + 0.55 * min(n_let, 8)
+            if lexicon.is_aramaic_or_rabbinic(tok) or _NIQQUD_RE.search(tok):
+                sc += 1.8
+            return sc, True
+        pen = _structural_penalty(tok, 'he')
+        ng = _ngram_contrib(models, tok, 'he')
+        # Un mot hebreu vocalise sans sofit fautif est presque surement authentique
+        if _NIQQUD_RE.search(tok) and pen == 0.0:
+            return 4.5 + ng, True
+        return -1.8 + ng + pen, False
+    if script == 'lat':
+        lat_cls = lexicon.classify_latin(tok)
+        pen = _structural_penalty(tok, 'lat')
+        if lat_cls is not None and pen == 0.0:
+            low = tok.lower()
+            no_vowel_3 = (n_let == 3 and tok.islower()
+                          and not any(v in low for v in 'aeiouy'))
+            if no_vowel_3:
+                return 2.2, True
+            sc = 5.5 + 0.55 * min(n_let, 8)
+            if _is_proper_noun_shape(tok):
+                sc += 0.8
+            return sc, True
+        ng = _ngram_contrib(models, tok, 'lat', packs=packs)
+        if _is_proper_noun_shape(tok) and pen == 0.0:
+            raw_sc = _score_latin_best(models, tok, packs)
+            if raw_sc is not None and raw_sc >= -3.6:
+                return 1.8 + ng, False
+        return -1.8 + ng + pen, False
+    if script.startswith('pack:') and packs:
+        pid = script[5:]
+        pk = packs.get(pid)
+        sc = lang_packs.score_pack_text(pk, tok) if pk else None
+        if sc is not None and sc >= -3.6:
+            return 4.0 + 0.45 * min(n_let, 8), True
+        ng = _ngram_contrib(models, tok, script, packs=packs)
+        return -1.2 + ng, False
+    return 0.0, False
+
+
+def _token_state_emission(tok, script, state, keep_sc, orig_valid, models,
+                          fix_mod, default_layout, packs):
+    """Calcule (score_emission, texte_converti, cand_is_valid) pour un etat."""
+    if state == 'keep':
+        return keep_sc, tok, orig_valid
+    if script in ('skip', 'neutral'):
+        return -1e9, tok, False
+
+    # Compatibilite script -> etat
+    if state in ('az_to_he', 'qw_to_he', 'qw_to_az', 'az_to_qw') or ':to_pack:' in state:
+        if script != 'lat':
+            return -1e9, tok, False
+    elif state in ('he_to_az', 'he_to_qw'):
+        if script != 'he':
+            return -1e9, tok, False
+    elif ':from_pack:' in state:
+        pid = state.split(':')[2]
+        if script != 'pack:' + pid:
+            return -1e9, tok, False
+
+    cand = _convert_token_state(tok, state, fix_mod, packs)
+    n_let_orig = _count_letters(tok)
+    n_let_cand = _count_letters(cand)
+
+    # Cas cle : mot invariant en QWERTY <-> AZERTY (ex. "JE", "VEUX", "DETECTE", "LE")
+    if state in ('qw_to_az', 'az_to_qw') and cand == tok:
+        target_ok = (lexicon.is_french_word(tok) if state == 'qw_to_az'
+                     else lexicon.is_english_word(tok))
+        if target_ok:
+            return keep_sc, tok, True
+        return keep_sc - 0.15, tok, orig_valid
+
+    if cand == tok or not cand.strip():
+        return -1e9, tok, False
+
+    # Bonus de departage pour le clavier par defaut de l'utilisateur
+    tie = 0.0
+    if state in ('az_to_he', 'he_to_az') and default_layout == 'azerty':
+        tie = LAYOUT_TIE_BONUS
+    elif state in ('qw_to_he', 'he_to_qw') and default_layout == 'qwerty':
+        tie = LAYOUT_TIE_BONUS
+
+    # Etats packs optionnels
+    if ':to_pack:' in state:
+        pid = state.split(':')[2]
+        pk = packs[pid]
+        if pk.get('script') == 'latin':
+            changed_l = sum(1 for a, b in zip(tok, cand)
+                            if a != b and (a.isalpha() or b.isalpha()))
+            if changed_l == 0:
+                return -1e9, tok, False
+        sc = lang_packs.score_pack_text(pk, cand)
+        if sc is None or sc < -3.9:
+            return -1e9, tok, False
+        ng = _ngram_contrib(models, cand, 'pack:' + pid, packs=packs)
+        em = 2.6 + ng + tie
+        if orig_valid:
+            em -= 6.5
+        return em, cand, (sc >= -3.4)
+
+    if ':from_pack:' in state:
+        cand_valid = lexicon.classify_latin(cand) is not None
+        pen = _structural_penalty(cand, 'lat')
+        ng = _ngram_contrib(models, cand, 'lat')
+        if cand_valid and pen == 0.0:
+            em = 5.2 + 0.55 * min(n_let_cand, 8) + tie
+        else:
+            em = -2.0 + ng + pen + tie
+        if orig_valid:
+            em -= 6.5
+        return em, cand, (cand_valid and pen == 0.0)
+
+    # Etats principaux FR / EN / HE
+    target_script = 'he' if state in ('az_to_he', 'qw_to_he') else 'lat'
+    pen = _structural_penalty(cand, target_script, orig_tok=tok)
+    cand_valid = _is_valid_in_target(cand, state) and pen == 0.0
+
+    # Bonus de preference linguistique : HE->AZ favorise le francais, HE->QW l'anglais
+    lang_hint = None
+    lang_bonus = 0.0
+    if state == 'qw_to_az':
+        lang_hint = 'fr'
+    elif state == 'az_to_qw':
+        lang_hint = 'en'
+    elif state == 'he_to_az':
+        if lexicon.is_french_word(cand):
+            lang_bonus = 0.35
+    elif state == 'he_to_qw':
+        if lexicon.is_english_word(cand):
+            lang_bonus = 0.35
+
+    ng = _ngram_contrib(models, cand, target_script, lang_hint=lang_hint)
+
+    if cand_valid:
+        em = 5.3 + 0.55 * min(n_let_cand, 8) + lang_bonus + tie + 0.15 * max(0.0, ng)
+    else:
+        em = -2.1 + ng + pen + tie
+
+    # Protection forte des mots deja authentiques (ex. QWERTY, AZERTY, rashi, שלום, iOS)
+    if orig_valid:
+        low_orig = tok.lower()
+        no_vowel_lat = (script == 'lat' and n_let_orig <= 3
+                        and not any(v in low_orig for v in 'aeiouy'))
+        if no_vowel_lat and cand_valid:
+            em -= 1.2
+        elif state in ('qw_to_az', 'az_to_qw'):
+            # En Latin <-> Latin, ne jamais modifier un mot deja valide (ex. QWERTY, AZERTY)
+            if n_let_orig >= 3:
+                em -= 6.5 if cand_valid else 9.0
+            else:
+                em -= 2.2 if cand_valid else 6.0
+        elif n_let_orig >= 3:
+            # Entre scripts (HE <-> Latin), si le mot converti est aussi un vrai mot,
+            # penalite moderee (3.2) : protege tout mot isole/bilingue (+3.2 + 2.6 = +5.8),
+            # mais evite de casser une phrase entiere sur une collision rare (ex. צובי -> much).
+            em -= 3.2 if cand_valid else 9.0
+        elif n_let_orig == 2:
+            em -= 1.1 if cand_valid else 6.0
+        else:
+            em -= 1.1 if cand_valid else 4.0
+    elif state in ('az_to_he', 'qw_to_he') and _is_proper_noun_shape(tok):
+        # Un nom propre capitalise (Berklee, Mimran, iOS) ne doit pas etre converti en hebreu
+        if not cand_valid:
+            em -= 5.0
+        else:
+            em -= 2.8
+
+    return em, cand, cand_valid
+
+
+def _has_boundary_between(tokens, idx):
+    """Vrai si une frontiere de ponctuation ou de script separe idx-1 et idx."""
+    prev_tok = tokens[idx - 1][1]
+    prev_ws = tokens[idx][0]
+    if '\n' in prev_ws or '\r' in prev_ws:
+        return True
+    if _BOUNDARY_PUNCT_RE.search(prev_tok):
+        return True
+    return False
+
+
+def _verify_span(tokens, s, e, state, em_info, models, fix_mod, packs, explicit):
+    """Valide une tranche convertie par Viterbi (garantit zero faux positif).
+
+    Retourne (s_trim, e_trim, conv_text, gain) ou None si la tranche est rejetee.
+    """
+    # Rogner les jetons en tete et en queue qui ne changent pas (ex. "JE VEUX" avant "QUSSI")
+    while s < e and em_info[s][state][1] == tokens[s][1]:
+        s += 1
+    while e > s and em_info[e - 1][state][1] == tokens[e - 1][1]:
+        e -= 1
+    if s >= e:
+        return None
+
+    # Verifier aussi si un jeton d'extremite est un neutre/skip
+    orig_parts = []
+    conv_parts = []
+    orig_valid_n = 0
+    conv_valid_n = 0
+    changed_tokens = 0
+    changed_letters = 0
+    span_gain = 0.0
+    total_letters = 0
+
+    for i in range(s, e):
+        tok = tokens[i][1]
+        k_sc, _k_txt, k_val = em_info[i]['keep']
+        c_sc, c_txt, c_val = em_info[i][state]
+        if i > s:
+            orig_parts.append(tokens[i][0])
+            conv_parts.append(tokens[i][0])
+        orig_parts.append(tok)
+        conv_parts.append(c_txt)
+        total_letters += _count_letters(tok)
+        if k_val:
+            orig_valid_n += 1
+        if c_val:
+            conv_valid_n += 1
+        if c_txt != tok:
+            changed_tokens += 1
+            for a, b in zip(tok, c_txt):
+                if a != b and (a.isalpha() or b.isalpha()
+                               or (a in '024679' and b in "'-\u00e9\u00e8\u00e7\u00e0")):
+                    changed_letters += 1
+            if len(tok) != len(c_txt):
+                changed_letters += abs(len(tok) - len(c_txt))
+        span_gain += (c_sc - k_sc)
+
+    orig_text = ''.join(orig_parts)
+    conv_text = ''.join(conv_parts)
+    if conv_text == orig_text or changed_tokens == 0 or changed_letters == 0:
+        return None
+
+    # Pour les packs optionnels, valider au niveau de la tranche entiere par le modele du pack
+    if ':to_pack:' in state and packs:
+        pid = state.split(':')[2]
+        pk = packs[pid]
+        src_sc = _score_latin_best(models, orig_text, packs)
+        tgt_sc = lang_packs.score_pack_text(pk, conv_text)
+        if src_sc is None or tgt_sc is None or tgt_sc < -3.8:
+            return None
+        need_p = 0.75 if total_letters >= 7 else 1.0
+        if tgt_sc - src_sc < need_p:
+            return None
+        return s, e, conv_text, span_gain
+
+    if ':from_pack:' in state and packs:
+        pid = state.split(':')[2]
+        pk = packs[pid]
+        src_sc = lang_packs.score_pack_text(pk, orig_text)
+        tgt_sc = paste_watch.score_latin(models, conv_text)
+        if src_sc is None or tgt_sc is None or tgt_sc < -4.2:
+            return None
+        if tgt_sc - src_sc < 0.75 and conv_valid_n == 0:
+            return None
+        return s, e, conv_text, span_gain
+
+    # Tranche courte en mode non-explicite (presse-papiers Ctrl+V) : rester prudent
+    if not explicit and total_letters < 4:
+        return None
+    if explicit and total_letters < 2:
+        return None
+
+    # Garde-fou majeur : si AUCUN mot converti n'est dans le dictionnaire,
+    # exiger une marge trigramme tres nette et aucune anomalie structurelle.
+    if conv_valid_n == 0:
+        if total_letters < 6 or orig_valid_n > 0:
+            return None
+        if state in ('az_to_he', 'qw_to_he'):
+            if _structural_penalty(conv_text, 'he') < 0:
+                return None
+            src_sc = _score_latin_best(models, orig_text, packs)
+            tgt_sc = paste_watch.score_hebrew(models, conv_text)
+            if src_sc is None or tgt_sc is None or tgt_sc < -4.2 or (tgt_sc - src_sc) < 1.3:
+                return None
+        elif state in ('he_to_az', 'he_to_qw'):
+            if _structural_penalty(conv_text, 'lat') < 0:
+                return None
+            src_sc = paste_watch.score_hebrew(models, orig_text)
+            tgt_sc = paste_watch.score_latin(models, conv_text)
+            if src_sc is None or tgt_sc is None or tgt_sc < -4.0 or (tgt_sc - src_sc) < 1.3:
+                return None
+        else:
+            # Latin <-> Latin sans aucun mot dictionnaire reconnu : refuser
+            return None
+        return s, e, conv_text, span_gain
+
+    # Au moins un mot valide recupere dans le dictionnaire
+    if orig_valid_n > conv_valid_n:
+        return None
+
+    # Si un seul mot tres court (2-3 lettres) et aucun autre mot converti :
+    # exiger un gain tres net et que le mot d'origine ne soit PAS valide.
+    if (e - s) == 1 and total_letters <= 3:
+        if orig_valid_n > 0 or not explicit:
+            return None
+        if span_gain < 4.5:
+            return None
+
+    min_gain = 1.6 if explicit else 2.6
+    if span_gain < min_gain:
+        return None
+
+    # Verification globale pour les conversions Latin -> Latin courtes :
+    # au moins un mot effectivement modifie doit devenir valide OU gagner fortement en trigrammes.
+    if state in ('qw_to_az', 'az_to_qw'):
+        fixed_dict_hits = 0
+        for i in range(s, e):
+            tok = tokens[i][1]
+            c_sc, c_txt, c_val = em_info[i][state]
+            if c_txt != tok and c_val:
+                fixed_dict_hits += 1
+        if fixed_dict_hits == 0:
+            return None
+
+    return s, e, conv_text, span_gain
 
 
 def smart_convert(text, models, fix_mod, default_layout=paste_watch.DEFAULT_LAYOUT,
                   packs=None, explicit=False):
-    """Analyse un texte entier, distingue le bien ecrit du mal ecrit, et convertit
-    uniquement les segments mal tapes avec le clavier detecte.
+    """Analyse un texte entier par Viterbi + dictionnaire et convertit uniquement
+    les segments exactement mal tapes.
 
     Rend un dict :
       {
@@ -430,101 +722,171 @@ def smart_convert(text, models, fix_mod, default_layout=paste_watch.DEFAULT_LAYO
         'changed': bool,
         'label': resume de la conversion principale (str),
         'detected_layout': 'azerty' | 'qwerty' | None,
+        'primary_kind': str,
+        'is_latin_inversion': bool,
         'converted_words': int,
         'kept_words': int,
+        'changed_span': (start_char, end_char) | None,
         'segments': [{'orig', 'text', 'changed', 'label', 'kind'}, ...],
       }
     """
     text = '' if text is None else str(text)
+    default_layout = paste_watch.normalize_layout(default_layout)
     if not text.strip() or len(text) > 20000:
         return {
             'text': text, 'changed': False, 'label': '',
-            'detected_layout': None, 'converted_words': 0,
-            'kept_words': 0, 'segments': [],
+            'detected_layout': None, 'primary_kind': '',
+            'is_latin_inversion': False,
+            'converted_words': 0, 'kept_words': 0,
+            'changed_span': None, 'segments': [],
         }
 
+    lexicon.load()
     tokens, trailing_ws = _tokenize(text)
     if not tokens:
         return {
             'text': text, 'changed': False, 'label': '',
-            'detected_layout': None, 'converted_words': 0,
-            'kept_words': 0, 'segments': [],
+            'detected_layout': None, 'primary_kind': '',
+            'is_latin_inversion': False,
+            'converted_words': 0, 'kept_words': 0,
+            'changed_span': None, 'segments': [],
         }
 
-    # Etape 1 : classer chaque jeton par script et regrouper en runs homogenes.
-    kinds = [_token_script(tok, packs) for _ws, tok in tokens]
-    # Rattacher les jetons 'neutral' (chiffres/ponctuation) au run voisin
-    # uniquement s'ils sont entoures ou suivis du meme script.
-    runs = []
-    i = 0
     n = len(tokens)
-    while i < n:
-        k = kinds[i]
-        if k == 'skip':
-            runs.append(('skip', i, i + 1))
-            i += 1
-            continue
-        if k == 'neutral':
-            j = i + 1
-            while j < n and kinds[j] == 'neutral':
-                j += 1
-            runs.append(('neutral', i, j))
-            i = j
-            continue
-        j = i + 1
-        while j < n:
-            if kinds[j] == k:
-                j += 1
-            elif kinds[j] == 'neutral':
-                # Absorber le neutre s'il est suivi par le meme script (ex. "le 14 juillet")
-                m = j + 1
-                while m < n and kinds[m] == 'neutral':
-                    m += 1
-                if m < n and kinds[m] == k:
-                    j = m
+    scripts = [_token_script(tok, packs) for _ws, tok, _st, _en in tokens]
+
+    # Construire l'ensemble minimal des etats pertinents pour ce texte (rapide O(N * |S|))
+    states = ['keep']
+    has_lat = any(sc == 'lat' for sc in scripts)
+    has_he = any(sc == 'he' for sc in scripts)
+    if has_lat:
+        states.extend(('az_to_he', 'qw_to_he', 'qw_to_az', 'az_to_qw'))
+        if packs:
+            for pid in packs:
+                states.append('azerty:to_pack:' + pid)
+                states.append('qwerty:to_pack:' + pid)
+    if has_he:
+        states.extend(('he_to_az', 'he_to_qw'))
+    if packs:
+        seen_packs = {sc[5:] for sc in scripts if sc.startswith('pack:')}
+        for pid in sorted(seen_packs):
+            if pid in packs:
+                states.append('azerty:from_pack:' + pid)
+                states.append('qwerty:from_pack:' + pid)
+
+    # Etape 1 : emissions par jeton et par etat
+    em_info = []
+    for i in range(n):
+        tok = tokens[i][1]
+        sc = scripts[i]
+        keep_sc, orig_val = _token_keep_info(tok, sc, models, packs)
+        row = {'keep': (keep_sc, tok, orig_val)}
+        for st in states:
+            if st == 'keep':
+                continue
+            row[st] = _token_state_emission(
+                tok, sc, st, keep_sc, orig_val, models, fix_mod,
+                default_layout, packs)
+        em_info.append(row)
+
+    # Etape 2 : programmation dynamique de Viterbi
+    dp = [{} for _ in range(n)]
+    back = [{} for _ in range(n)]
+    for st in states:
+        init_pen = 0.0 if st == 'keep' else START_CONV_PENALTY
+        dp[0][st] = em_info[0][st][0] - init_pen
+        back[0][st] = None
+
+    for i in range(1, n):
+        boundary = _has_boundary_between(tokens, i) or (scripts[i] != scripts[i - 1])
+        t_cost = TRANS_BOUNDARY if boundary else TRANS_BASE
+        for st in states:
+            em_val = em_info[i][st][0]
+            if em_val <= -1e8:
+                dp[i][st] = -1e12
+                back[i][st] = 'keep'
+                continue
+            best_prev = None
+            best_val = -1e18
+            for pst in states:
+                prev_val = dp[i - 1][pst]
+                if prev_val <= -1e11:
+                    continue
+                if pst == st:
+                    cost = 0.0
+                elif (pst, st) in (('qw_to_az', 'az_to_qw'), ('az_to_qw', 'qw_to_az')):
+                    cost = TRANS_BASE * 2.5
+                elif pst != 'keep' and st == 'keep' and boundary:
+                    cost = 1.2
                 else:
-                    break
-            else:
-                break
-        runs.append((k, i, j))
+                    cost = t_cost
+                cand_val = prev_val - cost + em_val
+                if cand_val > best_val:
+                    best_val = cand_val
+                    best_prev = pst
+            dp[i][st] = best_val
+            back[i][st] = best_prev or 'keep'
+
+    # Backtracking
+    best_last = max(states, key=lambda st: dp[n - 1][st])
+    path = [None] * n
+    cur = best_last
+    for i in range(n - 1, -1, -1):
+        path[i] = cur
+        cur = back[i][cur]
+
+    # Etape 3 : regrouper les tranches contiguës et verifier chacune
+    raw_spans = []
+    i = 0
+    while i < n:
+        st = path[i]
+        j = i + 1
+        while j < n and path[j] == st:
+            j += 1
+        raw_spans.append((i, j, st))
         i = j
 
-    # Etape 2 : evaluer chaque run independamment.
+    # Si une tranche convertie est separee d'une meme tranche par un seul neutre,
+    # le neutre reste naturellement intact en 'keep'.
     plan = []  # liste de (start, end, res_or_None)
-    for rkind, s, e in runs:
-        if rkind in ('skip', 'neutral'):
+    for s, e, st in raw_spans:
+        if st == 'keep':
             plan.append((s, e, None))
             continue
-        seg_text = _join_tokens(tokens, s, e)
-        if rkind == 'he':
-            res = _eval_hebrew_run(
-                seg_text, models, fix_mod, default_layout, packs,
-                explicit=explicit)
-            plan.append((s, e, res))
-        elif rkind.startswith('pack:'):
-            pid = rkind[5:]
-            pack = packs.get(pid) if packs else None
-            res = (_eval_pack_script_run(
-                seg_text, pid, pack, models, default_layout, explicit=explicit)
-                   if pack else None)
-            plan.append((s, e, res))
-        elif rkind == 'lat':
-            sub = _analyze_latin_run(
-                tokens, s, e, models, fix_mod, default_layout, packs,
-                explicit=explicit)
-            for item in sub:
-                plan.append((item['start'], item['end'], item['res']))
-        else:
+        ver = _verify_span(tokens, s, e, st, em_info, models, fix_mod, packs, explicit)
+        if ver is None:
             plan.append((s, e, None))
+            continue
+        vs, ve, conv_text, gain = ver
+        if vs > s:
+            plan.append((s, vs, None))
+        meta = _state_meta(st, packs)
+        res = {
+            'text': conv_text,
+            'kind': meta['kind'],
+            'layout': meta['layout'],
+            'direction': meta['direction'],
+            'label': meta['label'],
+            'margin': gain,
+            'state': st,
+        }
+        if 'pack_id' in meta:
+            res['pack_id'] = meta['pack_id']
+        plan.append((vs, ve, res))
+        if ve < e:
+            plan.append((ve, e, None))
 
-    # Etape 3 : reconstruire le texte et le detail des segments sans perdre aucun espace.
+    # Etape 4 : reconstruction exacte preservant 100 % des espaces/retours a la ligne
     out_parts = []
     segments = []
     converted_words = 0
     kept_words = 0
     labels = []
+    changed_kinds = []
     detected_layout = None
     any_changed = False
+    first_ch = None
+    last_ch = None
 
     for s, e, res in plan:
         lead_ws = tokens[s][0]
@@ -543,8 +905,12 @@ def smart_convert(text, models, fix_mod, default_layout=paste_watch.DEFAULT_LAYO
             out_parts.append(res['text'])
             any_changed = True
             converted_words += (e - s)
+            if first_ch is None:
+                first_ch = tokens[s][2]
+            last_ch = tokens[e - 1][3]
             if res['label'] not in labels:
                 labels.append(res['label'])
+            changed_kinds.append(res['kind'])
             if detected_layout is None and res.get('layout'):
                 detected_layout = res['layout']
             segments.append({
@@ -574,12 +940,20 @@ def smart_convert(text, models, fix_mod, default_layout=paste_watch.DEFAULT_LAYO
                 'changed': False, 'label': '', 'kind': 'ws',
             })
 
+    primary_kind = changed_kinds[0] if changed_kinds else ''
+    is_latin_inv = bool(changed_kinds) and all(
+        k in ('latin_toAz', 'latin_toQw') for k in changed_kinds
+    )
+
     return {
         'text': ''.join(out_parts),
         'changed': any_changed,
         'label': ' + '.join(labels),
         'detected_layout': detected_layout,
+        'primary_kind': primary_kind,
+        'is_latin_inversion': is_latin_inv,
         'converted_words': converted_words,
         'kept_words': kept_words,
+        'changed_span': (first_ch, last_ch) if any_changed else None,
         'segments': segments,
     }

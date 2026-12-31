@@ -45,6 +45,24 @@ def read_manifest(path=MANIFEST):
         return json.load(f)
 
 
+def resolve_msg(value, default_locale='fr', ext_dir=EXT_DIR):
+    """Resout un placeholder __MSG_key__ via _locales/<default_locale>/messages.json."""
+    if not isinstance(value, str):
+        return ''
+    if not (value.startswith('__MSG_') and value.endswith('__')):
+        return value
+    key = value[6:-2]
+    loc_path = os.path.join(ext_dir, '_locales', default_locale, 'messages.json')
+    if not os.path.isfile(loc_path):
+        return ''
+    try:
+        with open(loc_path, encoding='utf-8') as f:
+            msgs = json.load(f)
+        return (msgs.get(key) or {}).get('message') or ''
+    except (OSError, ValueError):
+        return ''
+
+
 def manifest_files(m):
     """Chemins relatifs (a extension\\) references par le manifeste."""
     out = set()
@@ -61,6 +79,11 @@ def manifest_files(m):
     for cs in m.get('content_scripts') or []:
         out.update(cs.get('js') or [])
         out.update(cs.get('css') or [])
+    if 'scripting' in (m.get('permissions') or []):
+        out.update(('js/core.js', 'content.js'))
+    default_locale = m.get('default_locale')
+    if default_locale:
+        out.add('_locales/%s/messages.json' % default_locale)
     for war in m.get('web_accessible_resources') or []:
         if isinstance(war, dict):
             out.update(war.get('resources') or [])
@@ -100,8 +123,9 @@ def check():
     if m.get('version') != ver:
         problems.append('version manifeste=%s, page=%s'
                         % (m.get('version'), ver))
-    name = m.get('name') or ''
-    desc = m.get('description') or ''
+    default_locale = m.get('default_locale') or 'fr'
+    name = resolve_msg(m.get('name') or '', default_locale)
+    desc = resolve_msg(m.get('description') or '', default_locale)
     if not name:
         problems.append('name vide')
     elif len(name) > MAX_NAME:

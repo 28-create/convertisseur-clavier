@@ -1,0 +1,89 @@
+{
+  "extName": {
+    "message": "Keyboard Converter — Latin ⇄ Hebrew"
+  },
+  "extShortName": {
+    "message": "Keyboard Converter"
+  },
+  "extDescription": {
+    "message": "Converts text typed with the wrong keyboard layout (AZERTY/QWERTY ⇄ Hebrew), 100% local."
+  },
+  "cmdConvertDesc": {
+    "message": "Convert selection in the active field"
+  },
+  "menuAuto": {
+    "message": "Convert selection"
+  },
+  "menuHe": {
+    "message": "Convert to Hebrew"
+  },
+  "menuFr": {
+    "message": "Convert to Latin"
+  },
+  "toastEmpty": {
+    "message": "Select text to convert first."
+  },
+  "toastNoChange": {
+    "message": "No change (already converted?)."
+  },
+  "toastReplaced": {
+    "message": "Converted in field."
+  },
+  "toastCopied": {
+    "message": "Copied to clipboard."
+  },
+  "toastCopyFail": {
+    "message": "Could not copy on this page."
+  },
+  "popupSub": {
+    "message": "Latin ⇄ Hebrew · 100% local"
+  },
+  "lblMode": {
+    "message": "Mode"
+  },
+  "optAuto": {
+    "message": "Hebrew ⇄ Latin (auto)"
+  },
+  "optToHe": {
+    "message": "To Hebrew"
+  },
+  "optToFr": {
+    "message": "To Latin"
+  },
+  "optToAz": {
+    "message": "QWERTY → AZERTY"
+  },
+  "optToQw": {
+    "message": "AZERTY → QWERTY"
+  },
+  "lblLayout": {
+    "message": "Keyboard"
+  },
+  "optAzerty": {
+    "message": "AZERTY (French)"
+  },
+  "optQwerty": {
+    "message": "QWERTY (English)"
+  },
+  "lblInput": {
+    "message": "Text"
+  },
+  "lblOutput": {
+    "message": "Result"
+  },
+  "btnCopy": {
+    "message": "Copy"
+  },
+  "statusCopied": {
+    "message": "Copied!"
+  },
+  "statusCopyFail": {
+    "message": "Copy failed."
+  },
+  "popupHint1": {
+    "message": "Right-click on a page → “Convert selection”."
+  },
+  "popupHint2": {
+    "message": "Shortcut:"
+  }
+}

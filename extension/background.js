@@ -1,5 +1,5 @@
-// Service worker : menu clic droit + raccourci clavier. La conversion
-// elle-meme est faite par content.js (page active), jamais ici.
+// Service worker : menu clic droit + raccourci clavier, injection a la demande
+// via activeTab + scripting (aucun acces permanent <all_urls>).
 'use strict';
 
 const DIRECTION_BY_MENU = {
@@ -8,23 +8,32 @@ const DIRECTION_BY_MENU = {
   'conv-fr': 'toFr',
 };
 
+function msg(key, fallback) {
+  try {
+    const val = chrome.i18n && chrome.i18n.getMessage && chrome.i18n.getMessage(key);
+    return val || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 function createMenus() {
   const ignoreErr = () => { void chrome.runtime.lastError; };
   chrome.contextMenus.removeAll(() => {
     void chrome.runtime.lastError;
     chrome.contextMenus.create({
       id: 'conv-auto',
-      title: 'Convertir la sélection',
+      title: msg('menuAuto', 'Convertir la sélection'),
       contexts: ['selection'],
     }, ignoreErr);
     chrome.contextMenus.create({
       id: 'conv-he',
-      title: 'Convertir en hébreu',
+      title: msg('menuHe', 'Convertir en hébreu'),
       contexts: ['selection'],
     }, ignoreErr);
     chrome.contextMenus.create({
       id: 'conv-fr',
-      title: 'Convertir en latin',
+      title: msg('menuFr', 'Convertir en latin'),
       contexts: ['selection'],
     }, ignoreErr);
   });
@@ -33,7 +42,22 @@ function createMenus() {
 chrome.runtime.onInstalled.addListener(createMenus);
 chrome.runtime.onStartup.addListener(createMenus);
 
-async function sendToTab(tabId, direction, frameId) {
+async function injectScripts(tabId, frameId) {
+  if (!chrome.scripting || !chrome.scripting.executeScript) return;
+  const target = typeof frameId === 'number'
+    ? { tabId, frameIds: [frameId] }
+    : { tabId, allFrames: true };
+  try {
+    await chrome.scripting.executeScript({
+      target,
+      files: ['js/core.js', 'content.js'],
+    });
+  } catch {
+    // Pages protegees (chrome://, Web Store, PDF, etc.) : echec attendu.
+  }
+}
+
+async function sendToTab(tabId, direction, frameId, fallbackText) {
   const stored = await chrome.storage.local.get('settings');
   const overrides = (direction === 'toHe' || direction === 'toFr')
     ? { mode: 'hebrew', direction }
@@ -43,15 +67,20 @@ async function sendToTab(tabId, direction, frameId) {
     stored.settings || {},
     overrides
   );
-  const msg = { type: 'conv-selection', opts };
+  await injectScripts(tabId, frameId);
+  const payload = {
+    type: 'conv-selection',
+    opts,
+    fallbackText: typeof fallbackText === 'string' ? fallbackText : '',
+  };
   const done = () => {
     // Onglet sans content script (chrome://, Web Store, PDF...) : rien a faire.
     void chrome.runtime.lastError;
   };
   if (typeof frameId === 'number') {
-    chrome.tabs.sendMessage(tabId, msg, { frameId }, done);
+    chrome.tabs.sendMessage(tabId, payload, { frameId }, done);
   } else {
-    chrome.tabs.sendMessage(tabId, msg, done);
+    chrome.tabs.sendMessage(tabId, payload, done);
   }
 }
 
@@ -59,7 +88,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (!tab || tab.id == null) return;
   const direction = DIRECTION_BY_MENU[info.menuItemId];
   if (!direction) return;
-  sendToTab(tab.id, direction, info.frameId);
+  sendToTab(tab.id, direction, info.frameId, info.selectionText || '');
 });
 
 chrome.commands.onCommand.addListener((command, tab) => {

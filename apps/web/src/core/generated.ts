@@ -13,7 +13,7 @@ export const FR_TO_HE: Readonly<Record<string, string>> = {
   'q': 'ש', 'Q': 'ש', 's': 'ד', 'S': 'ד', 'd': 'ג', 'D': 'ג',
   'f': 'כ', 'F': 'כ', 'g': 'ע', 'G': 'ע', 'h': 'י', 'H': 'י',
   'j': 'ח', 'J': 'ח', 'k': 'ל', 'K': 'ל', 'l': 'ך', 'L': 'ך',
-  'm': 'ף', 'M': 'ף', 'ù': ',', 'Ù': ',', '%': ',',
+  'm': 'ף', 'M': 'ף', 'ù': ',', 'Ù': ',', '%': '"',
   '*': '\\', 'w': 'ז', 'W': 'ז', 'x': 'ס', 'X': 'ס',
   'c': 'ב', 'C': 'ב', 'v': 'ה', 'V': 'ה', 'b': 'נ', 'B': 'נ',
   'n': 'מ', 'N': 'מ', ',': 'צ', '?': 'צ', ';': 'ת', '.': 'ת',
@@ -39,7 +39,7 @@ export const HE_TO_FR: Readonly<Record<string, string>> = {
   'I': 'I', 'O': 'O', 'P': 'P', 'A': 'Q', 'S': 'S', 'D': 'D', 'F': 'F',
   'G': 'G', 'H': 'H', 'J': 'J', 'K': 'K', 'L': 'L', 'Z': 'W', 'X': 'X',
   'C': 'C', 'V': 'V', 'B': 'B', 'N': 'N', 'M': ',',
-  ':': 'M', '"': 'ù', ')': 'ç', '(': 'à',
+  ':': 'M', '"': '%', ')': 'ç', '(': 'à',
 };
 
 export const EN_TO_HE: Readonly<Record<string, string>> = {
@@ -51,7 +51,7 @@ export const EN_TO_HE: Readonly<Record<string, string>> = {
   'a': 'ש', 'A': 'ש', 's': 'ד', 'S': 'ד', 'd': 'ג', 'D': 'ג',
   'f': 'כ', 'F': 'כ', 'g': 'ע', 'G': 'ע', 'h': 'י', 'H': 'י',
   'j': 'ח', 'J': 'ח', 'k': 'ל', 'K': 'ל', 'l': 'ך', 'L': 'ך',
-  ';': 'ף', ':': 'ף', "'": ',', '"': ',',
+  ';': 'ף', ':': 'ף', "'": ',', '"': '"',
   'z': 'ז', 'Z': 'ז', 'x': 'ס', 'X': 'ס', 'c': 'ב', 'C': 'ב',
   'v': 'ה', 'V': 'ה', 'b': 'נ', 'B': 'נ', 'n': 'מ', 'N': 'מ',
   'm': 'צ', 'M': 'צ', ',': 'ת', '<': '>', '.': 'ץ', '>': '<',
@@ -66,7 +66,7 @@ export const HE_TO_EN: Readonly<Record<string, string>> = {
   '/': 'q', "'": 'w', 'ק': 'e', 'ר': 'r', 'א': 't', 'ט': 'y',
   'ו': 'u', 'ן': 'i', 'ם': 'o', 'פ': 'p', ']': '[', '[': ']',
   '}': '{', '{': '}', 'ש': 'a', 'ד': 's', 'ג': 'd', 'כ': 'f',
-  'ע': 'g', 'י': 'h', 'ח': 'j', 'ל': 'k', 'ך': 'l', 'ף': ';', ',': "'",
+  'ע': 'g', 'י': 'h', 'ח': 'j', 'ל': 'k', 'ך': 'l', 'ף': ';', ',': "'", '"': '"',
   'ז': 'z', 'ס': 'x', 'ב': 'c', 'ה': 'v', 'נ': 'b', 'מ': 'n',
   'צ': 'm', 'ת': ',', 'ץ': '.', '.': '/', ';': '`',
   ')': '(', '(': ')', '>': '<', '<': '>',
@@ -111,7 +111,7 @@ export function convertSmart(
   toFrench: boolean,
 ): string {
   const capsTok = (tok: string) => {
-    const letters = tok.replace(/[^A-Za-z]/g, '');
+    const letters = tok.replace(/[^A-Za-zéèêëàâäçîïôöùûüÿœæÉÈÊËÀÂÄÇÎÏÔÖÙÛÜŸŒÆ]/g, '');
     return (letters.length && letters === letters.toUpperCase())
       ? [...tok].map(ch => (swapCaps && ch in swapCaps ? swapCaps[ch] : ch)).join('')
       : tok;
@@ -120,19 +120,22 @@ export function convertSmart(
     // Sans hebreu, pas de segmentation : un seul passage.
     if (!toFrench) return [...text].map(ch => (ch in fullMap ? fullMap[ch] : ch)).join('');
     if (!swapCaps) return text;
-    return text.replace(/[^\s]*[A-Z][^\s]*/g, capsTok);
+    return text.replace(/\S+/g, tok => (/[A-Z]/.test(tok) ? capsTok(tok) : tok));
   }
   if (!toFrench) {
     // Sens inverse : seuls les mots 100 % latins sont convertis
     // ("abcש" reste intact : le contexte mot-entier compte).
-    return text.split(/(\s+)/).map((tok: string) => {
-      if (!tok || /^\s+$/.test(tok) || /[\u0590-\u05FF]/.test(tok)) return tok;
-      return [...tok].map(ch => (ch in fullMap ? fullMap[ch] : ch)).join('');
-    }).join('');
+    return text.replace(/\S+/g, tok => (
+      /[\u0590-\u05FF]/.test(tok) ? tok
+        : [...tok].map(ch => (ch in fullMap ? fullMap[ch] : ch)).join('')
+    ));
   }
-  let out = text.replace(/[^\s]*[\u0590-\u05FF][^\s]*/g, (tok: string) => [...tok].map(ch => (ch in fullMap ? fullMap[ch] : ch)).join(''));
-  if (swapCaps) out = out.replace(/[^\s]*[A-Z][^\s]*/g, capsTok);
-  return out;
+  return text.replace(/\S+/g, tok => {
+    if (/[\u0590-\u05FF]/.test(tok)) {
+      return [...tok].map(ch => (ch in fullMap ? fullMap[ch] : ch)).join('');
+    }
+    return (swapCaps && /[A-Z]/.test(tok)) ? capsTok(tok) : tok;
+  });
 }
 
 export function detectDir(text: string): ConversionDirection {

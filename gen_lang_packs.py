@@ -27,6 +27,10 @@ QW_TO_AZ_PHYS = {
     '.': ':', '>': '/', '/': '!', '?': '\u00a7',
     '[': '^', '{': '\u00a8', ']': '$', '}': '\u00a3',
     '\\': '*', '|': '\u03bc', '`': '\u00b2', '~': '\u00b2',
+    '1': '&', '2': '\u00e9', '3': '"', '4': "'", '5': '(',
+    '6': '-', '7': '\u00e8', '8': '_', '9': '\u00e7', '0': '\u00e0',
+    '!': '1', '@': '2', '#': '3', '$': '4', '%': '5',
+    '^': '6', '&': '7', '*': '8', '(': '9', ')': '0',
     '-': ')', '_': '\u00b0', '=': '=', '+': '+',
 }
 
@@ -293,58 +297,63 @@ EL_CORPUS = (
 )
 
 DE_CORPUS = (
-    "hallo guten morgen guten abend vielen dank bitte schoen wie geht es dir "
-    "heute ist das wetter sehr schoen ich arbeite zu hause wir gehen einkaufen "
-    "morgen haben wir ein treffen das ist sehr wichtig fuer unser team "
-    "ich habe vergessen die tastatur auf deutsch umzustellen waehrend ich schrieb "
-    "koennen wir heute abend nach der arbeit telefonieren wenn du zeit hast "
-    "das buch liegt auf dem tisch im zimmer gegenueber dem fenster der fruehling "
+    "hallo guten morgen guten abend vielen dank bitte schön wie geht es dir "
+    "heute ist das wetter sehr schön ich arbeite zu hause wir gehen einkaufen "
+    "morgen haben wir ein treffen das ist sehr wichtig für unser team "
+    "ich habe vergessen die tastatur auf deutsch umzustellen während ich schrieb "
+    "können wir heute abend nach der arbeit telefonieren wenn du zeit hast "
+    "das buch liegt auf dem tisch im zimmer gegenüber dem fenster der frühling "
     "mensch zeit leben tag hand arbeit wort ort gesicht freund auge frage haus "
     "land welt kopf kind kraft ende system teil stadt geld auto wasser vater "
-    "problem stunde recht entscheidung tuer geschichte gesetz stimme buch ergebnis "
+    "problem stunde recht entscheidung tür geschichte gesetz stimme buch ergebnis "
     "nacht tisch name artikel zahl unternehmen volk familie entwicklung prozess "
-    "bedingung anfang licht weg seele ebene form verbindung minute strasse abend "
+    "bedingung anfang licht weg seele ebene form verbindung minute straße abend "
     "gedanke mutter monat staat sprache liebe blick schule ziel gesellschaft "
     "zimmer ordnung moment brief morgen hilfe situation rolle zustand wohnung "
-    "aufmerksamkeit koerper markt programm aufgabe fenster gespraech information "
+    "aufmerksamkeit körper markt programm aufgabe fenster gespräch information "
     "zentrum antwort autor wand interesse regel verwaltung idee rat herz bewegung "
-    "sache woche gefuehl wissenschaft zeitung grund preis plan punkt basis kultur "
+    "sache woche gefühl wissenschaft zeitung grund preis plan punkt basis kultur "
     "meinung dokument projekt treffen leiter erfahrung dienst wald menge ereignis "
     "saal bedeutung schritt bruder kunst nummer beispiel forschung spiel thema "
-    "prinzip methode film gast luft charakter groesse bildung himmel meer berg "
+    "prinzip methode film gast luft charakter größe bildung himmel meer berg "
     "sonne mond stern erde ich du er sie es wir ihr mein dein unser euer dieser "
-    "sein haben koennen sagen sprechen wissen werden wollen sehen gehen stehen "
+    "sein haben können sagen sprechen wissen werden wollen sehen gehen stehen "
     "denken fragen machen leben arbeiten verstehen geben warten lieben schreiben "
-    "lesen hoeren erinnern vergessen finden nehmen oeffnen schliessen beginnen "
+    "lesen hören erinnern vergessen finden nehmen öffnen schließen beginnen "
     "über können müssen dürfen möchten größer schöner älter wärmer kälter häuser "
     "straße weiß heißen fuß gruß maß groß süß spaß fleißig mädchen brötchen "
+    "natürlich plötzlich häufig täglich jährlich möglich nötig wichtig richtig "
+    "österreich zürich münchen köln düsseldorf nürnberg würzburg lübeck "
+    "entschuldigung bitte prüfen sie die anhänge vor dem versenden der nachricht "
 )
 
 ES_CORPUS = (
-    "hola buenos dias buenas tardes buenas noches muchas gracias por favor como estas "
-    "hoy hace muy buen tiempo trabajo desde casa vamos a la tienda manana tenemos reunion "
+    "hola buenos días buenas tardes buenas noches muchas gracias por favor cómo estás "
+    "hoy hace muy buen tiempo trabajo desde casa vamos a la tienda mañana tenemos reunión "
     "esto es muy importante para nuestro equipo hay que revisar el documento antes de enviar "
-    "se me olvido cambiar el idioma del teclado a espanol mientras estaba escribiendo "
-    "podemos hablar esta noche despues del trabajo cuando estes libre en casa "
-    "el libro esta sobre la mesa en la habitacion frente a la ventana la primavera "
-    "persona tiempo vida dia mano trabajo palabra lugar cara amigo ojo pregunta casa "
-    "pais mundo cabeza nino fuerza fin sistema parte ciudad dinero coche agua padre "
-    "problema hora derecho decision puerta historia ley voz libro resultado noche "
-    "mesa nombre articulo numero empresa pueblo familia desarrollo proceso condicion "
-    "principio luz camino alma nivel forma relacion minuto calle tarde pensamiento "
-    "madre mes estado idioma amor mirada escuela objetivo sociedad organizacion "
-    "habitacion orden momento carta manana ayuda situacion papel sentido apartamento "
-    "atencion cuerpo esfuerzo hijo mercado programa tarea ventana conversacion "
-    "informacion centro respuesta autor pared interes regla gestion idea consejo "
-    "corazon movimiento cosa semana sentimiento ciencia periodico causa precio plan "
-    "punto base cultura opinion documento proyecto reunion director experiencia "
-    "servicio bosque cantidad evento sala significado periodo paso hermano arte "
-    "ejemplo estudio juego crecimiento tema principio metodo pelicula invitado aire "
-    "espana espanol nino nina ano manana sueno pequeno senor senora compania montana "
-    "cielo mar rio sol luna estrella tierra yo tu el ella nosotros vosotros ellos "
+    "se me olvidó cambiar el idioma del teclado a español mientras estaba escribiendo "
+    "podemos hablar esta noche después del trabajo cuando estés libre en casa "
+    "el libro está sobre la mesa en la habitación frente a la ventana la primavera "
+    "persona tiempo vida día mano trabajo palabra lugar cara amigo ojo pregunta casa "
+    "país mundo cabeza niño fuerza fin sistema parte ciudad dinero coche agua padre "
+    "problema hora derecho decisión puerta historia ley voz libro resultado noche "
+    "mesa nombre artículo número empresa pueblo familia desarrollo proceso condición "
+    "principio luz camino alma nivel forma relación minuto calle tarde pensamiento "
+    "madre mes estado idioma amor mirada escuela objetivo sociedad organización "
+    "habitación orden momento carta mañana ayuda situación papel sentido apartamento "
+    "atención cuerpo esfuerzo hijo mercado programa tarea ventana conversación "
+    "información centro respuesta autor pared interés regla gestión idea consejo "
+    "corazón movimiento cosa semana sentimiento ciencia periódico causa precio plan "
+    "punto base cultura opinión documento proyecto reunión director experiencia "
+    "servicio bosque cantidad evento sala significado período paso hermano arte "
+    "ejemplo estudio juego crecimiento tema principio método película invitado aire "
+    "españa español niño niña año mañana sueño pequeño señor señora compañía montaña "
+    "cielo mar río sol luna estrella tierra yo tú él ella nosotros vosotros ellos "
     "ser estar tener poder decir hablar saber querer ver ir pensar preguntar hacer "
     "vivir mirar trabajar entender dar esperar amar escribir leer escuchar recordar "
     "olvidar encontrar tomar abrir cerrar empezar terminar ayudar llegar salir "
+    "también además después todavía así aquí allí quizás según través único público "
+    "música página teléfono código rápido fácil difícil próximo último sábado miércoles "
 )
 
 

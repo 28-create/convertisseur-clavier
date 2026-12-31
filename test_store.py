@@ -22,7 +22,7 @@ PRIVACY_MD = 'PRIVACY.md'
 PRIVACY_HTML = 'confidentialite.html'
 STORE = 'store'
 PRIVACY_URL = 'https://28-create.github.io/convertisseur-clavier/confidentialite.html'
-PERMISSIONS = ['clipboardWrite', 'contextMenus', 'storage']
+PERMISSIONS = ['activeTab', 'clipboardWrite', 'contextMenus', 'scripting', 'storage']
 MAX_LONG = 16000
 
 results = []
@@ -66,8 +66,9 @@ def main():
     check('manifeste JSON valide', True)
     check('version == APP_VERSION', m.get('version') == ver,
           '%s/%s' % (m.get('version'), ver))
-    name = m.get('name') or ''
-    desc = m.get('description') or ''
+    default_locale = m.get('default_locale') or 'fr'
+    name = build_extension.resolve_msg(m.get('name') or '', default_locale)
+    desc = build_extension.resolve_msg(m.get('description') or '', default_locale)
     check('nom <= %d caracteres' % build_extension.MAX_NAME,
           bool(name) and len(name) <= build_extension.MAX_NAME,
           '%d' % len(name))
@@ -79,6 +80,13 @@ def main():
           bool(icon128) and os.path.isfile(os.path.join('extension', icon128))
           and png_size(os.path.join('extension', icon128)) == (128, 128),
           str(icon128))
+
+    # --- visuels store prets a deposer --------------------------------------
+    for fname, dims in (('screenshot-1280x800.png', (1280, 800)),
+                        ('tile-440x280.png', (440, 280))):
+        ap = os.path.join(STORE, 'assets', fname)
+        check('visuel store %s %dx%d' % (fname, dims[0], dims[1]),
+              os.path.isfile(ap) and png_size(ap) == dims, str(png_size(ap) if os.path.isfile(ap) else 'absent'))
 
     # --- textes de la fiche -------------------------------------------------
     for lang in ('fr', 'en'):
@@ -96,7 +104,8 @@ def main():
     check('justifications presentes', bool(text), just)
     check('justifications : chaque permission',
           all(p in text for p in PERMISSIONS), str(PERMISSIONS))
-    check('justifications : acces aux pages', '<all_urls>' in text)
+    check('justifications : activeTab + scripting sans <all_urls> permanent',
+          'activeTab' in text and 'scripting' in text)
     check('justifications : aucune donnee collectee',
           'aucune' in text.lower() and 'remote code' in text.lower())
 
@@ -113,6 +122,8 @@ def main():
           'confidentialit' in text.lower() and 'Privacy policy' in text)
     check('PRIVACY.md : permissions de l extension',
           all(p in text for p in PERMISSIONS))
+    check('PRIVACY.md : couvre packs HTTPS et pont local',
+          'SHA-256' in text and '127.0.0.1' in text and 'bridge.json' in text)
 
     html = read(PRIVACY_HTML) if os.path.isfile(PRIVACY_HTML) else ''
     check('confidentialite.html presente', bool(html), PRIVACY_HTML)

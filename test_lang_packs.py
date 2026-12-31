@@ -93,9 +93,37 @@ def main():
             bad_url_ok = True
         check('rejet URL HTTP non chiffree', bad_url_ok)
 
+        # Rejet scriptRegex ReDoS / non autorise
+        redos_ok = False
+        try:
+            with open(ru_file, 'rb') as f:
+                evil = json.loads(f.read().decode('utf-8'))
+            evil['id'] = 'xx'
+            evil['scriptRegex'] = '(a+)+$'
+            lang_packs.validate_pack(json.dumps(evil).encode('utf-8'))
+        except ValueError:
+            redos_ok = True
+        check('rejet scriptRegex ReDoS', redos_ok)
+
+        # Rejet d un pack altere sur disque (SHA-256 verifie au chargement)
+        ru_dest = lang_packs.pack_path('ru', folder=tmp)
+        with open(ru_dest, 'ab') as f:
+            f.write(b' ')
+        check('rejet pack altere sur disque au chargement',
+              lang_packs.load_pack('ru', folder=tmp) is None)
+
         # Suppression
         check('suppression pack ru', lang_packs.remove_pack('ru', folder=tmp)
               and lang_packs.list_installed(tmp) == [])
+
+        # Scoring DE et ES accentues
+        de_p = lang_packs.install_from_file(os.path.join(ROOT, 'lang-packs', 'de.json'), folder=tmp)
+        es_p = lang_packs.install_from_file(os.path.join(ROOT, 'lang-packs', 'es.json'), folder=tmp)
+        s_de = lang_packs.score_pack_text(de_p, 'sch\u00f6n f\u00fcr die stra\u00dfe')
+        s_es = lang_packs.score_pack_text(es_p, 'ma\u00f1ana espa\u00f1ol tambi\u00e9n')
+        check('scoring DE/ES avec diacritiques',
+              s_de is not None and s_de > -3.5 and s_es is not None and s_es > -3.5,
+              'de=%.2f es=%.2f' % (s_de or -99, s_es or -99))
 
     ok = all(results)
     print('OK : packs de langues (%d verifications)' % len(results) if ok

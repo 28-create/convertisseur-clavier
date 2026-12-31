@@ -19,6 +19,10 @@ import urllib.request
 PACKS_ENV = 'CONVERTISSEUR_LANG_PACKS_DIR'
 MAX_PACK_BYTES = 512 * 1024
 _ID_RE = re.compile(r'^[a-z]{2,8}$')
+# Classe de caracteres Unicode simple uniquement : impossible de provoquer un ReDoS.
+_SAFE_SCRIPT_RE = re.compile(
+    r'^\[(?:\\u[0-9a-fA-F]{4}(?:-\\u[0-9a-fA-F]{4})?)+\]$'
+)
 
 # Catalogue epingle (sans aucune table ni modele embarque).
 CATALOG = (
@@ -91,7 +95,7 @@ CATALOG = (
         'script': 'latin',
         'rtl': False,
         'size': 2888,
-        'sha256': 'be4171d2c448b507ea72b148875c288995c50243d4f5c108348106e7821b0f3e',
+        'sha256': '4e3b7e61bec77e650ec924431c7caccba39a7cd8544ad354adc56589075c7768',
         'urls': (
             'https://28-create.github.io/convertisseur-clavier/lang-packs/de.json',
             'https://raw.githubusercontent.com/28-create/convertisseur-clavier/master/lang-packs/de.json',
@@ -106,7 +110,7 @@ CATALOG = (
         'script': 'latin',
         'rtl': False,
         'size': 2922,
-        'sha256': 'd53631b020007c981b147fa5d0a862ef787cb8a90b174223bfafbc04510392a8',
+        'sha256': '9d797b092bb6119e69d971124c1080127d1ff1c349a11721a59c033fb26f3f0a',
         'urls': (
             'https://28-create.github.io/convertisseur-clavier/lang-packs/es.json',
             'https://raw.githubusercontent.com/28-create/convertisseur-clavier/master/lang-packs/es.json',
@@ -186,6 +190,8 @@ def validate_pack(raw_bytes, expected_sha256=None):
     script_re = None
     sr = data.get('scriptRegex') or ''
     if sr:
+        if not isinstance(sr, str) or len(sr) > 128 or not _SAFE_SCRIPT_RE.match(sr):
+            raise ValueError('scriptRegex non autorise (classe Unicode simple attendue)')
         script_re = re.compile(sr)
     return {
         'id': pid,
@@ -234,14 +240,20 @@ def list_installed(folder=None):
 
 
 def load_pack(pack_id, folder=None):
-    """Charge un pack installe localement, ou None si absent/invalide."""
-    path = pack_path(pack_id, folder)
+    """Charge un pack installe localement (verifie SHA-256 si dans le catalogue)."""
+    pid = _safe_pack_id(pack_id)
+    path = pack_path(pid, folder)
     if not os.path.isfile(path):
         return None
     try:
         with open(path, 'rb') as f:
             raw = f.read(MAX_PACK_BYTES + 1)
-        return validate_pack(raw)
+        entry = CATALOG_BY_ID.get(pid)
+        expected = entry['sha256'] if entry else None
+        pack = validate_pack(raw, expected_sha256=expected)
+        if pack['id'] != pid:
+            return None
+        return pack
     except Exception:
         return None
 
@@ -264,6 +276,11 @@ def _write_atomic(path, raw_bytes):
     try:
         with open(tmp, 'wb') as f:
             f.write(raw_bytes)
+        if os.name == 'posix':
+            try:
+                os.chmod(tmp, 0o600)
+            except OSError:
+                pass
         os.replace(tmp, path)
     except Exception:
         try:

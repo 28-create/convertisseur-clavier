@@ -1,5 +1,28 @@
-// Popup : convertit a la volee et memorise les reglages (stockage local).
+// Popup : convertit a la volee, localise en FR/EN/HE (RTL) et memorise les reglages.
 'use strict';
+
+function msg(key, fallback) {
+  try {
+    const val = chrome.i18n && chrome.i18n.getMessage && chrome.i18n.getMessage(key);
+    return val || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function applyLocale() {
+  try {
+    const uiLang = (chrome.i18n && chrome.i18n.getUILanguage && chrome.i18n.getUILanguage()) || 'fr';
+    const shortLang = uiLang.slice(0, 2).toLowerCase();
+    document.documentElement.lang = shortLang;
+    document.documentElement.dir = shortLang === 'he' ? 'rtl' : 'ltr';
+  } catch {}
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.getAttribute('data-i18n');
+    const txt = msg(key, '');
+    if (txt) el.textContent = txt;
+  });
+}
 
 const els = {
   mode: document.getElementById('mode'),
@@ -47,8 +70,8 @@ function save() {
   chrome.storage.local.set({ settings: optsFromUI() });
 }
 
-function flash(msg) {
-  els.status.textContent = msg;
+function flash(text) {
+  els.status.textContent = text;
   clearTimeout(statusTimer);
   statusTimer = setTimeout(() => { els.status.textContent = ''; }, 1600);
 }
@@ -58,9 +81,9 @@ async function copy() {
   if (!text) return;
   try {
     await navigator.clipboard.writeText(text);
-    flash('Copié !');
+    flash(msg('statusCopied', 'Copié !'));
   } catch {
-    flash('Copie impossible.');
+    flash(msg('statusCopyFail', 'Copie impossible.'));
   }
 }
 
@@ -89,6 +112,7 @@ els.input.addEventListener('keydown', (e) => {
   }
 });
 
+applyLocale();
 chrome.storage.local.get('settings').then((stored) => {
   settings = Conv.normalizeOptions(stored.settings || {});
   els.mode.value = modeValue(settings);

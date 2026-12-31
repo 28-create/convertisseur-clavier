@@ -620,6 +620,95 @@ def installer_checks():
           'surveillance avant' in page and 'guetteur' in page
           and 'paste_watch.json' in page)
 
+    # Securite pont local, exclusions, hook non-bloquant et snapshot multi-formats
+    check('CORS bridge : autorise null et 127.0.0.1:port exact',
+          paste_watch.is_allowed_bridge_origin(None, 51234)
+          and paste_watch.is_allowed_bridge_origin('null', 51234)
+          and paste_watch.is_allowed_bridge_origin('http://127.0.0.1:51234', 51234))
+    check('CORS bridge : rejette domaine piege et autre port',
+          not paste_watch.is_allowed_bridge_origin('http://127.0.0.1.evil.com', 51234)
+          and not paste_watch.is_allowed_bridge_origin('http://127.0.0.1:9999', 51234)
+          and not paste_watch.is_allowed_bridge_origin('https://example.com', 51234))
+    pw_src = read('paste_watch.py')
+    check('bridge : Sec-Fetch-Site cross-site rejete et /packs catalogue uniquement',
+          "sfs == 'cross-site'" in pw_src and "'unknown_pack'" in pw_src)
+    check('hook non-bloquant (propose_check hors WH_KEYBOARD_LL)',
+          "'propose_check'" in pw_src and 'TERMINAL_PROCESSES' in pw_src
+          and 'PASSWORD_MANAGER_PROCESSES' in pw_src)
+    check('win32_clip : snapshot/restore multi-formats present',
+          'def win32_clip_snapshot' in read('win32_clip.py')
+          and 'win32_clip_snapshot' in pw_src)
+    check('build_exe.py embarque lexicon et lexicon.bin',
+          'lexicon' in be and 'LEXICON_BIN' in be)
+
+
+def adaptive_and_qwerty_checks(models, fix):
+    """Teste QWERTY<->AZERTY au guetteur, selection en direct et apprentissage
+    adaptatif du clavier par defaut (ignore les inversions QWERTY<->AZERTY)."""
+    u = 'JE VEUX QUSSI AU4IL DETECTE QVEC LE RQCCOYRCI LES ERREURS DE FRQPPES QWERTY AZERTY'
+    exp = "JE VEUX AUSSI QU'IL DETECTE AVEC LE RACCOYRCI LES ERREURS DE FRAPPES QWERTY AZERTY"
+    r = paste_watch.detect_text(u, models, fix, 'azerty')
+    check('guetteur detecte QWERTY->AZERTY majuscules',
+          bool(r) and r['direction'] == 'toAz' and r['text'] == exp
+          and r.get('is_latin_inversion') is True,
+          '' if not r else ascii(r['text']))
+
+    for src, want in (('cq vq', 'ca va'), ('qvec', 'avec'),
+                      ('au4il', "qu'il"), ('c4est', "c'est")):
+        rs = paste_watch.detect_text(src, models, fix, 'azerty')
+        check('guetteur detecte court QW->AZ (%s)' % src,
+              bool(rs) and rs['text'] == want and rs.get('is_latin_inversion') is True,
+              '' if not rs else ascii(rs['text']))
+
+    mixed_he = '\u05e9\u05dc\u05d5\u05dd \u05dc\u05db\u05d5\u05dc\u05dd, \u05e0\u05dd\u05de\u05d7\u05dd\u05d5\u05e8 \u05d0\u05dd\u05d5\u05d0 \u05da\u05e7 \u05e3\u05dd\u05de\u05d2\u05e7'
+    rm = paste_watch.detect_text(mixed_he, models, fix, 'azerty')
+    check('guetteur preserve hebreu valide dans texte mixte meme script',
+          bool(rm) and rm['text'] == '\u05e9\u05dc\u05d5\u05dd \u05dc\u05db\u05d5\u05dc\u05dd, bonjour tout le monde',
+          '' if not rm else ascii(rm['text']))
+
+    for sacred in (
+        '\u05d1\u05e8\u05d0\u05e9\u05d9\u05ea \u05d1\u05e8\u05d0 \u05d0\u05dc\u05d4\u05d9\u05dd \u05d0\u05ea \u05d4\u05e9\u05de\u05d9\u05dd \u05d5\u05d0\u05ea \u05d4\u05d0\u05e8\u05e5',
+        '\u05ea\u05e0\u05d5 \u05e8\u05d1\u05e0\u05df \u05de\u05d0\u05d9 \u05e7\u05d0 \u05de\u05e9\u05de\u05e2 \u05dc\u05df \u05d3\u05d0\u05de\u05e8 \u05e8\u05d1\u05d0',
+        '\u05d1\u05e1"\u05d3, \u05e2\u05d9\u05d9\u05df \u05e8\u05e9"\u05d9 \u05d3"\u05d4 \u05d5\u05d4\u05d0 \u05e7\u05de"\u05dc, \u05e9\u05d5"\u05e2 \u05d0\u05d5"\u05d7 \u05e1\u05d9\' \u05d0\' \u05d5\u05db\u05d5\'',
+    ):
+        check('guetteur protege biblique/arameen/rabbinique',
+              paste_watch.detect_text(sacred, models, fix, 'azerty') is None)
+
+    out_ok, _, _ = paste_watch.compute_live_replacement(
+        'oui', models, fix, 'azerty', selection_only=False, used_line_select=True)
+    check('auto-selection ne corrompt pas mot court valide (oui)', out_ok is None)
+    out_man, _, _ = paste_watch.compute_live_replacement(
+        'oui', models, fix, 'azerty', selection_only=True, used_line_select=False)
+    check('selection manuelle convertit mot court (oui)', out_man == '\u05dd\u05d5\u05df')
+
+    with tempfile.TemporaryDirectory() as folder:
+        p = os.path.join(folder, 'pw.json')
+        paste_watch.save_settings({'default_layout': 'azerty'}, p)
+        # Les inversions QWERTY<->AZERTY ne doivent JAMAIS changer le clavier par defaut
+        ignored = [
+            paste_watch.record_layout_usage('latin_toQw', 'qwerty', p),
+            paste_watch.record_layout_usage('latin_toAz', 'azerty', p),
+            paste_watch.record_layout_usage('toQw', 'qwerty', p),
+            paste_watch.record_layout_usage('toAz', 'azerty', p),
+        ]
+        cfg0 = paste_watch.load_settings(p)
+        check('apprentissage : inversion QWERTY<->AZERTY ignoree',
+              all(x is None for x in ignored)
+              and cfg0['default_layout'] == 'azerty'
+              and cfg0['layout_stats'] == {'azerty': 0, 'qwerty': 0},
+              str(cfg0['layout_stats']))
+        # L'usage reel Hebreu<->QWERTY met a jour le clavier par defaut
+        paste_watch.record_layout_usage('qwerty_to_he', 'qwerty', p)
+        paste_watch.record_layout_usage('he_to_qwerty', 'qwerty', p)
+        cfg1 = paste_watch.load_settings(p)
+        check('apprentissage : clavier par defaut adapte vers QWERTY selon usage',
+              cfg1['default_layout'] == 'qwerty' and cfg1['layout_stats']['qwerty'] == 2,
+              str(cfg1))
+        # Une inversion ulterieure ne revient pas a AZERTY
+        paste_watch.record_layout_usage('latin_toAz', 'azerty', p)
+        check('apprentissage : inversion ulterieure ne modifie pas QWERTY',
+              paste_watch.load_settings(p)['default_layout'] == 'qwerty')
+
 
 def main():
     html = read('convertisseur.html')
@@ -633,6 +722,7 @@ def main():
     focus_checks()
     popup_checks()
     installer_checks()
+    adaptive_and_qwerty_checks(models, fix)
 
     ok = all(passed for _name, passed, _detail in results)
     print('OK : surveillance du presse-papiers' if ok

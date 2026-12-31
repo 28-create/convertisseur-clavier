@@ -247,6 +247,25 @@ def preload_js(text):
             % json.dumps(text))
 
 
+def bridge_js(bridge, open_section=None):
+    """Injecte bridgeInfo et une ouverture de section dans la fenetre WebView2."""
+    import json
+    if not bridge or not bridge.get('port') or not bridge.get('token'):
+        return ''
+    port = int(bridge['port'])
+    token = str(bridge['token'])
+    if not (1024 <= port <= 65535 and len(token) >= 16):
+        return ''
+    parts = [
+        "(() => { if (typeof setBridgeInfo === 'function') setBridgeInfo(%d, %s);"
+        % (port, json.dumps(token))
+    ]
+    if open_section == 'shortcuts':
+        parts.append(" if (typeof openShortcuts === 'function') openShortcuts();")
+    parts.append(" })()")
+    return ''.join(parts)
+
+
 def start_splash():
     # Ecran de lancement Win32 (win32_splash) : purement visuel. Hors
     # Windows, ou si le module echoue, on renvoie None et rien ne change.
@@ -280,9 +299,11 @@ class LoadingFlow:
     nombre d'evenements, on verifie que le champ #input existe vraiment.
     """
 
-    def __init__(self, page, preload_text=None):
+    def __init__(self, page, preload_text=None, bridge=None, open_section=None):
         self.page = page
         self.preload_text = preload_text
+        self.bridge = bridge
+        self.open_section = open_section
         self.navigated = False
         self.preloaded = False
 
@@ -302,6 +323,12 @@ class LoadingFlow:
         if not ready:
             return  # page intermediaire : attendre le vrai document
         self.preloaded = True
+        bjs = bridge_js(self.bridge, self.open_section)
+        if bjs:
+            try:
+                window.evaluate_js(bjs)
+            except Exception:
+                pass
         if self.preload_text:
             window.evaluate_js(preload_js(self.preload_text))
 
@@ -377,6 +404,28 @@ def build_app_url(page, preload_text=None, bridge=None, open_section=None):
     return url
 
 
+_APP_TITLE_PREFIXES = (
+    'Convertisseur Clavier',
+    'Keyboard Converter',
+    '\u05de\u05de\u05d9\u05e8 \u05de\u05e7\u05dc\u05d3\u05ea',
+)
+_FOREIGN_TITLE_MARKERS = (
+    'GitHub', '.pdf', 'Visual Studio Code', 'File Explorer',
+    'Explorateur de fichiers', 'Google Chrome', 'Microsoft Edge', 'Mozilla Firefox',
+)
+
+
+def is_app_window_title(title):
+    """Vrai uniquement pour une fenetre propre de l'application (pas un onglet GitHub/PDF)."""
+    t = (title or '').strip()
+    if not t or len(t) > 160:
+        return False
+    if not any(t.startswith(p) for p in _APP_TITLE_PREFIXES):
+        return False
+    low = t.lower()
+    return not any(bad.lower() in low for bad in _FOREIGN_TITLE_MARKERS)
+
+
 def focus_existing_window():
     """Ramene une fenetre Convertisseur Clavier deja ouverte au premier plan."""
     if sys.platform != 'win32':
@@ -401,8 +450,6 @@ def focus_existing_window():
         u32.SetForegroundWindow.argtypes = [ctypes.c_void_p]
         u32.SetForegroundWindow.restype = ctypes.c_int
         found = [None]
-        markers = ('Convertisseur Clavier', 'Keyboard Converter',
-                   '\u05de\u05de\u05d9\u05e8 \u05de\u05e7\u05dc\u05d3\u05ea')
 
         def _cb(hwnd, _lp):
             if not u32.IsWindowVisible(hwnd):
@@ -412,8 +459,7 @@ def focus_existing_window():
                 return 1
             buf = ctypes.create_unicode_buffer(n + 1)
             u32.GetWindowTextW(hwnd, buf, n + 1)
-            title = buf.value
-            if any(m in title for m in markers):
+            if is_app_window_title(buf.value):
                 found[0] = hwnd
                 return 0
             return 1
@@ -458,12 +504,12 @@ def open_fast(page, preload_text=None, open_section=None):
         return False
 
 
-def cmd_gui(preload_text=None):
+def cmd_gui(preload_text=None, open_section=None):
     page = page_path()
     if not os.path.exists(page):
         show_msg('Introuvable : %s' % page, error=True)
         return 1
-    if open_fast(page, preload_text):
+    if open_fast(page, preload_text, open_section=open_section):
         return 0
     # Repli pywebview (si Edge/Chrome absent ou texte > MAX_HASH_PRELOAD).
     splash = start_splash()
@@ -475,7 +521,8 @@ def cmd_gui(preload_text=None):
         return 1
     from pathlib import Path
     page_uri = Path(os.path.abspath(page)).as_uri()
-    flow = LoadingFlow(page_uri, preload_text)
+    flow = LoadingFlow(page_uri, preload_text,
+                       bridge=read_bridge_info(), open_section=open_section)
     window = webview.create_window(APP_TITLE, html=LOADING_HTML,
                                    width=980, height=780, min_size=(640, 520))
     window.events.loaded += (lambda: flow.on_loaded(window))
@@ -490,6 +537,46 @@ def cmd_gui(preload_text=None):
         return 1
     finally:
         close_splash(splash)
+    return 0
+
+
+def cmd_diagnostics():
+    """Affiche un resume technique local (aucune donnee utilisateur ni presse-papiers)."""
+    import platform
+    import re
+    ver = 'inconnue'
+    try:
+        with open(page_path(), encoding='utf-8') as f:
+            m = re.search(r"const APP_VERSION = '([^']+)'", f.read())
+            if m:
+                ver = m.group(1)
+    except OSError:
+        pass
+    bridge = read_bridge_info()
+    try:
+        import lang_packs
+        packs = lang_packs.list_installed()
+    except Exception:
+        packs = []
+    try:
+        import paste_watch
+        cfg_path = paste_watch.settings_path()
+        diag_path = paste_watch.diagnostics_log_path()
+    except Exception:
+        cfg_path = ''
+        diag_path = ''
+    lines = [
+        'Convertisseur Clavier — Diagnostic local (aucune donnee utilisateur)',
+        'Version        : %s' % ver,
+        'Plateforme     : %s %s (%s)' % (platform.system(), platform.release(), platform.machine()),
+        'Python         : %s (frozen=%s)' % (platform.python_version(), getattr(sys, 'frozen', False)),
+        'Navigateur app : %s' % (find_app_browser() or 'aucun (repli WebView2)'),
+        'Pont guetteur  : %s' % ('actif (127.0.0.1:%d)' % bridge['port'] if bridge else 'inactif'),
+        'Packs locaux   : %s' % (', '.join(packs) if packs else 'aucun'),
+        'Reglages       : %s' % cfg_path,
+        'Journal        : %s' % diag_path,
+    ]
+    show_msg('\n'.join(lines), error=False)
     return 0
 
 
@@ -522,6 +609,8 @@ def build_parser():
                     help='telecharge et installe un pack de langue (ex: ru, ar, el)')
     ap.add_argument('--remove-lang', metavar='ID',
                     help='supprime un pack de langue installe')
+    ap.add_argument('--diagnostics', action='store_true',
+                    help='affiche le diagnostic technique local (sans texte utilisateur)')
     return ap
 
 
@@ -572,6 +661,8 @@ def main(argv=None):
     if args.paste_stop:
         import paste_watch
         return paste_watch.run_stop()
+    if args.diagnostics:
+        return cmd_diagnostics()
     if args.list_langs or args.install_lang or args.remove_lang:
         return cmd_lang_packs(args)
     if args.paste_watch:

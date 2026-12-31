@@ -37,10 +37,14 @@ VERSION_RE = re.compile(r"const APP_VERSION = '(\d+\.\d+\.\d+)'")
 TESTS = [
     'test_maps.py',
     'test_app.py',
+    'test_lexicon.py',
     'test_paste.py',
+    'test_smart.py',
+    'test_lang_packs.py',
     'test_ngrams.py',
     'test_extension.py',
     'test_store.py',
+    'test_web.py',
 ]
 TAG_TEST = 'test_page.py'
 

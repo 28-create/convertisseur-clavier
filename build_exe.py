@@ -28,6 +28,7 @@ import sys
 APP = 'app.py'
 HTML = 'convertisseur.html'
 FIX = 'fix-presse-papiers.py'
+LEXICON_BIN = 'lexicon.bin'
 ICON = 'app.ico'
 LOGO = os.path.join('extension', 'icons', 'icon128.png')
 # Nom fixe du binaire dans le dossier --onedir : le Setup, les raccourcis et
@@ -76,7 +77,10 @@ def pyinstaller(name, onedir, outdir):
            '--hidden-import', 'win32_clip',
            '--hidden-import', 'smart_engine',
            '--hidden-import', 'lang_packs',
+           '--hidden-import', 'lexicon',
            '--name', name]
+    if os.path.exists(LEXICON_BIN):
+        cmd += ['--add-data', os.path.abspath(LEXICON_BIN) + os.pathsep + '.']
     for mod in EXCLUDES:
         cmd += ['--exclude-module', mod]
     if os.path.exists(ICON):

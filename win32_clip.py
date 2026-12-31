@@ -3,7 +3,9 @@
 
 Utilise par app.py (verbes CLI) et paste_watch.py (surveillance Ctrl+V).
 Rend (get, set_text), avec des reessais si une autre application verrouille
-le presse-papiers.
+le presse-papiers. Fournit aussi snapshot()/restore() pour preserver les
+formats non-texte (images DIB, fichiers HDROP, HTML, RTF) lors d'une
+conversion en saisie directe.
 """
 
 
@@ -16,15 +18,26 @@ SENSITIVE_FORMATS = (
 )
 HISTORY_FORMAT = 'CanIncludeInClipboardHistory'
 
+# Formats geres par handle GDI/objet (pas un bloc HGLOBAL copiable par GlobalSize).
+_NON_HGLOBAL_FORMATS = frozenset((
+    2,   # CF_BITMAP
+    3,   # CF_METAFILEPICT
+    9,   # CF_PALETTE
+    14,  # CF_ENHMETAFILE
+    0x0080,  # CF_OWNERDISPLAY
+    0x0082,  # CF_DSPBITMAP
+    0x0083,  # CF_DSPMETAFILEPICT
+    0x008E,  # CF_DSPENHMETAFILE
+))
+MAX_SNAPSHOT_BYTES = 24 * 1024 * 1024  # 24 Mo max pour une sauvegarde
 
-def win32_clip(skip_sensitive=False, max_chars=0):
+
+def _init_win32_clip_api():
     import ctypes
     import time
 
     u32 = ctypes.WinDLL('user32', use_last_error=True)
     k32 = ctypes.WinDLL('kernel32', use_last_error=True)
-    CF_UNICODETEXT = 13
-    GHND = 0x0042
     # Prototypes : sans restype c_void_p, les handles 64 bits seraient
     # tronques en int 32 bits (access violation a la dereference).
     u32.OpenClipboard.argtypes = [ctypes.c_void_p]
@@ -33,6 +46,8 @@ def win32_clip(skip_sensitive=False, max_chars=0):
     u32.CloseClipboard.restype = ctypes.c_int
     u32.EmptyClipboard.argtypes = []
     u32.EmptyClipboard.restype = ctypes.c_int
+    u32.EnumClipboardFormats.argtypes = [ctypes.c_uint]
+    u32.EnumClipboardFormats.restype = ctypes.c_uint
     u32.GetClipboardData.restype = ctypes.c_void_p
     u32.GetClipboardData.argtypes = [ctypes.c_uint]
     u32.SetClipboardData.restype = ctypes.c_void_p
@@ -49,6 +64,21 @@ def win32_clip(skip_sensitive=False, max_chars=0):
     k32.GlobalLock.argtypes = [ctypes.c_void_p]
     k32.GlobalUnlock.argtypes = [ctypes.c_void_p]
     k32.GlobalFree.argtypes = [ctypes.c_void_p]
+
+    def _open():
+        for _i in range(10):
+            if u32.OpenClipboard(None):
+                return True
+            time.sleep(0.05)
+        return False
+
+    return ctypes, u32, k32, _open
+
+
+def win32_clip(skip_sensitive=False, max_chars=0):
+    ctypes, u32, k32, _open = _init_win32_clip_api()
+    CF_UNICODETEXT = 13
+    GHND = 0x0042
 
     sensitive_ids = [
         fmt for fmt in (u32.RegisterClipboardFormatW(name)
@@ -73,13 +103,6 @@ def win32_clip(skip_sensitive=False, max_chars=0):
                                 return True
                         finally:
                             k32.GlobalUnlock(h)
-        return False
-
-    def _open():
-        for _i in range(10):
-            if u32.OpenClipboard(None):
-                return True
-            time.sleep(0.05)
         return False
 
     def get():
@@ -136,3 +159,77 @@ def win32_clip(skip_sensitive=False, max_chars=0):
             u32.CloseClipboard()
 
     return get, set_text
+
+
+def win32_clip_snapshot(max_bytes=MAX_SNAPSHOT_BYTES):
+    """Rend (snapshot, restore) pour sauvegarder et restaurer tous les formats
+    HGLOBAL du presse-papiers (texte, HTML, RTF, DIB image, HDROP fichiers...).
+    """
+    ctypes, u32, k32, _open = _init_win32_clip_api()
+    GHND = 0x0042
+
+    def snapshot():
+        if not _open():
+            return None
+        entries = []
+        total = 0
+        try:
+            fmt = u32.EnumClipboardFormats(0)
+            while fmt:
+                if fmt not in _NON_HGLOBAL_FORMATS:
+                    h = u32.GetClipboardData(fmt)
+                    if h:
+                        size = int(k32.GlobalSize(h))
+                        if 0 < size <= max_bytes and total + size <= max_bytes:
+                            p = k32.GlobalLock(h)
+                            if p:
+                                try:
+                                    entries.append((fmt, ctypes.string_at(p, size)))
+                                    total += size
+                                finally:
+                                    k32.GlobalUnlock(h)
+                fmt = u32.EnumClipboardFormats(fmt)
+        finally:
+            u32.CloseClipboard()
+        return entries
+
+    def restore(entries):
+        if not entries:
+            return False
+        allocs = []
+        for fmt, raw in entries:
+            size = len(raw)
+            h = k32.GlobalAlloc(GHND, size)
+            if not h:
+                continue
+            p = k32.GlobalLock(h)
+            if not p:
+                k32.GlobalFree(h)
+                continue
+            try:
+                ctypes.memmove(p, raw, size)
+            finally:
+                k32.GlobalUnlock(h)
+            allocs.append((fmt, h))
+        if not allocs:
+            return False
+        if not _open():
+            for _fmt, h in allocs:
+                k32.GlobalFree(h)
+            return False
+        ok = False
+        try:
+            if not u32.EmptyClipboard():
+                for _fmt, h in allocs:
+                    k32.GlobalFree(h)
+                return False
+            for fmt, h in allocs:
+                if u32.SetClipboardData(fmt, h):
+                    ok = True
+                else:
+                    k32.GlobalFree(h)
+        finally:
+            u32.CloseClipboard()
+        return ok
+
+    return snapshot, restore

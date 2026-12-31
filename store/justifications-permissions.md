@@ -17,15 +17,18 @@ layout (AZERTY/QWERTY ⇄ Hebrew, AZERTY ⇄ QWERTY). This is its only purpose.
 
 | Permission | Texte à coller (FR / EN) |
 |---|---|
+| `activeTab` | **FR** — Donne un accès temporaire uniquement à l'onglet actif, et seulement au moment exact où l'utilisateur clique sur une entrée du menu clic droit ou appuie sur `Ctrl+Maj+H`. Aucun accès permanent aux sites (`<all_urls>` n'est pas demandé).<br>**EN** — Grants temporary access strictly to the active tab, and only at the exact moment the user clicks a context menu item or presses `Ctrl+Shift+H`. No permanent broad host permissions (`<all_urls>` is not requested). |
+| `scripting` | **FR** — Injecte à la demande les deux scripts locaux embarqués (`js/core.js` et `content.js`) dans l'onglet actif afin de convertir la sélection dans le champ actif (ou la copier). Aucun code distant n'est chargé.<br>**EN** — Injects the two bundled local scripts (`js/core.js` and `content.js`) on demand into the active tab to convert the selection in the active field (or copy it). No remote code is loaded. |
 | `contextMenus` | **FR** — Ajoute trois entrées au menu clic droit (*Convertir la sélection*, *Convertir en hébreu*, *Convertir en latin*) pour convertir le texte que l'utilisateur vient de sélectionner. Aucune entrée n'est créée pour autre chose.<br>**EN** — Adds three right-click entries (*Convert selection*, *Convert to Hebrew*, *Convert to Latin*) so the user can convert the text they just selected. Nothing else is added. |
-| `clipboardWrite` | **FR** — Quand la sélection n'est pas dans un champ modifiable, la conversion ne peut pas remplacer le texte : elle copie alors le résultat dans le presse-papiers, uniquement après un clic ou un raccourci de l'utilisateur.<br>**EN** — When the selection is not inside an editable field, the result cannot replace it in place, so it is copied to the clipboard — only after the user clicks the menu entry or presses the shortcut. |
+| `clipboardWrite` | **FR** — Quand la sélection n'est pas dans un champ modifiable (ou dans un éditeur sur canvas comme Google Docs), la conversion copie le résultat dans le presse-papiers, uniquement après un clic ou un raccourci de l'utilisateur.<br>**EN** — When the selection is not inside an editable field (or in a canvas editor like Google Docs), the result is copied to the clipboard — only after the user clicks the menu entry or presses the shortcut. |
 | `storage` | **FR** — Mémorise localement les deux réglages de l'utilisateur (mode de conversion et disposition du clavier) pour les réutiliser dans le popup et le menu clic droit. Rien n'est synchronisé ni transmis.<br>**EN** — Stores the user's two settings (conversion mode, keyboard layout) locally so the popup and the context menu reuse them. Nothing is synced or transmitted. |
-| Accès aux pages — `content_scripts` sur `<all_urls>` | **FR** — Le texte à convertir peut se trouver dans n'importe quel site (webmail, réseau social, forum, outil interne). Le contenu de la page n'est lu **que** sur action explicite de l'utilisateur (clic droit ou `Ctrl+Maj+H`) et sert uniquement à calculer la conversion ; il n'est ni stocké, ni analysé, ni envoyé. L'extension n'injecte aucun script distant et n'utilise ni `eval`, ni `innerHTML`. Si l'accès pouvait être limité, il le serait — mais un convertisseur « de partout » a besoin de `<all_urls>`.<br>**EN** — The text to convert may be in any site (webmail, social network, forum, internal tool). Page content is read **only** when the user explicitly acts (right-click or `Ctrl+Shift+H`) and only to compute the conversion; it is never stored, profiled or sent anywhere. No remote code, no `eval`, no `innerHTML`. If the access could be narrowed, it would be — but an "anywhere" converter needs `<all_urls>`. |
 
 ## Onglet « Confidentialité » — réponses
 
 - **Code distant** (*remote code*) : **Non**. Tout le code est dans le paquet ;
   l'extension ne charge et n'exécute rien à distance.
+- **Permissions d'hôte (`host_permissions` / `<all_urls>`)** : **Aucune**. L'extension
+  utilise exclusivement `activeTab` + `scripting` à la demande.
 - **Données collectées** : **aucune**. Ne cocher aucune catégorie (ni
   « Informations d'identification », ni « Activité de l'utilisateur », ni
   « Contenu du site »). Aucune donnée n'est transmise à qui que ce soit.
@@ -40,6 +43,7 @@ layout (AZERTY/QWERTY ⇄ Hebrew, AZERTY ⇄ QWERTY). This is its only purpose.
 ## Ce que l'extension ne fait pas
 
 - aucune requête réseau, aucun `fetch`, aucun `XMLHttpRequest` ;
+- aucune permission permanente sur les sites web (`<all_urls>`) ;
 - aucune police, image ou script distant ;
 - aucun cookie, aucun traceur, aucun identifiant d'utilisateur ;
-- aucune modification du texte sans action de l'utilisateur.
+- aucune modification du texte sans action explicite de l'utilisateur.

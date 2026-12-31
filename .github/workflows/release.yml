@@ -1,0 +1,138 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: 'Publier la release en brouillon'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-release:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+
+      - name: Verifier la suite complete avant build
+        run: |
+          python test_maps.py
+          python test_app.py
+          python test_lexicon.py
+          python test_paste.py
+          python test_smart.py
+          python test_lang_packs.py
+          python test_ngrams.py
+          python test_extension.py
+          python test_store.py
+          python test_web.py
+          python test_page.py
+          python build_setup.py --check
+          python build_extension.py --check
+
+      - name: Installer outils de build Windows (PyInstaller, pywebview, Inno Setup)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pywebview pyinstaller
+          choco install innosetup -y --no-progress
+
+      - name: Construire exe (--onedir + --onefile), Setup et extension
+        run: |
+          python build_exe.py
+          python build_setup.py
+          python build_extension.py
+
+      - name: Signer les binaires Windows (Authenticode si certificat configure)
+        shell: pwsh
+        env:
+          SIGN_CERT_PFX_B64: ${{ secrets.SIGN_CERT_PFX_B64 }}
+          SIGN_CERT_PASSWORD: ${{ secrets.SIGN_CERT_PASSWORD }}
+        run: |
+          if (-not $env:SIGN_CERT_PFX_B64 -or -not $env:SIGN_CERT_PASSWORD) {
+            Write-Host 'INFO : secrets SIGN_CERT_PFX_B64 / SIGN_CERT_PASSWORD absents, signature Authenticode ignoree.'
+            exit 0
+          }
+          $pfx = Join-Path $env:RUNNER_TEMP 'codesign.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_CERT_PFX_B64))
+          try {
+            $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' |
+              Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+            if (-not $signtool) { throw 'signtool.exe introuvable' }
+            $targets = Get-ChildItem dist -Filter '*.exe' | ForEach-Object { $_.FullName }
+            foreach ($bin in $targets) {
+              & $signtool sign /f $pfx /p $env:SIGN_CERT_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $bin
+              if ($LASTEXITCODE -ne 0) { throw "Signature echouee sur $bin" }
+            }
+          } finally {
+            if (Test-Path $pfx) { Remove-Item $pfx -Force }
+          }
+
+      - name: Generer SHA256SUMS
+        shell: pwsh
+        run: |
+          $ver = python -c "from gen_version import read_version; print(read_version())"
+          $files = @(
+            "dist\Setup_ConvertisseurClavier-$ver.exe",
+            "dist\ConvertisseurClavier-$ver.exe",
+            "dist\ConvertisseurClavier-extension-$ver.zip",
+            "installer.ps1",
+            "desinstaller.ps1"
+          )
+          $lines = foreach ($f in $files) {
+            $h = (Get-FileHash -Algorithm SHA256 $f).Hash.ToLowerInvariant()
+            "$h  $([IO.Path]::GetFileName($f))"
+          }
+          $out = "dist\SHA256SUMS-$ver.txt"
+          [IO.File]::WriteAllText($out, ($lines -join "`n") + "`n", [Text.UTF8Encoding]::new($false))
+          Get-Content $out
+
+      - name: Attester la provenance des artefacts (SLSA)
+        uses: actions/attest-build-provenance@1c608d11d69870c2092266b3f9a6f3abbf17002c # v1
+        with:
+          subject-path: |
+            dist/Setup_ConvertisseurClavier-*.exe
+            dist/ConvertisseurClavier-*.exe
+            dist/ConvertisseurClavier-extension-*.zip
+            dist/SHA256SUMS-*.txt
+
+      - name: Publier les artefacts sur la release GitHub (tags uniquement)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $ver = $tag.TrimStart('v')
+          $assets = @(
+            "dist\Setup_ConvertisseurClavier-$ver.exe",
+            "dist\ConvertisseurClavier-$ver.exe",
+            "dist\ConvertisseurClavier-extension-$ver.zip",
+            "dist\SHA256SUMS-$ver.txt",
+            "installer.ps1",
+            "desinstaller.ps1"
+          )
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --title "Convertisseur Clavier $ver" --notes "Release $ver" --draft
+          }
+          gh release upload $tag @assets --clobber
+          python -c "import json, os, re, subprocess; tag=os.environ['GITHUB_REF_NAME']; ver=tag.lstrip('v'); ch=open('CHANGELOG.md', encoding='utf-8').read(); m=re.search(r'^## '+re.escape(tag)+r'[^\n]*\n([\s\S]*?)(?=^## v|\Z)', ch, re.M); body=(m.group(1).strip() if m else 'Release '+ver)+'\n\n## T\u00e9l\u00e9chargements\n- `Setup_ConvertisseurClavier-'+ver+'.exe` : installeur Windows complet (sans admin)\n- `ConvertisseurClavier-'+ver+'.exe` : version portable\n- `ConvertisseurClavier-extension-'+ver+'.zip` : extension Chrome/Edge MV3\n- `SHA256SUMS-'+ver+'.txt` : empreintes SHA-256\n'; rid=subprocess.check_output(['gh','api','repos/'+os.environ['GITHUB_REPOSITORY']+'/releases/tags/'+tag,'--jq','.id'], text=True).strip(); p=json.dumps({'name':'Convertisseur Clavier '+ver,'body':body,'draft':False}, ensure_ascii=False).encode('utf-8'); subprocess.run(['gh','api','--method','PATCH','repos/'+os.environ['GITHUB_REPOSITORY']+'/releases/'+rid,'--input','-'], input=p, check=True)"

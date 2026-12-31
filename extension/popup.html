@@ -3,49 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Convertisseur Clavier</title>
+<title data-i18n="extShortName">Convertisseur Clavier</title>
 <link rel="stylesheet" href="popup.css">
 </head>
 <body>
 <header>
   <img src="icons/icon32.png" alt="" width="20" height="20">
-  <h1>Convertisseur Clavier</h1>
+  <h1 data-i18n="extShortName">Convertisseur Clavier</h1>
 </header>
-<p class="sub">Latin ⇄ Hébreu · 100 % local</p>
+<p class="sub" data-i18n="popupSub">Latin ⇄ Hébreu · 100 % local</p>
 
 <div class="row">
-  <label for="mode">Mode</label>
+  <label for="mode" data-i18n="lblMode">Mode</label>
   <select id="mode">
-    <option value="hebrew/auto">Hébreu ⇄ Latin (auto)</option>
-    <option value="hebrew/toHe">Vers l’hébreu</option>
-    <option value="hebrew/toFr">Vers le latin</option>
-    <option value="latin/toAz">QWERTY → AZERTY</option>
-    <option value="latin/toQw">AZERTY → QWERTY</option>
+    <option value="hebrew/auto" data-i18n="optAuto">Hébreu ⇄ Latin (auto)</option>
+    <option value="hebrew/toHe" data-i18n="optToHe">Vers l’hébreu</option>
+    <option value="hebrew/toFr" data-i18n="optToFr">Vers le latin</option>
+    <option value="latin/toAz" data-i18n="optToAz">QWERTY → AZERTY</option>
+    <option value="latin/toQw" data-i18n="optToQw">AZERTY → QWERTY</option>
   </select>
 </div>
 
 <div class="row" id="layoutRow">
-  <label for="layout">Clavier</label>
+  <label for="layout" data-i18n="lblLayout">Clavier</label>
   <select id="layout">
-    <option value="azerty">AZERTY (français)</option>
-    <option value="qwerty">QWERTY (anglais)</option>
+    <option value="azerty" data-i18n="optAzerty">AZERTY (français)</option>
+    <option value="qwerty" data-i18n="optQwerty">QWERTY (anglais)</option>
   </select>
 </div>
 
-<label class="lbl" for="input">Texte</label>
+<label class="lbl" for="input" data-i18n="lblInput">Texte</label>
 <textarea id="input" rows="4" spellcheck="false" dir="auto"
   placeholder="qkuo · נםמחםור · bonjour"></textarea>
 
-<label class="lbl" for="output">Résultat</label>
+<label class="lbl" for="output" data-i18n="lblOutput">Résultat</label>
 <output id="output" for="input" dir="ltr"></output>
 
 <div class="actions">
-  <button id="copy" type="button">Copier</button>
+  <button id="copy" type="button" data-i18n="btnCopy">Copier</button>
   <span id="status" class="status" role="status" aria-live="polite"></span>
 </div>
 
-<p class="hint">Clic droit dans une page → « Convertir la sélection ».<br>
-Raccourci : <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>H</kbd>.</p>
+<p class="hint"><span data-i18n="popupHint1">Clic droit dans une page → « Convertir la sélection ».</span><br>
+<span data-i18n="popupHint2">Raccourci :</span> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>.</p>
 
 <script src="js/core.js"></script>
 <script src="popup.js"></script>

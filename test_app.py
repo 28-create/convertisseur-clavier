@@ -229,6 +229,18 @@ def main():
     check('app.py : ouverture rapide branchee',
           'open_fast(' in app_src and 'focus_existing_window' in app_src
           and 'find_app_browser' in app_src)
+    check('is_app_window_title : accepte la vraie fenetre',
+          app.is_app_window_title('Convertisseur Clavier Latin \u21c4 H\u00e9breu')
+          and app.is_app_window_title('Keyboard Converter'))
+    check('is_app_window_title : rejette GitHub / PDF / navigateur',
+          not app.is_app_window_title('Convertisseur Clavier - GitHub - Google Chrome')
+          and not app.is_app_window_title('Guide Utilisateur - Convertisseur Clavier.pdf')
+          and not app.is_app_window_title('Convertisseur Clavier - Visual Studio Code'))
+    bjs = app.bridge_js({'port': 51234, 'token': 'abc123456789012345'}, open_section='shortcuts')
+    check('bridge_js : injecte setBridgeInfo + openShortcuts en mode WebView2',
+          'setBridgeInfo(51234,' in bjs and 'openShortcuts()' in bjs)
+    d_args = ap.parse_args(['--diagnostics'])
+    check('verbe --diagnostics', d_args.diagnostics)
 
     for name, passed, *_ in results:
         if not passed:
