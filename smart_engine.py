@@ -63,10 +63,30 @@ _EDGE_LEAD_PUNCT = '([{"\u00ab\u201c\u201e'
 _EDGE_TRAIL_PUNCT_AZ = '.,!?)]}"\u00bb\u201d'
 _EDGE_TRAIL_PUNCT_QW = '.!?)]}"\u00bb\u201d'
 
+# Caracteres rangee chiffres AZERTY (sans Shift) + chiffres ASCII
+_AZ_DIGIT_ROW = frozenset('&\u00e9"\'(-\u00e8_\u00e7\u00e00123456789')
+# Prefixes grammaticaux hebreux autorises devant un nom/marque latine (ex. ב-WhatsApp, וב-Google)
+_HEB_BRAND_PREFIX_RE = re.compile(r'^([a-z,;:.]{1,3})([-)])([A-Za-z][A-Za-z0-9._-]*)$')
+_HEB_VALID_BRAND_PREFS = frozenset((
+    '\u05d1', '\u05dc', '\u05de', '\u05db', '\u05e9', '\u05d4', '\u05d5',
+    '\u05d5\u05d1', '\u05d5\u05dc', '\u05d5\u05de', '\u05d5\u05db',
+    '\u05d5\u05e9', '\u05d5\u05d4', '\u05e9\u05d1', '\u05e9\u05dc',
+    '\u05e9\u05de', '\u05e9\u05d4', '\u05db\u05e9', '\u05dc\u05d4',
+    '\u05d1\u05d4', '\u05de\u05d4', '\u05d5\u05db\u05e9', '\u05db\u05e9\u05d4',
+    '\u05d5\u05d1\u05d4', '\u05d5\u05dc\u05d4', '\u05d5\u05de\u05d4',
+))
+_ALL_CAPS_ACRONYM_RE = re.compile(
+    r'^[([{"\u00ab\u201c]?[A-Z]{2,6}[.,;:!?)\]}"\u00bb\u201d]?$'
+)
+_PAREN_SYMBOL_RE = re.compile(
+    r'^\([A-Z][A-Za-z]{0,4}\)[.,;:!?]?$'
+)
+_SINGLE_HEB_GEMATRIA_RE = re.compile(r'^[\u05d0-\u05ea][,)\']?$')
+
 # Poids Viterbi calibres (dictionnaire + trigrammes + structure)
 TRANS_BASE = 2.6
 TRANS_BOUNDARY = 1.7
-START_CONV_PENALTY = 1.5
+START_CONV_PENALTY = 0.5
 LAYOUT_TIE_BONUS = 0.25
 
 
@@ -232,13 +252,130 @@ def smart_latin_convert_token(tok, direction, fix_mod):
     return cand
 
 
-def _convert_token_state(tok, state, fix_mod, packs):
+def _is_brand_right(word):
+    """Vrai si word est une marque/nom propre/acronyme latin (WhatsApp, Google, iOS, PDF)."""
+    if not word:
+        return False
+    if word[0].isupper():
+        return True
+    return any(ch.isupper() for ch in word)
+
+
+def smart_hebrew_convert_token(tok, layout, fix_mod, uppercase_ratio=0.0):
+    """Convertit un jeton Latin -> Hebreu avec fidelite contextuelle de la ponctuation.
+
+    - QWERTY : ':' (Shift+';') reste ':', '?' (Shift+'/') reste '?', '.' apres
+      chiffre (ex. "2024.") reste '.' au lieu de devenir 'ף'/'.'/'ץ'.
+    - AZERTY : 'M' apres minuscules/chiffres (ex. ";rduoM", "c)&àM\"à") devient ':',
+      'à' en tete devant lettres devient '(' (ex. "àbuks" -> "(נולד"),
+      'ç' en fin apres lettres/'?' devient ')' (ex. "stchç" -> "דאבי)",
+      "tkuvho?ç!" -> "אלוהים?)."), '?' apres mot hebreu valide/sofit reste '?'.
+    - Prefixe hebreu + tiret + marque latine (ex. "c-WhatsApp" -> "ב-WhatsApp",
+      "uc-Google" -> "וב-Google", "v-PDF" -> "ה-PDF").
+    """
+    if not tok:
+        return tok
+
+    # 1. Prefixe hebreu + tiret + marque/nom propre/acronyme latin (hors Verr. Maj)
+    if uppercase_ratio <= 0.6:
+        m = _HEB_BRAND_PREFIX_RE.match(tok)
+        if m:
+            pref_raw, sep, right = m.group(1), m.group(2), m.group(3)
+            if (sep == '-' or (layout == 'azerty' and sep == ')')) and _is_brand_right(right):
+                he_pref = paste_watch.convert_for_layout(pref_raw, layout, 'toHe', fix_mod)
+                if he_pref in _HEB_VALID_BRAND_PREFS:
+                    return he_pref + '-' + right
+
+    # 2. QWERTY -> Hebreu : preserver ':' (Shift+';'), '?' (Shift+'/') et '.' apres chiffre
+    if layout == 'qwerty':
+        raw = paste_watch.convert_for_layout(tok, 'qwerty', 'toHe', fix_mod)
+        if ':' not in tok and '?' not in tok and '.' not in tok:
+            return raw
+        # Conversion caractere par caractere sur la table QWERTY -> HE avec garde-fous
+        table = fix_mod.MAPS['qwerty'][0]
+        out = []
+        n = len(tok)
+        for i, ch in enumerate(tok):
+            if ch == ':':
+                out.append(':')
+            elif ch == '?':
+                out.append('?')
+            elif ch == '.' and i > 0 and tok[i - 1].isdigit():
+                out.append('.')
+            else:
+                out.append(table.get(ch, ch))
+        return ''.join(out)
+
+    # 3. AZERTY -> Hebreu
+    raw = paste_watch.convert_for_layout(tok, 'azerty', 'toHe', fix_mod)
+    if uppercase_ratio > 0.6:
+        return raw
+
+    has_special = ('M' in tok or '\u00e0' in tok or '\u00e7' in tok or '?' in tok)
+    if not has_special:
+        return raw
+
+    table = fix_mod.MAPS['azerty'][0]
+    n = len(tok)
+    has_lower_or_dig = any(
+        ('a' <= ch <= 'z') or ch in _AZ_DIGIT_ROW or ch in ';,:!'
+        for ch in tok
+    )
+
+    # Determiner quelles positions speciales garder comme ponctuation
+    # a) 'à' en tete devant lettre (non chiffre AZERTY) -> '('
+    lead_open = (
+        tok[0] == '\u00e0' and n >= 2
+        and tok[1] not in _AZ_DIGIT_ROW
+    )
+    # b) 'ç' en fin (ou juste avant '!'/'.'/'%'/'"'/'ù') apres lettre ou '?' -> ')'
+    trail_close_idx = -1
+    k = n - 1
+    while k >= 0 and tok[k] in '!.%"\u00f9':
+        k -= 1
+    if k >= 1 and tok[k] == '\u00e7' and tok[k - 1] not in _AZ_DIGIT_ROW:
+        trail_close_idx = k
+
+    # c) '?' juste avant la fin / ')' / '!' : tester si le prefixe est deja hebreu/sofit
+    qmark_idx = -1
+    qpos = trail_close_idx - 1 if trail_close_idx >= 1 else k
+    if qpos >= 1 and tok[qpos] == '?':
+        before_raw = paste_watch.convert_for_layout(tok[:qpos], 'azerty', 'toHe', fix_mod)
+        if before_raw:
+            last_he = before_raw[-1]
+            if last_he in lexicon._SOFIT_CHARS or lexicon.is_hebrew_word(before_raw):
+                qmark_idx = qpos
+
+    out = []
+    for i, ch in enumerate(tok):
+        if i == 0 and lead_open:
+            out.append('(')
+        elif i == trail_close_idx:
+            out.append(')')
+        elif i == qmark_idx:
+            out.append('?')
+        elif ch == 'M' and has_lower_or_dig:
+            out.append(':')
+        else:
+            out.append(table.get(ch, ch))
+    return ''.join(out)
+
+
+def _is_hebrew_brand_token(cand):
+    """Vrai si cand resulte de prefixe hebreu + '-' + marque latine (ex. ב-WhatsApp)."""
+    if '-' not in cand:
+        return False
+    left, right = cand.split('-', 1)
+    return left in _HEB_VALID_BRAND_PREFS and _is_brand_right(right)
+
+
+def _convert_token_state(tok, state, fix_mod, packs, uppercase_ratio=0.0):
     if state == 'keep':
         return tok
     if state == 'az_to_he':
-        return paste_watch.convert_for_layout(tok, 'azerty', 'toHe', fix_mod)
+        return smart_hebrew_convert_token(tok, 'azerty', fix_mod, uppercase_ratio)
     if state == 'qw_to_he':
-        return paste_watch.convert_for_layout(tok, 'qwerty', 'toHe', fix_mod)
+        return smart_hebrew_convert_token(tok, 'qwerty', fix_mod, uppercase_ratio)
     if state == 'he_to_az':
         cand = paste_watch.convert_for_layout(tok, 'azerty', 'toFr', fix_mod)
         # Si le jeton se terminait par une vraie virgule ',' (mappee en 'u accent grave'),
@@ -246,7 +383,14 @@ def _convert_token_state(tok, state, fix_mod, packs):
         if tok.endswith(',') and not lexicon.is_french_word(cand):
             alt = paste_watch.convert_for_layout(tok[:-1], 'azerty', 'toFr', fix_mod) + ','
             if lexicon.classify_latin(alt) is not None:
-                return alt
+                cand = alt
+        # En AZERTY, '.' et ';' partagent la touche 'ת' : un ';' ou ';;;' colle en fin
+        # de mot francais valide (ex. "libre;", "enfin;;;,") est un point / points de suspension.
+        m_semi = re.search(r'(;+)(,?)$', cand)
+        if m_semi and len(cand) > len(m_semi.group(0)):
+            stem = cand[:m_semi.start()]
+            if stem and stem[-1].isalpha():
+                cand = stem + ('.' * len(m_semi.group(1))) + m_semi.group(2)
         return cand
     if state == 'he_to_qw':
         cand = paste_watch.convert_for_layout(tok, 'qwerty', 'toFr', fix_mod)
@@ -268,11 +412,36 @@ def _convert_token_state(tok, state, fix_mod, packs):
     return tok
 
 
+def _has_inverted_hebrew_parens(tok):
+    """Vrai si des parentheses sont inversees autour d'hebreu (ex. ')בו(ת' issu de '(Cu),')."""
+    if '(' not in tok and ')' not in tok:
+        return False
+    first_he = -1
+    last_he = -1
+    for idx, ch in enumerate(tok):
+        if '\u05d0' <= ch <= '\u05ea':
+            if first_he < 0:
+                first_he = idx
+            last_he = idx
+    if first_he < 0:
+        return False
+    for idx, ch in enumerate(tok):
+        if ch == ')' and idx < first_he:
+            return True
+        if ch == '(' and idx > first_he:
+            return True
+    return False
+
+
 def _structural_penalty(tok, target_script, orig_tok=None):
     pen = 0.0
     if target_script == 'he':
+        if _is_hebrew_brand_token(tok):
+            return 0.0
         if lexicon.has_invalid_hebrew_sofit(tok):
             pen -= 8.0
+        if _has_inverted_hebrew_parens(tok):
+            pen -= 6.5
         if '/' in tok:
             pen -= 6.5
         if _CODE_SYM_RE.search(tok):
@@ -309,6 +478,18 @@ def _is_proper_noun_shape(tok):
     if any(ch.islower() for ch in letters) and sum(1 for ch in letters if ch.isupper()) >= 2:
         return True
     return False
+
+
+def _is_protected_latin_shape(tok, uppercase_ratio):
+    """Vrai si tok est un nom propre, un symbole chimique/court entre parentheses
+    (Cu), (Ag), ou un acronyme majuscule (PDF, USB, IFK) dans un texte non Verr. Maj."""
+    if uppercase_ratio > 0.6:
+        return False
+    if _PAREN_SYMBOL_RE.match(tok):
+        return True
+    if _ALL_CAPS_ACRONYM_RE.match(tok):
+        return True
+    return _is_proper_noun_shape(tok)
 
 
 def _ngram_contrib(models, text, target_script, lang_hint=None, packs=None):
@@ -376,6 +557,8 @@ def _state_meta(state, packs):
 
 def _is_valid_in_target(cand, state):
     if state in ('az_to_he', 'qw_to_he'):
+        if _is_hebrew_brand_token(cand):
+            return True
         return lexicon.is_hebrew_word(cand)
     if state == 'qw_to_az':
         return lexicon.is_french_word(cand)
@@ -386,7 +569,7 @@ def _is_valid_in_target(cand, state):
     return False
 
 
-def _token_keep_info(tok, script, models, packs):
+def _token_keep_info(tok, script, models, packs, uppercase_ratio=0.0):
     """Retourne (keep_score, orig_is_dict_valid)."""
     if script in ('skip', 'neutral'):
         return 10.0, False
@@ -413,14 +596,17 @@ def _token_keep_info(tok, script, models, packs):
             if no_vowel_3:
                 return 2.2, True
             sc = 5.5 + 0.55 * min(n_let, 8)
-            if _is_proper_noun_shape(tok):
+            if _is_protected_latin_shape(tok, uppercase_ratio):
                 sc += 0.8
             return sc, True
         ng = _ngram_contrib(models, tok, 'lat', packs=packs)
-        if _is_proper_noun_shape(tok) and pen == 0.0:
-            raw_sc = _score_latin_best(models, tok, packs)
-            if raw_sc is not None and raw_sc >= -3.6:
-                return 1.8 + ng, False
+        if uppercase_ratio <= 0.6 and pen == 0.0:
+            if _PAREN_SYMBOL_RE.match(tok) or _ALL_CAPS_ACRONYM_RE.match(tok):
+                return 4.2, False
+            if _is_proper_noun_shape(tok):
+                raw_sc = _score_latin_best(models, tok, packs)
+                if raw_sc is not None and raw_sc >= -3.6:
+                    return 1.8 + ng, False
         return -1.8 + ng + pen, False
     if script.startswith('pack:') and packs:
         pid = script[5:]
@@ -434,11 +620,18 @@ def _token_keep_info(tok, script, models, packs):
 
 
 def _token_state_emission(tok, script, state, keep_sc, orig_valid, models,
-                          fix_mod, default_layout, packs):
+                          fix_mod, eff_layout, packs, uppercase_ratio=0.0):
     """Calcule (score_emission, texte_converti, cand_is_valid) pour un etat."""
     if state == 'keep':
         return keep_sc, tok, orig_valid
-    if script in ('skip', 'neutral'):
+    # Les jetons neutres (nombres 1957, 2014, 11, tirets) traversent tout etat
+    # sans changement et sans casser la continuite Viterbi.
+    # Exception AZERTY : '/' isole dans une phrase he_to_az correspond a la lettre 'a'.
+    if script == 'neutral':
+        if state == 'he_to_az' and tok == '/':
+            return 6.0, 'a', True
+        return keep_sc, tok, False
+    if script == 'skip':
         return -1e9, tok, False
 
     # Compatibilite script -> etat
@@ -453,7 +646,7 @@ def _token_state_emission(tok, script, state, keep_sc, orig_valid, models,
         if script != 'pack:' + pid:
             return -1e9, tok, False
 
-    cand = _convert_token_state(tok, state, fix_mod, packs)
+    cand = _convert_token_state(tok, state, fix_mod, packs, uppercase_ratio)
     n_let_orig = _count_letters(tok)
     n_let_cand = _count_letters(cand)
 
@@ -468,11 +661,11 @@ def _token_state_emission(tok, script, state, keep_sc, orig_valid, models,
     if cand == tok or not cand.strip():
         return -1e9, tok, False
 
-    # Bonus de departage pour le clavier par defaut de l'utilisateur
+    # Bonus de departage pour la disposition active (deduite du document ou par defaut)
     tie = 0.0
-    if state in ('az_to_he', 'he_to_az') and default_layout == 'azerty':
+    if state in ('az_to_he', 'he_to_az') and eff_layout == 'azerty':
         tie = LAYOUT_TIE_BONUS
-    elif state in ('qw_to_he', 'he_to_qw') and default_layout == 'qwerty':
+    elif state in ('qw_to_he', 'he_to_qw') and eff_layout == 'qwerty':
         tie = LAYOUT_TIE_BONUS
 
     # Etats packs optionnels
@@ -510,7 +703,8 @@ def _token_state_emission(tok, script, state, keep_sc, orig_valid, models,
     pen = _structural_penalty(cand, target_script, orig_tok=tok)
     cand_valid = _is_valid_in_target(cand, state) and pen == 0.0
 
-    # Bonus de preference linguistique : HE->AZ favorise le francais, HE->QW l'anglais
+    # Bonus de preference linguistique : HE->AZ favorise le francais, HE->QW l'anglais,
+    # et les mots hebreux tres frequents departagent AZ vs QW (ex. תודה > צודה, אתה > אצה).
     lang_hint = None
     lang_bonus = 0.0
     if state == 'qw_to_az':
@@ -523,20 +717,42 @@ def _token_state_emission(tok, script, state, keep_sc, orig_valid, models,
     elif state == 'he_to_qw':
         if lexicon.is_english_word(cand):
             lang_bonus = 0.35
+    elif state in ('az_to_he', 'qw_to_he') and cand_valid:
+        if lexicon.is_common_hebrew(cand):
+            lang_bonus = 0.65
 
     ng = _ngram_contrib(models, cand, target_script, lang_hint=lang_hint)
 
     if cand_valid:
-        em = 5.3 + 0.55 * min(n_let_cand, 8) + lang_bonus + tie + 0.15 * max(0.0, ng)
+        if _is_hebrew_brand_token(cand):
+            em = 5.8 + tie
+        else:
+            em = 5.3 + 0.55 * min(n_let_cand, 8) + lang_bonus + tie + 0.15 * max(0.0, ng)
+    elif (state in ('az_to_he', 'qw_to_he') and pen == 0.0
+          and _SINGLE_HEB_GEMATRIA_RE.match(cand)
+          and cand[0] not in lexicon._SOFIT_CHARS):
+        # Guematria / numero de chapitre-verset d'une lettre (ex. "(בראשית א, א)")
+        em = 1.8 + tie
     else:
         em = -2.1 + ng + pen + tie
 
     # Protection forte des mots deja authentiques (ex. QWERTY, AZERTY, rashi, שלום, iOS)
+    protected_shape = (state in ('az_to_he', 'qw_to_he')
+                       and _is_protected_latin_shape(tok, uppercase_ratio))
     if orig_valid:
         low_orig = tok.lower()
         no_vowel_lat = (script == 'lat' and n_let_orig <= 3
                         and not any(v in low_orig for v in 'aeiouy'))
-        if no_vowel_lat and cand_valid:
+        punct_became_he = (state in ('az_to_he', 'qw_to_he')
+                           and cand_valid and n_let_cand > n_let_orig)
+        if protected_shape:
+            em -= 3.6 if cand_valid else 9.0
+        elif punct_became_he:
+            # Ex. "cab," -> "בשנת" : la virgule finale etait la lettre hebraique 'ת'.
+            # Penalite calibree (-0.5) : protege "cab," isole (gain < min_gain -> 0 % FP),
+            # mais le convertit toujours au sein d'une phrase hebraique (ex. "iPadOS cab, 2019").
+            em -= 0.5
+        elif no_vowel_lat and cand_valid:
             em -= 1.2
         elif state in ('qw_to_az', 'az_to_qw'):
             # En Latin <-> Latin, ne jamais modifier un mot deja valide (ex. QWERTY, AZERTY)
@@ -545,22 +761,59 @@ def _token_state_emission(tok, script, state, keep_sc, orig_valid, models,
             else:
                 em -= 2.2 if cand_valid else 6.0
         elif n_let_orig >= 3:
-            # Entre scripts (HE <-> Latin), si le mot converti est aussi un vrai mot,
-            # penalite moderee (3.2) : protege tout mot isole/bilingue (+3.2 + 2.6 = +5.8),
-            # mais evite de casser une phrase entiere sur une collision rare (ex. צובי -> much).
-            em -= 3.2 if cand_valid else 9.0
+            # Entre scripts (HE <-> Latin) : si le mot converti est aussi un vrai mot
+            # (ex. guns -> עומד, car -> בשר, tar -> אשר), penalite -2.0 + lang_bonus
+            # protege tout mot isole (keep > em -> 0 % FP), tout en permettant au
+            # contexte de phrase (TRANS_BASE = 2.6) de le convertir en debut/milieu/fin.
+            em -= (2.0 + lang_bonus) if cand_valid else 9.0
         elif n_let_orig == 2:
-            em -= 1.1 if cand_valid else 6.0
+            em -= (0.8 + lang_bonus) if cand_valid else 6.0
         else:
-            em -= 1.1 if cand_valid else 4.0
-    elif state in ('az_to_he', 'qw_to_he') and _is_proper_noun_shape(tok):
-        # Un nom propre capitalise (Berklee, Mimran, iOS) ne doit pas etre converti en hebreu
+            em -= (0.8 + lang_bonus) if cand_valid else 4.0
+    elif protected_shape:
+        # Nom propre (Berklee, Mimran, iOS), acronyme (PDF, USB) ou symbole (Cu), (Ag)
         if not cand_valid:
-            em -= 5.0
+            em -= 5.5
         else:
-            em -= 2.8
+            em -= 3.4
 
     return em, cand, cand_valid
+
+
+def _infer_doc_layout(tokens, scripts, fix_mod, default_layout, uppercase_ratio):
+    """Deduit la disposition physique probable du document entier (AZERTY vs QWERTY)
+    lorsque des indices lexicaux/ponctuation sans ambiguite departagent les deux."""
+    az_pts = 0.0
+    qw_pts = 0.0
+    for tok, sc in zip((t[1] for t in tokens), scripts):
+        if sc != 'lat':
+            continue
+        if _is_protected_latin_shape(tok, uppercase_ratio):
+            continue
+        az_c = smart_hebrew_convert_token(tok, 'azerty', fix_mod, uppercase_ratio)
+        qw_c = smart_hebrew_convert_token(tok, 'qwerty', fix_mod, uppercase_ratio)
+        if az_c == qw_c:
+            continue
+        az_pen = _structural_penalty(az_c, 'he', orig_tok=tok)
+        qw_pen = _structural_penalty(qw_c, 'he', orig_tok=tok)
+        az_ok = (az_pen == 0.0 and _is_valid_in_target(az_c, 'az_to_he'))
+        qw_ok = (qw_pen == 0.0 and _is_valid_in_target(qw_c, 'qw_to_he'))
+        if az_ok and not qw_ok:
+            az_pts += 1.5 if lexicon.is_common_hebrew(az_c) else 1.0
+        elif qw_ok and not az_ok:
+            qw_pts += 1.5 if lexicon.is_common_hebrew(qw_c) else 1.0
+        elif az_ok and qw_ok:
+            az_com = lexicon.is_common_hebrew(az_c)
+            qw_com = lexicon.is_common_hebrew(qw_c)
+            if az_com and not qw_com:
+                az_pts += 0.8
+            elif qw_com and not az_com:
+                qw_pts += 0.8
+    if az_pts > qw_pts + 0.75:
+        return 'azerty'
+    if qw_pts > az_pts + 0.75:
+        return 'qwerty'
+    return default_layout
 
 
 def _has_boundary_between(tokens, idx):
@@ -574,7 +827,8 @@ def _has_boundary_between(tokens, idx):
     return False
 
 
-def _verify_span(tokens, s, e, state, em_info, models, fix_mod, packs, explicit):
+def _verify_span(tokens, s, e, state, em_info, models, fix_mod, packs, explicit,
+                 in_doc_context=False):
     """Valide une tranche convertie par Viterbi (garantit zero faux positif).
 
     Retourne (s_trim, e_trim, conv_text, gain) ou None si la tranche est rejetee.
@@ -587,7 +841,6 @@ def _verify_span(tokens, s, e, state, em_info, models, fix_mod, packs, explicit)
     if s >= e:
         return None
 
-    # Verifier aussi si un jeton d'extremite est un neutre/skip
     orig_parts = []
     conv_parts = []
     orig_valid_n = 0
@@ -626,6 +879,9 @@ def _verify_span(tokens, s, e, state, em_info, models, fix_mod, packs, explicit)
     if conv_text == orig_text or changed_tokens == 0 or changed_letters == 0:
         return None
 
+    # Compter aussi les lettres produites par la conversion (ex. ",usv" = 4 lettres "תודה")
+    eff_letters = max(total_letters, _count_letters(conv_text))
+
     # Pour les packs optionnels, valider au niveau de la tranche entiere par le modele du pack
     if ':to_pack:' in state and packs:
         pid = state.split(':')[2]
@@ -634,7 +890,7 @@ def _verify_span(tokens, s, e, state, em_info, models, fix_mod, packs, explicit)
         tgt_sc = lang_packs.score_pack_text(pk, conv_text)
         if src_sc is None or tgt_sc is None or tgt_sc < -3.8:
             return None
-        need_p = 0.75 if total_letters >= 7 else 1.0
+        need_p = 0.75 if eff_letters >= 7 else 1.0
         if tgt_sc - src_sc < need_p:
             return None
         return s, e, conv_text, span_gain
@@ -650,16 +906,32 @@ def _verify_span(tokens, s, e, state, em_info, models, fix_mod, packs, explicit)
             return None
         return s, e, conv_text, span_gain
 
-    # Tranche courte en mode non-explicite (presse-papiers Ctrl+V) : rester prudent
-    if not explicit and total_letters < 4:
-        return None
-    if explicit and total_letters < 2:
+    # Tranche courte en mode non-explicite (presse-papiers Ctrl+V) :
+    # - Si le meme etat est deja fortement valide ailleurs dans la phrase (in_doc_context,
+    #   ex. "vao" avant "iOS", "fxm" entre "(Cu)," et "(Ag),"), accepter des 2 lettres.
+    # - Sinon, autoriser un mot de 3 lettres uniquement si la source n'est pas valide,
+    #   que la cible est un mot hebreu tres frequent (ex. "cyj" -> "בטח", "njr" -> "מחר")
+    #   et que le gain est massif (>= 6.0).
+    if not explicit and not in_doc_context and eff_letters < 4:
+        common_3_ok = (
+            eff_letters == 3
+            and state in ('az_to_he', 'qw_to_he')
+            and orig_valid_n == 0 and conv_valid_n >= 1
+            and lexicon.is_common_hebrew(conv_text)
+            and span_gain >= 6.0
+        )
+        if not common_3_ok:
+            return None
+    if explicit and not in_doc_context and eff_letters < 2:
         return None
 
     # Garde-fou majeur : si AUCUN mot converti n'est dans le dictionnaire,
     # exiger une marge trigramme tres nette et aucune anomalie structurelle.
     if conv_valid_n == 0:
-        if total_letters < 6 or orig_valid_n > 0:
+        if in_doc_context and state in ('az_to_he', 'qw_to_he') and orig_valid_n == 0:
+            if _structural_penalty(conv_text, 'he') == 0.0 and span_gain >= 1.5:
+                return s, e, conv_text, span_gain
+        if eff_letters < 6 or orig_valid_n > 0:
             return None
         if state in ('az_to_he', 'qw_to_he'):
             if _structural_penalty(conv_text, 'he') < 0:
@@ -684,15 +956,19 @@ def _verify_span(tokens, s, e, state, em_info, models, fix_mod, packs, explicit)
     if orig_valid_n > conv_valid_n:
         return None
 
-    # Si un seul mot tres court (2-3 lettres) et aucun autre mot converti :
+    # Si un seul mot tres court (2-3 lettres) hors contexte documentaire :
     # exiger un gain tres net et que le mot d'origine ne soit PAS valide.
-    if (e - s) == 1 and total_letters <= 3:
-        if orig_valid_n > 0 or not explicit:
+    if (e - s) == 1 and eff_letters <= 3 and not in_doc_context:
+        if orig_valid_n > 0:
             return None
-        if span_gain < 4.5:
+        if not explicit:
+            if not (eff_letters == 3 and state in ('az_to_he', 'qw_to_he')
+                    and lexicon.is_common_hebrew(conv_text) and span_gain >= 6.0):
+                return None
+        elif span_gain < 4.5:
             return None
 
-    min_gain = 1.6 if explicit else 2.6
+    min_gain = 1.6 if (explicit or in_doc_context) else 2.6
     if span_gain < min_gain:
         return None
 
@@ -754,6 +1030,9 @@ def smart_convert(text, models, fix_mod, default_layout=paste_watch.DEFAULT_LAYO
 
     n = len(tokens)
     scripts = [_token_script(tok, packs) for _ws, tok, _st, _en in tokens]
+    lat_letters = [ch for ch in text if ch.isalpha() and ch.isascii()]
+    uppercase_ratio = (sum(1 for ch in lat_letters if ch.isupper()) / len(lat_letters)
+                       if lat_letters else 0.0)
 
     # Construire l'ensemble minimal des etats pertinents pour ce texte (rapide O(N * |S|))
     states = ['keep']
@@ -774,19 +1053,22 @@ def smart_convert(text, models, fix_mod, default_layout=paste_watch.DEFAULT_LAYO
                 states.append('azerty:from_pack:' + pid)
                 states.append('qwerty:from_pack:' + pid)
 
+    eff_layout = (_infer_doc_layout(tokens, scripts, fix_mod, default_layout, uppercase_ratio)
+                  if has_lat else default_layout)
+
     # Etape 1 : emissions par jeton et par etat
     em_info = []
     for i in range(n):
         tok = tokens[i][1]
         sc = scripts[i]
-        keep_sc, orig_val = _token_keep_info(tok, sc, models, packs)
+        keep_sc, orig_val = _token_keep_info(tok, sc, models, packs, uppercase_ratio)
         row = {'keep': (keep_sc, tok, orig_val)}
         for st in states:
             if st == 'keep':
                 continue
             row[st] = _token_state_emission(
                 tok, sc, st, keep_sc, orig_val, models, fix_mod,
-                default_layout, packs)
+                eff_layout, packs, uppercase_ratio)
         em_info.append(row)
 
     # Etape 2 : programmation dynamique de Viterbi
@@ -798,7 +1080,10 @@ def smart_convert(text, models, fix_mod, default_layout=paste_watch.DEFAULT_LAYO
         back[0][st] = None
 
     for i in range(1, n):
-        boundary = _has_boundary_between(tokens, i) or (scripts[i] != scripts[i - 1])
+        boundary = _has_boundary_between(tokens, i) or (
+            scripts[i] != scripts[i - 1]
+            and scripts[i] != 'neutral' and scripts[i - 1] != 'neutral'
+        )
         t_cost = TRANS_BOUNDARY if boundary else TRANS_BASE
         for st in states:
             em_val = em_info[i][st][0]
@@ -814,7 +1099,16 @@ def smart_convert(text, models, fix_mod, default_layout=paste_watch.DEFAULT_LAYO
                     continue
                 if pst == st:
                     cost = 0.0
-                elif (pst, st) in (('qw_to_az', 'az_to_qw'), ('az_to_qw', 'qw_to_az')):
+                elif (pst, st) in (
+                    ('qw_to_az', 'az_to_qw'), ('az_to_qw', 'qw_to_az'),
+                    ('az_to_he', 'qw_to_he'), ('qw_to_he', 'az_to_he'),
+                    ('he_to_az', 'he_to_qw'), ('he_to_qw', 'he_to_az'),
+                ):
+                    # On ne change pas de clavier physique au milieu d'une meme phrase
+                    cost = TRANS_BASE * 3.0
+                elif (pst in ('az_to_he', 'qw_to_he') and st in ('qw_to_az', 'az_to_qw')) or (
+                    st in ('az_to_he', 'qw_to_he') and pst in ('qw_to_az', 'az_to_qw')
+                ):
                     cost = TRANS_BASE * 2.5
                 elif pst != 'keep' and st == 'keep' and boundary:
                     cost = 1.2
@@ -846,14 +1140,25 @@ def smart_convert(text, models, fix_mod, default_layout=paste_watch.DEFAULT_LAYO
         raw_spans.append((i, j, st))
         i = j
 
-    # Si une tranche convertie est separee d'une meme tranche par un seul neutre,
-    # le neutre reste naturellement intact en 'keep'.
+    # Comptabiliser l'evidence globale par etat dans le document (pour ne pas rejeter
+    # un mot de 2-3 lettres valide separe du reste de sa phrase par "iOS" ou "(Cu),").
+    doc_state_letters = {}
+    for s, e, st in raw_spans:
+        if st == 'keep':
+            continue
+        ver0 = _verify_span(tokens, s, e, st, em_info, models, fix_mod, packs, explicit,
+                            in_doc_context=False)
+        if ver0 is not None:
+            doc_state_letters[st] = doc_state_letters.get(st, 0) + _count_letters(ver0[2])
+
     plan = []  # liste de (start, end, res_or_None)
     for s, e, st in raw_spans:
         if st == 'keep':
             plan.append((s, e, None))
             continue
-        ver = _verify_span(tokens, s, e, st, em_info, models, fix_mod, packs, explicit)
+        has_doc_ctx = doc_state_letters.get(st, 0) >= 4
+        ver = _verify_span(tokens, s, e, st, em_info, models, fix_mod, packs, explicit,
+                           in_doc_context=has_doc_ctx)
         if ver is None:
             plan.append((s, e, None))
             continue

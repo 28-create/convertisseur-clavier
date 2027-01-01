@@ -265,11 +265,35 @@ _ARAMAIC_RABBINIC_RAW = (
     'יוסי שמעון אלעזר אליעזר יהושע גמליאל טרפון ישמעאל יוחנן לקיש אשי רבינא '
     'פפא נחמן חסדא ששת הונא זירא אבהו עולא אמי אסי כהנא עמרם סעדיה שרירא '
     'ריף אונקלוס יונתן רשי '
-    # Expressions courantes hebreu moderne / salutations garanties
+    # Expressions courantes hebreu moderne / salutations / villes / usages quotidiens
     'שלום לכולם שלומך שלומכם שלומה שלומו בסדר תודה בבקשה סליחה להתראות בוקר '
     'ערב לילה שבוע שמח מזל נשמע מהמם מעולה נהדר מצוין אחלה יופי חברים חברה '
     'משפחה עבודה לימודים אוניברסיטה מחשב מקלדת עברית צרפתית אנגלית ארמית '
-    'תוכנה קישור הודעה תמונה קובץ תיקייה'
+    'תוכנה קישור הודעה תמונה קובץ תיקייה '
+    'אוקיי סבבה יאללה וואלה בטח לגמרי וואטסאפ אינסטגרם טלגרם גוגל יוטיוב '
+    'פייסבוק אייפון אייפד מייל אימייל אפליקציה סמארטפון לפטופ '
+    'ניו יורק תל אביב חיפה אילת אשדוד נתניה רעננה הרצליה מודיעין רחובות '
+    'פדט ברט'
+)
+
+# Mots hebreux tres frequents (departage AZERTY vs QWERTY et collisions faux-amis)
+HE_COMMON_RAW = (
+    'שלום תודה בבקשה סליחה בסדר להתראות בוקר ערב לילה יום שבוע חודש שנה '
+    'היום מחר אתמול עכשיו תמיד אף פעם מהר לאט מאוד הרבה קצת מעט יותר פחות '
+    'אני אתה את הוא היא אנחנו אתם אתן הם הן שלי שלך שלו שלה שלנו שלהם '
+    'זה זאת אלה אלו הזה הזאת כאן שם פה איפה מתי למה איך כמה מי מה איזה '
+    'אשר כי אבל גם אם או עם על אל של את בין עד לפני אחרי תוך מול אצל '
+    'בלי כמו רק כבר עוד יש אין לא כן היה הייתה היו יהיה תהיה להיות '
+    'רוצה צריך יכול יודע חושב אומר עושה הולך בא עומד יושב רואה שומע '
+    'מדבר כותב קורא עובד לומד אוהב שולח מקבל לוקח נותן חוזר מגיע מתחיל '
+    'מסיים בראש בשנת משנת קבוצת בשר לחם מים חלב יין בית עיר ארץ עולם '
+    'אדם איש אישה ילד ילדה חבר חברים משפחה עבודה זמן דרך ספר מכתב מייל '
+    'טלפון מחשב קובץ הודעה פגישה משרד רעיון בעיה כבוד שמח טוב טובה טובים '
+    'רבה גדול קטן חדש ישן יפה חשוב נכון בטוח ברור פשוט קשה קל ארוך קצר '
+    'ראשון שני שלישי אחרון אמת שקר חיים מוות אהבה שמחה תקווה שבת חג תורה '
+    'גמרא משנה הלכה פסוק פירוש תרגום אלוהים ישראל ירושלים תל אביב ניו יורק '
+    'אוקיי סבבה יאללה בטח אחלה וואלה מעולה נהדר מצוין נשמע קורה משנה גמור '
+    'שלומך לכולם בעזרת ברוך הכבוד סוף הערב מחר'
 )
 
 # Abreviations rabbiniques (rashei tevot) et formes avec geresh/gershayim
@@ -491,12 +515,26 @@ def build_bloom(words, bits=BLOOM_BITS, k=BLOOM_K):
     return bytes(arr)
 
 
-def build_bin(fr_words, he_words, ar_words, en_words):
+def _read_he_common():
+    words = set()
+    for tok in HE_COMMON_RAW.split():
+        w = strip_hebrew_marks(tok.strip())
+        if len(w) >= 2 and all('\u05d0' <= c <= '\u05ea' for c in w):
+            words.add(w)
+    return words
+
+
+def build_bin(fr_words, he_words, ar_words, en_words, he_common=None):
     sections = {}
     blobs = []
     offset = 0
-    for name, wset in (('fr', fr_words), ('he', he_words),
-                       ('ar', ar_words), ('en', en_words)):
+    items = [
+        ('fr', fr_words), ('he', he_words),
+        ('ar', ar_words), ('en', en_words),
+    ]
+    if he_common:
+        items.append(('he_common', he_common))
+    for name, wset in items:
         blob, count = encode_front_coded(wset)
         sections[name] = [offset, len(blob), count]
         blobs.append(blob)
@@ -506,19 +544,23 @@ def build_bin(fr_words, he_words, ar_words, en_words):
     return MAGIC + struct.pack('>I', len(meta)) + meta + b''.join(blobs)
 
 
-def build_js_block(lat_core, he_core):
+def build_js_block(lat_core, he_core, he_common=None):
     lat_bloom = build_bloom(lat_core)
     he_bloom = build_bloom(he_core)
     lat_b64 = base64.b64encode(lat_bloom).decode('ascii')
     he_b64 = base64.b64encode(he_bloom).decode('ascii')
+    common_list = sorted(he_common or ())
+    common_json = json.dumps(common_list, ensure_ascii=True, separators=(',', ':'))
     lines = [
         '// <lexicon:generated>',
         '// Filtres de Bloom hors ligne generes par : python gen_lexicon.py',
-        '// Latin (FR+EN): %d mots | Hebreu+Arameen: %d mots' % (len(lat_core), len(he_core)),
+        '// Latin (FR+EN): %d mots | Hebreu+Arameen: %d mots | Frequents HE: %d' % (
+            len(lat_core), len(he_core), len(common_list)),
         'const LEX_BLOOM_BITS = %d;' % BLOOM_BITS,
         'const LEX_BLOOM_K = %d;' % BLOOM_K,
         "const LEX_LAT_B64 = '%s';" % lat_b64,
         "const LEX_HE_B64 = '%s';" % he_b64,
+        'const LEX_HE_COMMON = new Set(%s);' % common_json,
         '// </lexicon:generated>',
     ]
     return '\n'.join(lines)
@@ -577,22 +619,25 @@ def main(argv=None):
     fr_words, fr_core = _read_french()
     en_words, en_core = _read_english()
     he_words, ar_words, he_core = _read_hebrew_and_aramaic()
+    he_common = _read_he_common()
+    he_words |= he_common
+    he_core |= he_common
     _add_corpus_words(fr_words, fr_core, en_words, en_core, he_words, he_core)
     if len(fr_words) < 50000 or len(he_words) < 50000:
         print('ERREUR: dictionnaires systeme incomplets (fr=%d, he=%d)' % (
             len(fr_words), len(he_words)))
         return 1
-    data = build_bin(fr_words, he_words, ar_words, en_words)
+    data = build_bin(fr_words, he_words, ar_words, en_words, he_common)
     with open(BIN_PATH, 'wb') as f:
         f.write(data)
     lat_core = fr_core | en_core
-    js_block = build_js_block(lat_core, he_core)
+    js_block = build_js_block(lat_core, he_core, he_common)
     changed = update_html(js_block)
-    print('OK: lexicon.bin ecrit (%.1f Ko | fr=%d, he=%d, ar=%d, en=%d) | '
+    print('OK: lexicon.bin ecrit (%.1f Ko | fr=%d, he=%d, ar=%d, en=%d, he_common=%d) | '
           'Bloom JS (lat=%d, he=%d, html_updated=%s)' % (
               len(data) / 1024.0, len(fr_words), len(he_words),
-              len(ar_words), len(en_words), len(lat_core), len(he_core),
-              changed))
+              len(ar_words), len(en_words), len(he_common), len(lat_core),
+              len(he_core), changed))
     return 0
 
 

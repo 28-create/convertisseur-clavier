@@ -318,14 +318,19 @@ def _layout_penalty(text, direction):
 
 
 def _preserve_token(token, uppercase_ratio):
-    """Mot latin deja correct (majuscule) : ne pas le reconvertir en hebreu.
+    """Mot latin deja correct (majuscule, acronyme, symbole) : ne pas reconvertir en hebreu.
 
-    Un mot etranger commence par une majuscule (Berklee, College) ou en
-    contient plusieurs (iOS, macOS). Une suite de touches hebraiques est en
-    minuscules ; une majuscule isolee en fin de mot vient souvent d'une
-    touche Maj enfoncee (ex. ':' -> 'M') et ne suffit donc pas.
+    Un mot etranger commence par une majuscule (Berklee, College), est un
+    acronyme/symbole (PDF, (Cu),) ou contient plusieurs majuscules (iOS, macOS).
+    Une suite de touches hebraiques est en minuscules ; une majuscule isolee en
+    fin de mot vient souvent d'une touche Maj enfoncee (ex. ':' -> 'M') et ne
+    suffit donc pas. Un prefixe hebreu colle par tiret (c-WhatsApp, uc-Google)
+    est traite par smart_hebrew_convert_token et n'est donc pas gele en bloc.
     """
     if uppercase_ratio > 0.6:
+        return False
+    # Prefixe hebreu + tiret + marque latine (c-WhatsApp, uc-Google) -> laisser convertir le prefixe
+    if re.match(r'^[a-z,;:.]{1,3}[-)][A-Za-z]', token):
         return False
     letters = [ch for ch in token if ch.isalpha()]
     if not letters:
@@ -336,23 +341,59 @@ def _preserve_token(token, uppercase_ratio):
     return uppers >= 2 and uppers >= 0.4 * len(letters)
 
 
+def _import_sibling(name):
+    """Importe un module voisin (smart_engine, lexicon) meme si le repertoire du
+    depot n'est pas dans sys.path (ex. eval/eval_detection.py)."""
+    try:
+        return __import__(name)
+    except ImportError:
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here and here not in sys.path:
+            sys.path.insert(0, here)
+        try:
+            return __import__(name)
+        except Exception:
+            return None
+
+
 def _convert_to_hebrew(text, layout, fix_mod):
-    """Convertit en hebreu en preservant les mots latins a majuscule.
+    """Convertit en hebreu en preservant les mots latins et la ponctuation contextuelle.
 
     Un texte hebreu colle contient souvent des mots etrangers (iOS, macOS,
-    Berklee...). Les convertir produirait du charabia et des lettres finales
-    au milieu des mots ; on les laisse tels quels.
+    Berklee, Pedetes capensis, (Cu), PDF...). On les preserve tels quels et on
+    applique la conversion contextuelle (:, ?, M, a-grave, c-cedille, 2024., prefixe-marque).
     """
+    se = _import_sibling('smart_engine')
+    _conv_tok = se.smart_hebrew_convert_token if se is not None else None
+    lex = _import_sibling('lexicon')
     letters = [ch for ch in text if ch.isalpha()]
     uppercase_ratio = (sum(1 for ch in letters if ch.isupper()) / len(letters)
                        if letters else 0.0)
     parts = []
+    prev_preserved_latin = False
     for token in re.split(r'(\s+)', text):
-        if token and not token.isspace() \
-                and _preserve_token(token, uppercase_ratio):
+        if not token or token.isspace():
             parts.append(token)
-        else:
-            parts.append(convert_for_layout(token, layout, 'toHe', fix_mod))
+            continue
+        if _preserve_token(token, uppercase_ratio):
+            parts.append(token)
+            prev_preserved_latin = True
+            continue
+        converted = (_conv_tok(token, layout, fix_mod, uppercase_ratio)
+                     if _conv_tok is not None
+                     else convert_for_layout(token, layout, 'toHe', fix_mod))
+        # Mot latin minuscule juste apres un nom propre/latin preserve (ex. "Pedetes capensis)") :
+        # si sa conversion cree une lettre sofit invalide ou un '/' (AZERTY 'a') et n'est
+        # pas un mot hebreu valide, preserver le mot latin authentique.
+        if (prev_preserved_latin and uppercase_ratio <= 0.6
+                and lex is not None and re.search(r'[a-z]{3,}', token)
+                and (lex.has_invalid_hebrew_sofit(converted) or '/' in converted)
+                and not lex.is_hebrew_word(converted)):
+            parts.append(token)
+            prev_preserved_latin = True
+            continue
+        parts.append(converted)
+        prev_preserved_latin = False
     return ''.join(parts)
 
 
@@ -381,9 +422,8 @@ def _detect_via_smart(text, models, fix_mod, default_layout):
     """Detection complementaire par smart_engine (Viterbi + dictionnaire) :
     couvre QWERTY <-> AZERTY (y compris phrases courtes et majuscules) et
     textes mixtes contenant un segment mal tape."""
-    try:
-        import smart_engine
-    except Exception:
+    smart_engine = _import_sibling('smart_engine')
+    if smart_engine is None:
         return None
     res = smart_engine.smart_convert(
         text, models, fix_mod, default_layout, packs=None, explicit=False)
@@ -426,9 +466,8 @@ def _detect_via_smart(text, models, fix_mod, default_layout):
 def _is_mostly_valid_hebrew(text):
     """Vrai si la majorite des mots hebreux du texte sont dans le dictionnaire
     (hebreu moderne, biblique, arameen, talmudique ou abreviation rabbinique)."""
-    try:
-        import lexicon
-    except Exception:
+    lexicon = _import_sibling('lexicon')
+    if lexicon is None:
         return False
     toks = [tok for tok in text.split() if HEB_RE.search(tok)]
     if not toks:
@@ -452,6 +491,11 @@ def detect_text(text, models, fix_mod, default_layout=DEFAULT_LAYOUT):
         return None
     lat, heb = count_scripts(text)
     if lat + heb < MIN_LETTERS:
+        # Mots hebreux courts contenant une ponctuation-lettre (ex. ",usv" = "תודה",
+        # "ac," = "שבת") ou 3 lettres sans voyelles ("cyj" = "בטח", "njr" = "מחר") :
+        # deleguer au garde-fou strict de smart_engine (0 % FP sur ok/abc/a/b).
+        if lat >= 2 and heb == 0 and not SYMBOL_RE.search(text):
+            return _detect_via_smart(text, models, fix_mod, default_layout)
         return None
     # Les '<' colles en fin de mot (ex. "enfin<<<m") viennent de '.' en AZERTY->QWERTY
     sym_check = SYMBOL_RE.search(text)
@@ -508,39 +552,65 @@ def detect_text(text, models, fix_mod, default_layout=DEFAULT_LAYOUT):
     if margin < need:
         return _detect_via_smart(text, models, fix_mod, default_layout)
     # Si le texte contient plusieurs mots, verifier si smart_engine detecte
-    # une inversion QWERTY<->AZERTY ou un segment valide a preserver (ex.
-    # "שלום לכולם, נםמחםור אםוא ךק ףםמגק" -> preserver "שלום לכולם,").
+    # une inversion QWERTY<->AZERTY, un segment valide a preserver (ex.
+    # "שלום לכולם, נםמחםור אםוא ךק ףםמגק") ou une meilleure lecture toHe
+    # par dictionnaire (ex. "Berklee College of Music", disposition inversee).
+    out_text = best['text']
+    out_layout = best['layout']
     if len(text.split()) >= 2:
         smart_res = _detect_via_smart(text, models, fix_mod, default_layout)
         if smart_res:
             if smart_res.get('is_latin_inversion'):
                 return smart_res
-            if smart_res.get('kept_words', 0) >= 2 and smart_res.get('converted_words', 0) >= 1:
-                # Ne preferer smart_res que si la conversion globale abimerait
-                # reellement des mots valides de la source (ex. "שלום לכולם," -> "qkuo kfukoù"),
-                # et non quand la conversion globale produit 100 % de mots cibles valides
-                # (ex. "אישמל טםו הקרט צובי" -> "thank you very much").
-                try:
-                    import lexicon
-                    src_toks = text.split()
-                    dst_toks = best['text'].split()
+            lex = _import_sibling('lexicon')
+            if lex is not None:
+                src_toks = text.split()
+                if (direction == 'toHe' and smart_res.get('direction') == 'toHe'
+                        and smart_res['text'] != out_text):
+                    def _tok_ok_he(tok, src_tok):
+                        if lex.is_hebrew_word(tok):
+                            return True
+                        if tok == src_tok:
+                            if not any(ch.isalpha() for ch in tok):
+                                return True
+                            if lex.classify_latin(tok) is not None:
+                                return True
+                            if any(ch.isupper() for ch in tok):
+                                return True
+                        return False
+                    s_toks = smart_res['text'].split()
+                    b_toks = out_text.split()
+                    if len(s_toks) == len(src_toks) and len(b_toks) == len(src_toks):
+                        s_ok = sum(1 for a, b in zip(s_toks, src_toks) if _tok_ok_he(a, b))
+                        b_ok = sum(1 for a, b in zip(b_toks, src_toks) if _tok_ok_he(a, b))
+                        if s_ok > b_ok:
+                            out_text = smart_res['text']
+                            out_layout = smart_res['layout']
+                            detected_layout = out_layout
+                            if out_layout != best['layout']:
+                                ambiguous = False
+                if (smart_res.get('kept_words', 0) >= 2
+                        and smart_res.get('converted_words', 0) >= 1):
+                    # Ne preferer smart_res que si la conversion globale abimerait
+                    # reellement des mots valides de la source (ex. "שלום לכולם," -> "qkuo kfukoù"),
+                    # et non quand la conversion globale produit 100 % de mots cibles valides
+                    # (ex. "אישמל טםו הקרט צובי" -> "thank you very much").
+                    dst_toks = out_text.split()
                     corrupted = 0
                     for stk, dtk in zip(src_toks, dst_toks):
-                        src_ok = (lexicon.is_hebrew_word(stk) if direction == 'toFr'
-                                  else lexicon.classify_latin(stk) is not None)
-                        dst_ok = (lexicon.classify_latin(dtk) is not None if direction == 'toFr'
-                                  else lexicon.is_hebrew_word(dtk))
+                        src_ok = (lex.is_hebrew_word(stk) if direction == 'toFr'
+                                  else lex.classify_latin(stk) is not None)
+                        dst_ok = (lex.classify_latin(dtk) is not None if direction == 'toFr'
+                                  else lex.is_hebrew_word(dtk))
                         if src_ok and not dst_ok:
                             corrupted += 1
                     if corrupted >= 2:
                         return smart_res
-                except Exception:
-                    pass
-    kind = (('%s_to_he' % best['layout']) if direction == 'toHe'
-            else ('he_to_%s' % best['layout']))
-    return {'direction': direction, 'layout': best['layout'],
+    kind = (('%s_to_he' % out_layout) if direction == 'toHe'
+            else ('he_to_%s' % out_layout))
+    return {'direction': direction, 'layout': out_layout,
             'detected_layout': detected_layout,
-            'text': best['text'], 'source_text': text,
+            'text': out_text, 'source_text': text,
             'source_score': source_score, 'score': best['score'],
             'effective_score': best['effective'],
             'margin': margin, 'layout_ambiguous': ambiguous,

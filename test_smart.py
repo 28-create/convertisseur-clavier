@@ -238,6 +238,63 @@ def main():
               r2['changed'] and r2['text'] == '\u041f\u0440\u0438\u0432\u0435\u0442 \u043a\u0430\u043a \u0434\u0435\u043b\u0430, je vais bien merci',
               ascii(r2['text']))
 
+    # 6b. Precision 100% sur QWERTY->HE et AZERTY->HE (80/80 corpus + cas reels)
+    with open(os.path.join(ROOT, 'eval', 'corpus.json'), encoding='utf-8') as f:
+        corpus = json.load(f)
+    for lay, def_l in (('azerty', 'azerty'), ('qwerty', 'qwerty'),
+                       ('azerty', 'qwerty'), ('qwerty', 'azerty')):
+        exact_ok = 0
+        for he_sent in corpus['he']:
+            src = paste_watch.convert_for_layout(he_sent, lay, 'toFr', fix)
+            res = smart_engine.smart_convert(src, models, fix, def_l)
+            if res['text'] == he_sent:
+                exact_ok += 1
+        check('corpus HE 100%% %s->he (defaut %s)' % (lay, def_l),
+              exact_ok == len(corpus['he']),
+              '%d/%d exact' % (exact_ok, len(corpus['he'])))
+
+    # Cas specifiques QW/AZ -> HE : ponctuation, marques, acronymes, geresh, faux-amis, mots courts
+    he_edge_cases = [
+        # Ponctuation contextuelle QWERTY (':', '?', '2024.')
+        ('qwerty', 'qwerty', ',rduo: nv gahbu cao tkuvho?',
+         '\u05ea\u05e8\u05d2\u05d5\u05dd: \u05de\u05d4 \u05e2\u05e9\u05d9\u05e0\u05d5 \u05d1\u05e9\u05dd \u05d0\u05dc\u05d5\u05d4\u05d9\u05dd?'),
+        ('qwerty', 'qwerty', 'ha kh pdhav c-10:30 cnars c,k tchc/',
+         '\u05d9\u05e9 \u05dc\u05d9 \u05e4\u05d2\u05d9\u05e9\u05d4 \u05d1-10:30 \u05d1\u05de\u05e9\u05e8\u05d3 \u05d1\u05ea\u05dc \u05d0\u05d1\u05d9\u05d1.'),
+        # Ponctuation contextuelle AZERTY ('M' -> ':', 'a-grave' -> '(', 'c-cedille' -> ')', '?')
+        ('azerty', 'azerty', ';rduoM nv quc gqhbu cqo tkuvho?\u00e7!',
+         '\u05ea\u05e8\u05d2\u05d5\u05dd: \u05de\u05d4 \u05e9\u05d5\u05d1 \u05e2\u05e9\u05d9\u05e0\u05d5 \u05d1\u05e9\u05dd \u05d0\u05dc\u05d5\u05d4\u05d9\u05dd?).'),
+        ('azerty', 'qwerty', 'hq kh pdhqv c)&\u00e0M"\u00e0 cnqrs c;k tchc!',
+         '\u05d9\u05e9 \u05dc\u05d9 \u05e4\u05d2\u05d9\u05e9\u05d4 \u05d1-10:30 \u05d1\u05de\u05e9\u05e8\u05d3 \u05d1\u05ea\u05dc \u05d0\u05d1\u05d9\u05d1.'),
+        # Prefixes hebreux + marques latines & acronymes
+        ('qwerty', 'qwerty', "akuo' tbh na,na c-WhatsApp uc-Google Drive fk huo/",
+         '\u05e9\u05dc\u05d5\u05dd, \u05d0\u05e0\u05d9 \u05de\u05e9\u05ea\u05de\u05e9 \u05d1-WhatsApp \u05d5\u05d1-Google Drive \u05db\u05dc \u05d9\u05d5\u05dd.'),
+        ('qwerty', 'qwerty', 'cceav ,akj kh t, veuc. PDF knhhk/',
+         '\u05d1\u05d1\u05e7\u05e9\u05d4 \u05ea\u05e9\u05dc\u05d7 \u05dc\u05d9 \u05d0\u05ea \u05d4\u05e7\u05d5\u05d1\u05e5 PDF \u05dc\u05de\u05d9\u05d9\u05dc.'),
+        # Faux-amis en debut de phrase (guns, do, go, to) + geresh + mots courts
+        ('azerty', 'azerty', 'guns crtq hqhc; %cbh ,hui% chruqkho!',
+         '\u05e2\u05d5\u05de\u05d3 \u05d1\u05e8\u05d0\u05e9 \u05d9\u05e9\u05d9\u05d1\u05ea "\u05d1\u05e0\u05d9 \u05e6\u05d9\u05d5\u05df" \u05d1\u05d9\u05e8\u05d5\u05e9\u05dc\u05d9\u05dd.'),
+        ('qwerty', 'azerty', 'dwui uxyrdwx vdhgu kbhu hure cab, 2024.',
+         "\u05d2'\u05d5\u05df \u05d5\u05e1\u05d8\u05e8\u05d2'\u05e1 \u05d4\u05d2\u05d9\u05e2\u05d5 \u05dc\u05e0\u05d9\u05d5 \u05d9\u05d5\u05e8\u05e7 \u05d1\u05e9\u05e0\u05ea 2024."),
+        ('qwerty', 'azerty', ',usv rcv', '\u05ea\u05d5\u05d3\u05d4 \u05e8\u05d1\u05d4'),
+        ('qwerty', 'azerty', 'thpv t,v', '\u05d0\u05d9\u05e4\u05d4 \u05d0\u05ea\u05d4'),
+        ('qwerty', 'qwerty', ',usv', '\u05ea\u05d5\u05d3\u05d4'),
+        ('azerty', 'azerty', ';usv', '\u05ea\u05d5\u05d3\u05d4'),
+        ('qwerty', 'qwerty', 'cyj', '\u05d1\u05d8\u05d7'),
+        ('azerty', 'azerty', 'tuehh', '\u05d0\u05d5\u05e7\u05d9\u05d9'),
+    ]
+    for _lay, def_l, src, exp_he in he_edge_cases:
+        res = smart_engine.smart_convert(src, models, fix, def_l, explicit=False)
+        check('QW/AZ->HE cas avance (%s)' % ascii(src[:24]),
+              res['changed'] and res['text'] == exp_he,
+              'got=%s' % ascii(res['text']))
+
+    # Faux-amis isoles ne doivent JAMAIS declencher de faux positif
+    for solo in ('guns', 'car', 'tar', 'cab,', 'nab,', 'go', 'do', 'to', 'tu', 'psy', 'cry', 'PDF', '(Cu),'):
+        res = smart_engine.smart_convert(solo, models, fix, 'qwerty', explicit=True)
+        check('faux-ami isole protege (%s)' % solo,
+              not res['changed'] and res['text'] == solo,
+              '' if not res['changed'] else ascii(res['text']))
+
     # 7. Parite JS <-> Python entre smartConvertJS (convertisseur.html) et smart_engine.py
     if shutil.which('node'):
         m_models = re.search(r'// <models:generated>[\s\S]*?// </models:generated>', html)
@@ -260,6 +317,11 @@ def main():
         parity_cases = [
             ('qkuo', 'azerty'),
             ('akuo', 'qwerty'),
+            (',rduo: nv gahbu cao tkuvho?', 'qwerty'),
+            (';rduoM nv quc gqhbu cqo tkuvho?\u00e7!', 'azerty'),
+            ("akuo' tbh na,na c-WhatsApp uc-Google Drive fk huo/", 'qwerty'),
+            ('cceav ,akj kh t, veuc. PDF knhhk/', 'qwerty'),
+            ('guns crtq hqhc; %cbh ,hui% chruqkho!', 'azerty'),
             (bad_fr_in_he, 'azerty'),
             ('Bonjour tout le monde, ' + bad_fr_in_he, 'azerty'),
             ('\u05e9\u05dc\u05d5\u05dd \u05dc\u05db\u05d5\u05dc\u05dd, \u05e0\u05dd\u05de\u05d7\u05dd\u05d5\u05e8 \u05d0\u05dd\u05d5\u05d0 \u05da\u05e7 \u05e3\u05dd\u05de\u05d2\u05e7', 'azerty'),

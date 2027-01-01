@@ -29,12 +29,19 @@ _FR = frozenset()
 _HE = frozenset()
 _AR = frozenset()
 _EN = frozenset()
+_HE_COMMON = frozenset()
 _STATS = {}
 
 _LEAD_PUNCT = '([{"\'\u00ab\u2018\u201c\u201e\u2026\u2013\u2014-'
 _TRAIL_PUNCT = '.,;:!?)]}"\'\u00bb\u2019\u201d\u2026\u2013\u2014-'
-_HEB_STRIP_LEAD = '([{\u00ab\u2018\u201c\u201e\u2026\u2013\u2014-.,;:!?'
-_HEB_STRIP_TRAIL = '.,;:!?)]}\u00bb\u2019\u201d\u2026\u2013\u2014-'
+_HEB_STRIP_LEAD = '([{"\u00ab\u2018\u201c\u201e\u2026\u2013\u2014-.,;:!?'
+_HEB_STRIP_TRAIL = '.,;:!?)]}"\u00bb\u2019\u201d\u2026\u2013\u2014-'
+_HEB_PREFIX_NUM_RE = re.compile(
+    r'^[\u05d5\u05d4\u05d1\u05db\u05dc\u05de\u05e9]{1,3}-\d+(?:[:.,]\d+)?$'
+)
+_HEB_GERESH_HOST = frozenset('\u05d2\u05d6\u05e6\u05e5\u05ea\u05d3')
+_HEB_VOWEL_MATRES = frozenset('\u05d0\u05d4\u05d5\u05d9')
+_BAD_LAT_TRAIL_RE = re.compile(r'(?:,;|;,)$')
 
 _FR_ELISIONS = frozenset((
     'l', 'd', 'j', 'n', 's', 't', 'm', 'c', 'qu',
@@ -126,7 +133,7 @@ def _decode_front_coded(blob):
 
 def load(bin_path=None):
     """Charge lexicon.bin en memoire (idempotent, thread-safe)."""
-    global _LOADED, _FR, _HE, _AR, _EN, _STATS
+    global _LOADED, _FR, _HE, _AR, _EN, _HE_COMMON, _STATS
     if _LOADED and bin_path is None:
         return True
     with _LOCK:
@@ -147,7 +154,7 @@ def load(bin_path=None):
             base = 12 + mlen
             secs = meta.get('sections') or {}
             loaded = {}
-            for key in ('fr', 'he', 'ar', 'en'):
+            for key in ('fr', 'he', 'ar', 'en', 'he_common'):
                 info = secs.get(key)
                 if info and len(info) >= 2:
                     off, sz = int(info[0]), int(info[1])
@@ -158,7 +165,8 @@ def load(bin_path=None):
             _HE = loaded['he']
             _AR = loaded['ar']
             _EN = loaded['en']
-            _STATS = {k: len(loaded[k]) for k in ('fr', 'he', 'ar', 'en')}
+            _HE_COMMON = loaded['he_common']
+            _STATS = {k: len(loaded[k]) for k in ('fr', 'he', 'ar', 'en', 'he_common')}
             _LOADED = True
             return True
         except Exception:
@@ -201,8 +209,20 @@ def strip_hebrew_marks(s):
 def _clean_latin_token(tok):
     if not tok:
         return ''
+    # Ponctuations impossibles en fin de mot latin (ex. "ecu,;" = AZERTY "קבוצת")
+    if _BAD_LAT_TRAIL_RE.search(tok):
+        return ''
+    # Apostrophe finale isolee hors guillemets simples et hors possessif pluriel -s'
+    # (ex. "hure'" = QWERTY "יורק,").
+    if (tok.endswith("'") and not tok.startswith("'")
+            and (len(tok) < 2 or tok[-2].lower() != 's')):
+        return ''
     s = tok.lstrip(_LEAD_PUNCT).rstrip(_TRAIL_PUNCT)
     s = s.replace('\u2019', "'").replace('\u2018', "'")
+    # En francais, seul "ou" avec accent grave ("où", "d'où", "jusqu'où") contient 'ù'.
+    # Tout autre mot avec 'ù' (ex. "tù", "lù", "vù") est une virgule hebraique sur AZERTY.
+    if '\u00f9' in s.lower() and not s.lower().endswith('o\u00f9'):
+        return ''
     return s
 
 
@@ -291,7 +311,7 @@ def has_invalid_hebrew_sofit(tok):
     en debut ou au milieu du mot (signal quasi certain de latin tape en hebreu).
     Exception : deux sofits consecutifs en fin de mot (ex. םף = ':' apres ם)
     sont un artefact connu de ponctuation clavier."""
-    clean = strip_hebrew_marks(tok).strip(_HEB_STRIP_LEAD + _HEB_STRIP_TRAIL)
+    clean = strip_hebrew_marks(tok).lstrip(_HEB_STRIP_LEAD).rstrip(_HEB_STRIP_TRAIL)
     if not clean:
         return False
     he_chars = [ch for ch in clean if '\u05d0' <= ch <= '\u05ea']
@@ -314,8 +334,9 @@ def _he_stem_match(w):
         return False
     if w in _HE or w in _AR:
         return True
-    # Artefact clavier ':' -> 'ף' en fin de mot hebreu valide (ex. "בניינים:" -> "בנייניםף")
-    if len(w) >= 3 and w[-1] == '\u05e3' and (w[:-1] in _HE or w[:-1] in _AR):
+    # Artefact clavier ':' -> 'ף' en fin de mot se terminant deja par une sofit (ex. "בנייניםף")
+    if (len(w) >= 3 and w[-1] == '\u05e3' and w[-2] in _SOFIT_CHARS
+            and (w[:-1] in _HE or w[:-1] in _AR)):
         return True
     # Normaliser la derniere lettre en forme finale si necessaire
     last = w[-1]
@@ -326,11 +347,36 @@ def _he_stem_match(w):
     return False
 
 
+def _is_hebrew_geresh_translit(s):
+    """Vrai si s est une translitteration hebraique valide avec geresh
+    (ג', ז', צ', ץ', ת', ד' — ex. ג'ון, סטרג'ס, פאצ'ינו, מסצ'וסטס, טאץ')."""
+    norm = s.replace('\u05f3', "'")
+    if "'" not in norm or norm.startswith("'"):
+        return False
+    letters = []
+    for idx, ch in enumerate(norm):
+        if ch == "'":
+            if idx == 0 or norm[idx - 1] not in _HEB_GERESH_HOST:
+                return False
+            if idx + 1 < len(norm) and norm[idx + 1] == "'":
+                return False
+        elif '\u05d0' <= ch <= '\u05ea':
+            letters.append(ch)
+        else:
+            return False
+    if len(letters) < 3:
+        return False
+    joined = ''.join(letters)
+    if _he_stem_match(joined):
+        return True
+    return any(ch in _HEB_VOWEL_MATRES for ch in letters)
+
+
 def is_rabbinic_abbrev(tok):
     """Vrai si tok est une abreviation rabbinique (רש"י, רמב"ם, קמ"ל, וכו'...)."""
     if not _LOADED:
         load()
-    s = strip_hebrew_marks(tok or '').strip(_HEB_STRIP_LEAD + _HEB_STRIP_TRAIL)
+    s = strip_hebrew_marks(tok or '').lstrip(_HEB_STRIP_LEAD).rstrip(_HEB_STRIP_TRAIL)
     if not s:
         return False
     norm = s.replace('\u05f4', '"').replace('\u05f3', "'")
@@ -363,15 +409,20 @@ def is_hebrew_word(tok):
         return False
     if has_invalid_hebrew_sofit(tok):
         return False
-    s = strip_hebrew_marks(tok).strip(_HEB_STRIP_LEAD + _HEB_STRIP_TRAIL)
+    s = strip_hebrew_marks(tok).lstrip(_HEB_STRIP_LEAD).rstrip(_HEB_STRIP_TRAIL)
     if not s:
         return False
+    # Prefixe grammatical hebreu + nombre/heure (ex. ב-1979, ב-22, ב-10:30, ל-100)
+    if _HEB_PREFIX_NUM_RE.match(s):
+        return True
     # Trait d'union biblique (maqaf \u05be) ou tiret
     if '\u05be' in s or '-' in s:
         parts = [p for p in re.split(r'[\u05be-]', s) if p]
         return bool(parts) and all(is_hebrew_word(p) for p in parts)
     if '"' in s or '\u05f4' in s or "'" in s or '\u05f3' in s:
         if is_rabbinic_abbrev(s):
+            return True
+        if _is_hebrew_geresh_translit(s):
             return True
         # Retirer guillemets/apostrophes exterieurs eventuels
         s = s.strip('"\'\u05f3\u05f4')
@@ -400,13 +451,30 @@ def is_hebrew_word(tok):
     return False
 
 
+def is_common_hebrew(tok):
+    """Vrai si tok appartient aux mots hebreux tres frequents (departage AZ/QW)."""
+    if not _LOADED:
+        load()
+    if not _HE_COMMON or not tok:
+        return False
+    s = strip_hebrew_marks(tok).lstrip(_HEB_STRIP_LEAD).rstrip(_HEB_STRIP_TRAIL)
+    if not s:
+        return False
+    if s in _HE_COMMON:
+        return True
+    for pref in _HE_PREFIXES[:8]:
+        if len(s) > len(pref) + 1 and s.startswith(pref) and s[len(pref):] in _HE_COMMON:
+            return True
+    return False
+
+
 def is_aramaic_or_rabbinic(tok):
     """Vrai si tok releve specifiquement du lexique arameen/talmudique/rabbinique."""
     if not _LOADED:
         load()
     if is_rabbinic_abbrev(tok):
         return True
-    s = strip_hebrew_marks(tok or '').strip(_HEB_STRIP_LEAD + _HEB_STRIP_TRAIL)
+    s = strip_hebrew_marks(tok or '').lstrip(_HEB_STRIP_LEAD).rstrip(_HEB_STRIP_TRAIL)
     if not s:
         return False
     if s in _AR:
