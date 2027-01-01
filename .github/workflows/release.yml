@@ -42,6 +42,7 @@ jobs:
           python test_lexicon.py
           python test_paste.py
           python test_smart.py
+          python test_configs.py
           python test_lang_packs.py
           python test_ngrams.py
           python test_extension.py

@@ -18,12 +18,19 @@ ou sur votre machine Windows.
 
 ## Fonctionnalités
 
-- **Sélection automatique exacte (Viterbi + dictionnaire hors ligne 938 000 mots)** :
+- **Sélection automatique multi-lignes exacte (Viterbi + dictionnaire hors ligne 938 000 mots)** :
   distingue avec précision ce qui est bien écrit de ce qui ne veut rien dire
-  grâce à un dictionnaire complet **Français / Hébreu / Anglais** embarqué hors ligne,
-  sur texte court, moyen, long ou multi-lignes, dans les deux sens, que le texte
-  précédent soit dans la même langue ou dans une autre (`[bon]+[mauvais]`,
-  `[mauvais]+[bon]`, `[bon]+[mauvais]+[bon]`).
+  grâce à un dictionnaire complet **Français / Hébreu / Anglais** embarqué hors ligne
+  (sans faux positifs sur les fautes d'orthographe ou l'argot), sur texte court, moyen,
+  long ou **multi-lignes** (remonte automatiquement sur les lignes précédentes jusqu'à
+  retrouver du texte dans le bon clavier), dans les deux sens, que le texte précédent
+  soit dans la même langue ou dans une autre (`[bon]+[mauvais]`, `[mauvais]+[bon]`,
+  `[bon]+[mauvais]+[bon]`).
+- **Conversion `QWERTY → Hébreu` et `AZERTY → Hébreu` à 100 % hors ligne** :
+  ponctuation contextuelle fidèle (`:`, `?`, `10:30`, `2024.`, parenthèses AZERTY `à`/`ç`),
+  préfixes hébreux devant marques latines (`ב-WhatsApp`, `וב-Google`, `ה-PDF`),
+  protection des acronymes/noms latins (`PDF`, `(Cu)`, `iOS`, `Pedetes capensis`)
+  et déduction automatique de la disposition physique.
 - **Hébreu biblique, araméen, talmudique et rabbinique** :
   reconnaît et protège le niqqud, les ta'amim, le maqaf (`אֶת־הַשָּׁמַיִם`),
   le *vav* inversif, les préfixes/suffixes araméens (`ד-`, `-א`, `-ין`, `-ייא`…),
@@ -39,7 +46,8 @@ ou sur votre machine Windows.
   est détectée (qui ne modifie jamais votre clavier par défaut).
 - **Raccourci universel en cours de frappe (`Pause` ou `Ctrl+Alt+Espace`)** :
   dans n'importe quelle application Windows (Word, navigateur, WhatsApp,
-  Discord, Bloc-notes…), convertit instantanément uniquement la partie mal tapée
+  Discord, Bloc-notes…), remonte automatiquement sur toutes les lignes mal tapées
+  avant le curseur et convertit instantanément uniquement la partie mal tapée
   **sans rien sélectionner**, tout en restaurant tous les formats de votre presse-papiers.
 - **Langues additionnelles téléchargeables (optionnelles)** : Russe (JCUKEN),
   Arabe (101), Grec, Ukrainien, Allemand (QWERTZ) et Espagnol — non

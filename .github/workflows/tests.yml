@@ -36,6 +36,8 @@ jobs:
         run: python test_lexicon.py
       - name: Moteur de segmentation intelligente (sans selection, parite JS/Python)
         run: python test_smart.py
+      - name: Audit 25 configurations utilisateurs (multi-lignes, fautes, RTL, presse-papiers)
+        run: python test_configs.py
       - name: Packs de langues telechargeables (catalogue, SHA-256, anti-ReDoS)
         run: python test_lang_packs.py
       - name: Detection de lecture (evaluation anti-regression)

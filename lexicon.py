@@ -329,7 +329,7 @@ def has_invalid_hebrew_sofit(tok):
     return False
 
 
-def _he_stem_match(w):
+def _he_stem_match(w, allow_final_norm=False):
     if len(w) < 2:
         return False
     if w in _HE or w in _AR:
@@ -338,12 +338,15 @@ def _he_stem_match(w):
     if (len(w) >= 3 and w[-1] == '\u05e3' and w[-2] in _SOFIT_CHARS
             and (w[:-1] in _HE or w[:-1] in _AR)):
         return True
-    # Normaliser la derniere lettre en forme finale si necessaire
-    last = w[-1]
-    if last in _TO_FINAL:
-        wf = w[:-1] + _TO_FINAL[last]
-        if wf in _HE or wf in _AR:
-            return True
+    # Normaliser la derniere lettre en forme finale uniquement pour un radical
+    # issu d'un decoupage de suffixe arameen (ex. מלכא -> מלכ -> מלך), jamais
+    # sur un mot entier (evite jsp -> חדפ, jpp -> חפפ, brb -> נרנ).
+    if allow_final_norm:
+        last = w[-1]
+        if last in _TO_FINAL:
+            wf = w[:-1] + _TO_FINAL[last]
+            if wf in _HE or wf in _AR:
+                return True
     return False
 
 
@@ -442,11 +445,11 @@ def is_hebrew_word(tok):
     for suf in _AR_SUFFIXES:
         if len(s) > len(suf) + 1 and s.endswith(suf):
             stem = s[:-len(suf)]
-            if _he_stem_match(stem):
+            if _he_stem_match(stem, allow_final_norm=True):
                 return True
             for pref in _HE_PREFIXES[:15]:
                 if len(stem) > len(pref) + 1 and stem.startswith(pref):
-                    if _he_stem_match(stem[len(pref):]):
+                    if _he_stem_match(stem[len(pref):], allow_final_norm=True):
                         return True
     return False
 

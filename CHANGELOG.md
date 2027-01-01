@@ -1,5 +1,19 @@
 # Journal des modifications
 
+## v2.3.0 - 1er janv. 2027
+- **Correction majeure de la sélection automatique multi-lignes (`Pause` / `Ctrl+Alt+Espace`)** :
+  - Remontée arrière progressive ligne par ligne (`LShift+Home` puis `LShift+Up` + `LShift+Home` via `expand_backward_lines` / `should_expand_backward`) : lorsqu'un texte mal tapé déborde sur 2, 3 ou plusieurs lignes (retours à la ligne automatiques ou `Entrée`, y compris listes numérotées `1.`/`2.` ou curseur sur une ligne vide après `Entrée`), l'outil remonte automatiquement jusqu'à rencontrer du texte écrit dans le bon clavier (ou le début du champ) et corrige **l'intégralité du passage mal tapé** tout en préservant intact tout ce qui précède.
+  - Gère correctement les mots invariants en début de ligne lors des inversions `QWERTY ⇄ AZERTY` (`LE`, `LES`, `DE`, `JE`, `VEUX`…) afin de ne pas interrompre la remontée trop tôt.
+- **Conversion `QWERTY → Hébreu` et `AZERTY → Hébreu` portée à 100,0 % hors ligne (80/80 exact)** :
+  - Ponctuation contextuelle fidèle (`smart_hebrew_convert_token` + miroir JS) : préservation de `:` (`10:30`, `תרגום:`, `M` AZERTY → `:`), `?` (`אלוהים?`), `.` après chiffre (`2024.`), parenthèses rangée chiffres AZERTY (`à` → `(`, `ç` → `)`, `çù` → `),`), et préfixes hébreux devant marques latines (`c-WhatsApp` → `ב-WhatsApp`, `uc-Google` → `וב-Google`, `v-PDF` → `ה-PDF`).
+  - Inférence de disposition au niveau du document (`_infer_doc_layout`), traversée continue des jetons neutres dans Viterbi (`1957`, `2014,`, `2019`), protection des acronymes/symboles (`PDF`, `(Cu),`, `(Ag),`, `Pedetes capensis`), translittérations avec *geresh* (`ג'ון`, `סטרג'ס`), préfixes+nombres (`ב-1979`, `ב-10:30`) et lexique hébreu haute fréquence (`he_common`).
+  - Atteint **100,0 % (80/80)** sur le corpus de référence en `AZ→HE` et `QW→HE` (même avec le clavier par défaut inversé), et **99,0 %** en `HE→FR`.
+- **Élimination des faux positifs sur fautes d'orthographe naturelles & durcissement sur 25 configurations utilisateurs** :
+  - Garde-fou structurel anti-faux-positif sur fautes d'orthographe, argot et abréviations SMS (`beug`/`beugs` ne se convertissent plus en `נקוע`, `jsp`/`jpp`/`brb` ne se convertissent plus en pseudo-hébreu à lettre non-finale) ; normalisation finale `_TO_FINAL` restreinte aux radicaux araméens découpés.
+  - Distinction fiable entre vraie sélection multi-lignes finissant par `\r\n` (Word, Chrome, WhatsApp) et copie implicite d'une ligne sans sélection dans les éditeurs de code (`VS Code`, `Cursor`, `Notepad++`).
+  - Repli du curseur adapté **RTL/LTR** (`VK_LEFT` en hébreu, `VK_RIGHT` en latin) quand rien n'est à convertir, isolation complète du thread de surveillance presse-papiers pendant une conversion directe (`_live_lock`, zéro popup fantôme) et délai de restauration presse-papiers renforcé (`160 ms`) pour Electron/Office.
+  - Nouvelle suite automatisée **`test_configs.py`** validant **25 configurations utilisateurs réelles** en CI (Linux + Windows).
+
 ## v2.2.0 - 31 déc. 2026
 - **Dictionnaire hors ligne complet Français / Hébreu / Araméen / Anglais (`lexicon.bin` + `lexicon.py` + filtres de Bloom JS)** :
   - Plus de **938 000 formes fléchies exactes** embarquées hors ligne (~607 Ko compressés, 0 % de faux positifs) : 351 000 formes françaises (élisions `j'ai`/`qu'il`/`c'est`, accents, traits d'union), 468 000 formes hébraïques, 118 000 formes anglaises et un lexique dédié **araméen, biblique, mishnique, talmudique et rabbinique**.

@@ -620,6 +620,160 @@ def detect_text(text, models, fix_mod, default_layout=DEFAULT_LAYOUT):
             'kind': kind, 'is_latin_inversion': False}
 
 
+_LINE_COPY_EDITORS = frozenset((
+    'code.exe', 'cursor.exe', 'windsurf.exe', 'devenv.exe',
+    'sublime_text.exe', 'pycharm64.exe', 'idea64.exe', 'webstorm64.exe',
+    'notepad++.exe',
+))
+_LATIN_DIFF_CHARS = frozenset('aqwzmAQWZM\u00e9\u00e8\u00e7\u00e0\u00f9\u00c9\u00c8\u00c7\u00c0\u00d9')
+MAX_BACKWARD_LINES = 15
+MAX_BACKWARD_CHARS = 4000
+
+
+def is_real_selection(cand, proc_name='', selection_only=False):
+    """Distingue une vraie selection utilisateur du Ctrl+C sans selection des
+    editeurs de code (ex. VS Code copie la ligne entiere + '\\r\\n')."""
+    if not cand:
+        return False
+    if selection_only:
+        return True
+    if not cand.endswith(('\n', '\r')):
+        return True
+    # Une selection multi-lignes se terminant par \\n contient un saut de ligne interne.
+    inner = cand.rstrip('\r\n')
+    if '\n' in inner or '\r' in inner:
+        return True
+    # Hors editeurs de code a copie-de-ligne implicite (Chrome, Word, WhatsApp, Notepad),
+    # une selection se terminant par \\n est une vraie selection (ex. triple-clic).
+    return (proc_name or '').lower() not in _LINE_COPY_EDITORS
+
+
+def collapse_caret_vk(text, fix_mod):
+    """Rend la fleche qui replie une selection arriere (Shift+Home / Shift+Up)
+    sur la fin logique ou se trouvait le curseur (Gauche en RTL hebreu, Droite en LTR)."""
+    if text and fix_mod is not None:
+        try:
+            if fix_mod.autodir(text) == 'toFr':
+                return VK_LEFT
+        except Exception:
+            pass
+    return VK_RIGHT
+
+
+def should_expand_backward(text, models, fix_mod, default_layout=DEFAULT_LAYOUT, packs=None):
+    """Indique si la selection arriere automatique doit remonter a la ligne precedente.
+
+    Retourne (need_expand, is_weak_hop) :
+      - True quand la ligne courante est vide (Entree apres texte mal tape), ou
+        commence par des mots mal tapes (le bloc mal tape a pu commencer avant),
+        ou commence uniquement par des mots invariants QWERTY/AZERTY (LE, LES, DE...)
+        devant une inversion latine, ou ne contient qu'un seul mot court isole.
+      - False des qu'on a atteint en tete du texte authentique ecrit dans le bon clavier.
+    """
+    if not text or not text.strip():
+        return True, True
+    se = _import_sibling('smart_engine')
+    if se is None:
+        return False, False
+    res = se.smart_convert(text, models, fix_mod, default_layout, packs=packs, explicit=True)
+
+    # Extraire les jetons non-neutres (ignorer puces/numeros "1.", "2.", "-", "*")
+    tokens, _ = se._tokenize(text)
+    non_neutral = [
+        (tok, se._token_script(tok, packs))
+        for _ws, tok, _st, _en in tokens
+        if se._token_script(tok, packs) != 'neutral'
+    ]
+    if not non_neutral:
+        return True, True
+
+    if not res.get('changed'):
+        # 2+ mots valides sans rien a convertir -> deja dans le bon clavier, stopper.
+        if len(non_neutral) >= 2:
+            return False, False
+        # 1 seul mot court en debut de ligne (ex. mot isole ou faux-ami "go"/"le" apres
+        # un retour a la ligne) : verifier 1-2 lignes au-dessus au cas ou.
+        return True, True
+
+    # Le texte contient une conversion : verifier les mots conserves AVANT le premier
+    # segment converti (en ignorant les marqueurs de liste / nombres neutres).
+    lead_kept = []
+    for seg in res.get('segments', ()):
+        if seg.get('changed'):
+            break
+        if seg.get('kind') == 'ws':
+            continue
+        for tok in seg.get('orig', '').split():
+            if se._token_script(tok, packs) != 'neutral':
+                lead_kept.append(tok)
+
+    if not lead_kept:
+        # Le tout premier mot non-neutre est mal tape -> continuer a remonter !
+        return True, False
+
+    if res.get('is_latin_inversion'):
+        # En QWERTY <-> AZERTY, des mots comme "LE", "LES", "DE", "JE", "VEUX" sont
+        # invariants : ne stopper que lorsqu'un mot conserve prouve le bon clavier
+        # (contient a/q/w/z/m/accents) ou qu'au moins 4 mots valides precedent.
+        has_diff = any(any(ch in _LATIN_DIFF_CHARS for ch in w) for w in lead_kept)
+        if not has_diff and len(lead_kept) < 4:
+            return True, False
+        return False, False
+
+    # En Hebreu <-> Latin : un unique mot court faux-ami en tete (ex. "go", "do", "to",
+    # "guns") qui se convertit aussi dans la cible peut encore appartenir a la phrase.
+    if len(lead_kept) == 1 and len(lead_kept[0]) <= 4 and lead_kept[0].islower():
+        pk = res.get('primary_kind') or ''
+        lay = res.get('detected_layout') or default_layout
+        lex = _import_sibling('lexicon')
+        if lex is not None and pk in ('azerty_to_he', 'qwerty_to_he'):
+            cand = se.smart_hebrew_convert_token(lead_kept[0], lay, fix_mod, 0.0)
+            if lex.is_hebrew_word(cand):
+                return True, False
+
+    # On a atteint du vrai texte ecrit dans le bon clavier avant le bloc mal tape : STOP.
+    return False, False
+
+
+def expand_backward_lines(initial_text, step_up_fn, models, fix_mod,
+                          default_layout=DEFAULT_LAYOUT, packs=None,
+                          max_lines=MAX_BACKWARD_LINES,
+                          max_chars=MAX_BACKWARD_CHARS):
+    """Remonte ligne par ligne tant que la tete de selection est encore mal tapee,
+    et s'arrete des qu'on atteint le debut du champ ou du texte ecrit dans le bon clavier.
+
+    step_up_fn() etend la selection d'une ligne vers le haut et renvoie le texte
+    selectionne complet (ou None/identique si le haut du champ est atteint).
+    Retourne (captured_text, steps_taken).
+    """
+    captured = initial_text or ''
+    steps = 0
+    weak_hops = 0
+    se = _import_sibling('smart_engine')
+    while steps < max_lines and len(captured) < max_chars:
+        need, is_weak = should_expand_backward(
+            captured, models, fix_mod, default_layout, packs)
+        if not need:
+            break
+        if is_weak and weak_hops >= 2:
+            break
+        nxt = step_up_fn()
+        steps += 1
+        if not nxt or nxt == captured or len(nxt) <= len(captured):
+            break
+        captured = nxt
+        if se is not None:
+            r = se.smart_convert(captured, models, fix_mod, default_layout,
+                                 packs=packs, explicit=True)
+            if r.get('changed'):
+                weak_hops = 0
+            else:
+                weak_hops += 1
+        else:
+            weak_hops += 1
+    return captured, steps
+
+
 def compute_live_replacement(core_text, models, fix_mod, default_layout=DEFAULT_LAYOUT,
                              packs=None, selection_only=False, used_line_select=False):
     """Calcule le remplacement intelligent pour la conversion directe (Pause /
@@ -628,13 +782,13 @@ def compute_live_replacement(core_text, models, fix_mod, default_layout=DEFAULT_
     - Utilise smart_engine (Viterbi + dictionnaire FR/HE/Arameen/EN) pour isoler
       exactement les mots mal tapes sans toucher aux mots valides.
     - En mode selection automatique (used_line_select=True), ne force JAMAIS la
-      conversion d'un mot court deja valide dans le dictionnaire (ex. "oui", "שלום").
+      conversion d'un mot court deja valide ou produisant du charabia hors dictionnaire.
     - En selection manuelle explicite (selection_only=True ou not used_line_select),
       force la conversion si le moteur intelligent n'a rien detecte.
 
     Retourne (out_core_or_None, label, res_dict).
     """
-    import smart_engine
+    smart_engine = _import_sibling('smart_engine')
     res = smart_engine.smart_convert(
         core_text, models, fix_mod, default_layout,
         packs=packs, explicit=True)
@@ -646,16 +800,25 @@ def compute_live_replacement(core_text, models, fix_mod, default_layout=DEFAULT_
 
     letters_n = sum(1 for ch in core_text if ch.isalpha())
     allow_fallback = selection_only or (not used_line_select)
-    if not allow_fallback and letters_n <= 3 and letters_n >= 2:
+    if not allow_fallback and 2 <= letters_n <= 3 and len(core_text.split()) == 1:
         # En auto-selection, ne forcer un mot tres court que s'il n'est PAS valide
-        try:
-            import lexicon
+        # ET que la conversion produit reellement un mot valide du dictionnaire.
+        lex = _import_sibling('lexicon')
+        if lex is not None:
             tok = core_text.strip()
-            if not (lexicon.is_french_word(tok) or lexicon.is_english_word(tok)
-                    or lexicon.is_hebrew_word(tok)):
-                allow_fallback = True
-        except Exception:
-            allow_fallback = False
+            if not (lex.is_french_word(tok) or lex.is_english_word(tok)
+                    or lex.is_hebrew_word(tok)):
+                layout = normalize_layout(default_layout)
+                direction = fix_mod.autodir(core_text)
+                to_french = direction == 'toFr'
+                if to_french:
+                    fb_test = convert_for_layout(tok, layout, 'toFr', fix_mod)
+                    if lex.classify_latin(fb_test) is not None:
+                        allow_fallback = True
+                else:
+                    fb_test = smart_engine.smart_hebrew_convert_token(tok, layout, fix_mod, 0.0)
+                    if lex.is_common_hebrew(fb_test):
+                        allow_fallback = True
 
     if allow_fallback and letters_n >= 1:
         layout = normalize_layout(default_layout)
@@ -1625,6 +1788,9 @@ class Watcher:
             self.worker_event.clear()
             if self.worker_stop.is_set():
                 break
+            live_lock = getattr(self, '_live_lock', None)
+            if live_lock is not None and live_lock.locked():
+                continue
             try:
                 u32, _ = _win32()
                 seq = u32.GetClipboardSequenceNumber()
@@ -2055,14 +2221,16 @@ class Watcher:
                 return
             out = None
             label = ''
+            res = None
             try:
-                import smart_engine
-                res = smart_engine.smart_convert(
-                    src, self.models, self.fix, self.default_layout,
-                    packs=self._get_packs(), explicit=True)
-                if res.get('changed') and res.get('text'):
-                    out = res['text']
-                    label = res.get('label') or ''
+                smart_engine = _import_sibling('smart_engine')
+                if smart_engine is not None:
+                    res = smart_engine.smart_convert(
+                        src, self.models, self.fix, self.default_layout,
+                        packs=self._get_packs(), explicit=True)
+                    if res.get('changed') and res.get('text'):
+                        out = res['text']
+                        label = res.get('label') or ''
             except Exception:
                 out = None
             if not out:
@@ -2242,10 +2410,11 @@ class Watcher:
           - selection_only=True : convertit uniquement la selection courante
             (ne deplace jamais le curseur, ne fait jamais Shift+Home).
           - selection_only=False : si un texte est selectionne, le convertit ;
-            sinon selectionne du curseur au debut de la ligne (LShift+Home
-            avec KEYEVENTF_EXTENDEDKEY + wScan), analyse le bien/mal ecrit
-            et remplace uniquement la partie mal tapee.
-        Preserves les formats non-texte du presse-papiers et exclut les
+            sinon selectionne du curseur vers l'arriere (LShift+Home puis
+            remontee progressive LShift+Up + LShift+Home sur les lignes
+            precedentes jusqu'a atteindre du texte ecrit dans le bon clavier),
+            analyse le bien/mal ecrit et remplace uniquement la partie mal tapee.
+        Preserve les formats non-texte du presse-papiers et exclut les
         gestionnaires de mots de passe ainsi que l'envoi de Ctrl+C dans les
         terminaux (evite SIGINT).
         """
@@ -2290,6 +2459,7 @@ class Watcher:
 
             captured = ''
             used_line_select = False
+            packs = self._get_packs()
 
             # Etape 1 : copier la selection actuelle (Ctrl+C fiable avec LControl + wScan).
             seq0 = u32.GetClipboardSequenceNumber()
@@ -2300,34 +2470,54 @@ class Watcher:
                     cand = clip_get()
                 except Exception:
                     cand = ''
-                if cand:
-                    if selection_only or not cand.endswith(('\n', '\r')):
-                        captured = cand
+                if is_real_selection(cand, proc, selection_only):
+                    captured = cand
 
-            # Etape 2 : en mode auto_select, si aucune selection -> LShift+Home (EXTENDEDKEY).
+            # Etape 2 : en mode auto_select, si aucune selection -> LShift+Home, puis
+            # remontee progressive ligne par ligne (LShift+Up + LShift+Home) tant que
+            # le debut de la zone capturee est encore mal tape (ou ligne vide apres Entree).
             if not captured and not selection_only:
                 used_line_select = True
                 self._send_chord(VK_LSHIFT, VK_HOME)
-                time.sleep(0.050)
+                time.sleep(0.045)
                 seq_before = u32.GetClipboardSequenceNumber()
                 self._send_chord(VK_LCONTROL, VK_C)
-                seq2 = self._wait_clip_seq(seq_before, timeout=0.24)
+                seq2 = self._wait_clip_seq(seq_before, timeout=0.22)
                 if seq2 != seq_before:
                     try:
                         captured = clip_get()
                     except Exception:
                         captured = ''
 
+                def _step_up_line():
+                    self._send_chord(VK_LSHIFT, VK_UP)
+                    time.sleep(0.030)
+                    self._send_chord(VK_LSHIFT, VK_HOME)
+                    time.sleep(0.040)
+                    sb = u32.GetClipboardSequenceNumber()
+                    self._send_chord(VK_LCONTROL, VK_C)
+                    s_after = self._wait_clip_seq(sb, timeout=0.20)
+                    if s_after != sb:
+                        try:
+                            return clip_get()
+                        except Exception:
+                            return None
+                    return None
+
+                captured, _expanded = expand_backward_lines(
+                    captured, _step_up_line, self.models, self.fix,
+                    self.default_layout, packs=packs)
+
             if not captured or not captured.strip():
                 if used_line_select:
-                    self._send_tap(VK_RIGHT)
+                    self._send_tap(collapse_caret_vk(captured, self.fix))
                 self._restore_clipboard(saved_clip, clip_set, saved_snap, clip_restore)
                 msg = ('S\u00e9lectionnez d\u2019abord un texte'
-                       if selection_only else 'Aucun texte d\u00e9tect\u00e9 sur la ligne')
+                       if selection_only else 'Aucun texte d\u00e9tect\u00e9 avant le curseur')
                 self.queue.put(('toast', 'Rien \u00e0 convertir', msg, anchor))
                 return
 
-            # Conserver un eventuel retour a la ligne final ajoute par Word.
+            # Conserver un eventuel retour a la ligne final ajoute par Word ou Entree.
             trail_nl = ''
             core_text = captured
             if core_text.endswith('\r\n'):
@@ -2340,7 +2530,7 @@ class Watcher:
             # Etape 3 : analyse intelligente (Viterbi + dictionnaire FR/HE/Arameen/EN + packs).
             out_core, label, res = compute_live_replacement(
                 core_text, self.models, self.fix, self.default_layout,
-                packs=self._get_packs(), selection_only=selection_only,
+                packs=packs, selection_only=selection_only,
                 used_line_select=used_line_select)
 
             if out_core and out_core != core_text:
@@ -2356,7 +2546,7 @@ class Watcher:
                     self.proposal = None
                 time.sleep(0.025)
                 self._send_chord(VK_LCONTROL, VK_V)
-                time.sleep(0.110)
+                time.sleep(0.160)
                 self._restore_clipboard(saved_clip, clip_set, saved_snap, clip_restore)
                 detail = label
                 if res.get('kept_words', 0) > 0 and res.get('converted_words', 0) > 0:
@@ -2366,7 +2556,7 @@ class Watcher:
                 self.queue.put(('toast', title, detail, anchor))
             else:
                 if used_line_select:
-                    self._send_tap(VK_RIGHT)
+                    self._send_tap(collapse_caret_vk(captured, self.fix))
                 self._restore_clipboard(saved_clip, clip_set, saved_snap, clip_restore)
                 self.queue.put(('toast', 'Texte d\u00e9j\u00e0 bien \u00e9crit',
                                 'Aucune faute de clavier d\u00e9tect\u00e9e', anchor))
@@ -2374,6 +2564,15 @@ class Watcher:
             diag_log('live_typing_error', str(e))
             self.self_set_text = None
         finally:
+            try:
+                u32_f, _ = _win32()
+                seq_end = u32_f.GetClipboardSequenceNumber()
+                with self._state_lock:
+                    self.pending_seq = seq_end
+                    self.handled_seq = seq_end
+                    self.proposal = None
+            except Exception:
+                pass
             self._live_lock.release()
 
     def _convert_live_typing_async(self, selection_only=False):

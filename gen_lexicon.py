@@ -108,6 +108,12 @@ CURATED_FR = (
     'oui', 'non', 'ouais', 'ben', 'bref', 'bof', 'cool', 'super', 'genial',
     'nickel', 'top', 'pro', 'publiable', 'booste', 'fiable', 'parfaite',
     'parfait', 'quasi', 'quasiment', 'exacte', 'exact', 'special', 'speciale',
+    'beug', 'beugs', 'beugue', 'beuguer', 'bug', 'bugs', 'bugue', 'buguer',
+    'wesh', 'chelou', 'kiff', 'kiffe', 'kiffer', 'meuf', 'reuf', 'keuf',
+    'teuf', 'clope', 'ptdr', 'jsp', 'jpp', 'osef', 'oklm', 'sah', 'mdr',
+    'tkt', 'dsl', 'bcp', 'stp', 'svp', 'rdv', 'bjr', 'bsr', 'slt', 'mrc',
+    'insta', 'snap', 'tiktok', 'chatgpt', 'claude', 'gemini', 'discord',
+    'slack', 'teams', 'notion', 'vscode', 'notepad', 'word', 'excel',
 )
 
 CURATED_EN = (
@@ -121,6 +127,10 @@ CURATED_EN = (
     'emails', 'offline', 'online', 'webview', 'installer', 'browser',
     'extension', 'popup', 'hotkey', 'hotkeys', 'hello', 'world', 'thanks',
     'please', 'sorry', 'okay', 'yeah', 'yep', 'nope', 'berklee',
+    'bro', 'dude', 'lol', 'lmao', 'omg', 'wtf', 'idk', 'brb', 'fyi', 'asap',
+    'thx', 'pls', 'plz', 'gonna', 'wanna', 'gotta', 'kinda', 'sorta',
+    'nah', 'meh', 'huh', 'whoa', 'yay', 'oops', 'hmm', 'ugh', 'haha', 'hehe',
+    'chatgpt', 'claude', 'gemini', 'discord', 'slack', 'teams', 'notion',
 )
 
 # Mots hebreux courts (2 lettres) authentiques
@@ -273,7 +283,7 @@ _ARAMAIC_RABBINIC_RAW = (
     'אוקיי סבבה יאללה וואלה בטח לגמרי וואטסאפ אינסטגרם טלגרם גוגל יוטיוב '
     'פייסבוק אייפון אייפד מייל אימייל אפליקציה סמארטפון לפטופ '
     'ניו יורק תל אביב חיפה אילת אשדוד נתניה רעננה הרצליה מודיעין רחובות '
-    'פדט ברט'
+    'פדט ברט ביוש תכלס דוגרי פאדיחה באסה מגניב חבלז'
 )
 
 # Mots hebreux tres frequents (departage AZERTY vs QWERTY et collisions faux-amis)
@@ -283,7 +293,7 @@ HE_COMMON_RAW = (
     'אני אתה את הוא היא אנחנו אתם אתן הם הן שלי שלך שלו שלה שלנו שלהם '
     'זה זאת אלה אלו הזה הזאת כאן שם פה איפה מתי למה איך כמה מי מה איזה '
     'אשר כי אבל גם אם או עם על אל של את בין עד לפני אחרי תוך מול אצל '
-    'בלי כמו רק כבר עוד יש אין לא כן היה הייתה היו יהיה תהיה להיות '
+    'בלי כמו רק כבר עוד יש אין לא כן היה הייתה היו יהיה תהיה להיות אפשר '
     'רוצה צריך יכול יודע חושב אומר עושה הולך בא עומד יושב רואה שומע '
     'מדבר כותב קורא עובד לומד אוהב שולח מקבל לוקח נותן חוזר מגיע מתחיל '
     'מסיים בראש בשנת משנת קבוצת בשר לחם מים חלב יין בית עיר ארץ עולם '

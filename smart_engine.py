@@ -827,8 +827,39 @@ def _has_boundary_between(tokens, idx):
     return False
 
 
+_IMPOSSIBLE_LAT_CLUSTER_RE = re.compile(
+    r'(?:^|[^a-z])(?:[bcdfghjklmnpqrstvwxz]{3,})'
+    r'|[bcdfghjklmnpqrstvwxz]{4,}'
+    r'|q(?![u])'
+    r'|[aeiouy]{4,}'
+    r'|(?:^|[aeiouy])(?:[jkvxw]{2}|[bdgptk][fvhjkwxz]|c[xzkjw]'
+    r'|v[bcdfghjklmnpqrstvwxz]|x[bcdfghjklmnprstvwxz])',
+    re.I,
+)
+
+
+def _is_pronounceable_latin(tok):
+    """Vrai si tok ressemble a un mot/faute d'orthographe/argot latin prononcable
+    (ex. 'beug', 'tappe', 'plouf', 'bluf') plutot qu'a de l'hebreu tape en latin
+    (ex. 'qkuo', 'kfuko', 'cxsr', 'xkhjv', ';usv', ',usv')."""
+    if not tok:
+        return False
+    # Ne pas retirer ',' ou ';' en tete (ce sont des lettres hebraiques en QW/AZ)
+    clean = tok.lstrip('([{"\u00ab\u201c\u201e').rstrip('.,!?)]}"\u00bb\u201d')
+    if len(clean) < 3 or not all(ch.isalpha() and ord(ch) < 0x0250 for ch in clean):
+        return False
+    low = lexicon.fold_latin(clean)
+    if not any(v in low for v in 'aeiou'):
+        return False
+    if _IMPOSSIBLE_LAT_CLUSTER_RE.search(low):
+        return False
+    vowels = sum(1 for c in low if c in 'aeiouy')
+    return (vowels / len(low)) >= 0.25
+
+
 def _verify_span(tokens, s, e, state, em_info, models, fix_mod, packs, explicit,
-                 in_doc_context=False):
+                 in_doc_context=False, kept_lat_total=0, has_kept_before=False,
+                 has_kept_after=False):
     """Valide une tranche convertie par Viterbi (garantit zero faux positif).
 
     Retourne (s_trim, e_trim, conv_text, gain) ou None si la tranche est rejetee.
@@ -879,7 +910,7 @@ def _verify_span(tokens, s, e, state, em_info, models, fix_mod, packs, explicit,
     if conv_text == orig_text or changed_tokens == 0 or changed_letters == 0:
         return None
 
-    # Compter aussi les lettres produites par la conversion (ex. ",usv" = 4 lettres "תודה")
+    # Compter aussi les lettres produites par la conversion (ex. ",usv" = 4 lettres)
     eff_letters = max(total_letters, _count_letters(conv_text))
 
     # Pour les packs optionnels, valider au niveau de la tranche entiere par le modele du pack
@@ -910,8 +941,7 @@ def _verify_span(tokens, s, e, state, em_info, models, fix_mod, packs, explicit,
     # - Si le meme etat est deja fortement valide ailleurs dans la phrase (in_doc_context,
     #   ex. "vao" avant "iOS", "fxm" entre "(Cu)," et "(Ag),"), accepter des 2 lettres.
     # - Sinon, autoriser un mot de 3 lettres uniquement si la source n'est pas valide,
-    #   que la cible est un mot hebreu tres frequent (ex. "cyj" -> "בטח", "njr" -> "מחר")
-    #   et que le gain est massif (>= 6.0).
+    #   que la cible est un mot hebreu tres frequent (ex. "cyj", "njr") et gain >= 6.0.
     if not explicit and not in_doc_context and eff_letters < 4:
         common_3_ok = (
             eff_letters == 3
@@ -955,6 +985,22 @@ def _verify_span(tokens, s, e, state, em_info, models, fix_mod, packs, explicit,
     # Au moins un mot valide recupere dans le dictionnaire
     if orig_valid_n > conv_valid_n:
         return None
+
+    # Garde-fou anti-faux-positif sur fautes d'orthographe / argot / noms inconnus :
+    # Un seul mot latin isole et prononcable (ex. "beug", "bluf", "tappe") au milieu
+    # d'un texte latin valide (kept_lat_total >= 2) ne doit jamais etre converti en
+    # mot hebreu rare (non-frequent) comme "נקוע".
+    if ((e - s) == 1 and not in_doc_context and state in ('az_to_he', 'qw_to_he')):
+        if not lexicon.is_common_hebrew(conv_text):
+            if _is_pronounceable_latin(orig_text) and (
+                (has_kept_before and has_kept_after) or kept_lat_total >= 2
+            ):
+                return None
+            # Hors contexte documentaire, un mot isole de 2-3 lettres purement
+            # alphabetique (ex. "brb", "jsp", "sah") ne doit se convertir en hebreu
+            # que s'il s'agit d'un mot hebreu frequent ou d'une ponctuation-lettre.
+            if eff_letters <= 3 and _count_letters(conv_text) <= total_letters:
+                return None
 
     # Si un seul mot tres court (2-3 lettres) hors contexte documentaire :
     # exiger un gain tres net et que le mot d'origine ne soit PAS valide.
@@ -1140,25 +1186,50 @@ def smart_convert(text, models, fix_mod, default_layout=paste_watch.DEFAULT_LAYO
         raw_spans.append((i, j, st))
         i = j
 
-    # Comptabiliser l'evidence globale par etat dans le document (pour ne pas rejeter
-    # un mot de 2-3 lettres valide separe du reste de sa phrase par "iOS" ou "(Cu),").
-    doc_state_letters = {}
-    for s, e, st in raw_spans:
+    # Compter les mots latins valides conserves pour proteger les fautes isolees
+    kept_lat_total = sum(
+        1 for idx in range(n)
+        if path[idx] == 'keep' and scripts[idx] == 'lat' and em_info[idx]['keep'][2]
+    )
+    non_neutral_total = sum(1 for sc in scripts if sc not in ('neutral', 'skip'))
+
+    # Comptabiliser l'evidence globale par etat dans le document : exiger au moins
+    # une tranche contigue >= 2 mots OU la majorite du document (evite que 2-3 fautes
+    # isolees comme "beug" dans un paragraphe francais debloquent "beugs").
+    doc_state_strong = {}
+    doc_state_words = {}
+    for span_idx, (s, e, st) in enumerate(raw_spans):
         if st == 'keep':
             continue
-        ver0 = _verify_span(tokens, s, e, st, em_info, models, fix_mod, packs, explicit,
-                            in_doc_context=False)
+        hb = span_idx > 0 and raw_spans[span_idx - 1][2] == 'keep'
+        ha = span_idx + 1 < len(raw_spans) and raw_spans[span_idx + 1][2] == 'keep'
+        ver0 = _verify_span(
+            tokens, s, e, st, em_info, models, fix_mod, packs, explicit,
+            in_doc_context=False, kept_lat_total=kept_lat_total,
+            has_kept_before=hb, has_kept_after=ha)
         if ver0 is not None:
-            doc_state_letters[st] = doc_state_letters.get(st, 0) + _count_letters(ver0[2])
+            vs0, ve0, conv0, _g0 = ver0
+            w_cnt = sum(1 for idx in range(vs0, ve0)
+                        if scripts[idx] not in ('neutral', 'skip'))
+            doc_state_words[st] = doc_state_words.get(st, 0) + w_cnt
+            if w_cnt >= 2 and _count_letters(conv0) >= 4:
+                doc_state_strong[st] = True
 
     plan = []  # liste de (start, end, res_or_None)
-    for s, e, st in raw_spans:
+    for span_idx, (s, e, st) in enumerate(raw_spans):
         if st == 'keep':
             plan.append((s, e, None))
             continue
-        has_doc_ctx = doc_state_letters.get(st, 0) >= 4
-        ver = _verify_span(tokens, s, e, st, em_info, models, fix_mod, packs, explicit,
-                           in_doc_context=has_doc_ctx)
+        hb = span_idx > 0 and raw_spans[span_idx - 1][2] == 'keep'
+        ha = span_idx + 1 < len(raw_spans) and raw_spans[span_idx + 1][2] == 'keep'
+        has_doc_ctx = (
+            doc_state_strong.get(st, False)
+            or (non_neutral_total > 0 and doc_state_words.get(st, 0) * 2 >= non_neutral_total)
+        )
+        ver = _verify_span(
+            tokens, s, e, st, em_info, models, fix_mod, packs, explicit,
+            in_doc_context=has_doc_ctx, kept_lat_total=kept_lat_total,
+            has_kept_before=hb, has_kept_after=ha)
         if ver is None:
             plan.append((s, e, None))
             continue
