@@ -5,88 +5,113 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://28-create.github.io https://raw.githubusercontent.com http://127.0.0.1:*">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Convertisseur de clavier Français ⇄ Hébreu (AZERTY / QWERTY), 100 % local.">
-<meta name="theme-color" content="#f6f7f9">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E  %3Cdefs%3E    %3ClinearGradient id=%22ckg%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E      %3Cstop offset=%220%22 stop-color=%22%232563EB%22/%3E      %3Cstop offset=%221%22 stop-color=%22%234F46E5%22/%3E    %3C/linearGradient%3E  %3C/defs%3E  %3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22url(%23ckg)%22/%3E  %3Crect x=%2212%22 y=%2216%22 width=%2240%22 height=%2232%22 rx=%227%22 fill=%22%23FFFFFF%22/%3E  %3Ctext x=%2232%22 y=%2239%22 text-anchor=%22middle%22 font-family=%22system-ui,'Segoe UI',Arial,sans-serif%22 font-size=%2221%22 font-weight=%22bold%22 fill=%22%232563EB%22%3EAא%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#f5f7fb">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E  %3Cdefs%3E    %3ClinearGradient id=%22ckg%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E      %3Cstop offset=%220%22 stop-color=%22%231D4ED8%22/%3E      %3Cstop offset=%221%22 stop-color=%22%232563EB%22/%3E    %3C/linearGradient%3E  %3C/defs%3E  %3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22url(%23ckg)%22/%3E  %3Crect x=%2211%22 y=%2215%22 width=%2242%22 height=%2234%22 rx=%228%22 fill=%22%23FFFFFF%22/%3E  %3Ctext x=%2232%22 y=%2239%22 text-anchor=%22middle%22 font-family=%22system-ui,'Segoe UI',Arial,sans-serif%22 font-size=%2221%22 font-weight=%22bold%22 fill=%22%231D4ED8%22%3EAא%3C/text%3E%3C/svg%3E">
 <title>Convertisseur Clavier Français ⇄ Hébreu (AZERTY / QWERTY)</title>
 <style>
   :root {
     color-scheme: light;
-    --bg: #f6f7f9;
+    --bg: #f5f7fb;
     --card: #ffffff;
-    --surface: #fafbfc;
-    --out-bg: #f3f5f8;
-    --text: #111827;
-    --muted: #556070;
-    --border: #e2e6ee;
-    --border-strong: #cbd2df;
-    --accent: #2563eb;
-    --accent-hover: #1d4ed8;
-    --accent-soft: rgba(37, 99, 235, .10);
-    --accent-softer: rgba(37, 99, 235, .055);
+    --surface: #f8fafd;
+    --out-bg: #eef2f7;
+    --text: #0f172a;
+    --muted: #4b5565;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --accent: #1d4ed8;
+    --accent-hover: #1e40af;
+    --accent-soft: rgba(29, 78, 216, .10);
+    --accent-softer: rgba(29, 78, 216, .055);
     --success: #047857;
     --success-soft: rgba(4, 120, 87, .10);
     --danger: #b91c1c;
     --danger-soft: rgba(185, 28, 28, .10);
-    --shadow: 0 24px 64px rgba(15, 23, 42, .18);
-    --card-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 8px 24px -16px rgba(15, 23, 42, .16);
-    --radius: 16px;
+    --shadow: 0 24px 64px rgba(15, 23, 42, .18), 0 2px 8px rgba(15, 23, 42, .06);
+    --card-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 12px 32px -14px rgba(15, 23, 42, .12);
+    --elev-shadow: 0 2px 6px rgba(15, 23, 42, .08), 0 1px 2px rgba(15, 23, 42, .04);
+    --radius: 18px;
     --radius-sm: 10px;
+    --mono: "Cascadia Mono", "Cascadia Code", "SF Mono", ui-monospace, Consolas, monospace;
   }
   html[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #0c1017;
-    --card: #131924;
-    --surface: #101520;
-    --out-bg: #182030;
-    --text: #f3f4f6;
-    --muted: #9aa4b5;
-    --border: #232d3f;
-    --border-strong: #33415a;
-    --accent: #93c5fd;
-    --accent-hover: #bfdbfe;
-    --accent-soft: rgba(147, 197, 253, .14);
-    --accent-softer: rgba(147, 197, 253, .07);
+    --bg: #0b111d;
+    --card: #121a2a;
+    --surface: #0f1624;
+    --out-bg: #182235;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --border: #1e2a3f;
+    --border-strong: #31415c;
+    --accent: #60a5fa;
+    --accent-hover: #93c5fd;
+    --accent-soft: rgba(96, 165, 250, .14);
+    --accent-softer: rgba(96, 165, 250, .075);
     --success: #34d399;
-    --success-soft: rgba(52, 211, 153, .13);
-    --danger: #fca5a5;
-    --danger-soft: rgba(252, 165, 165, .13);
-    --shadow: 0 28px 72px rgba(0, 0, 0, .65);
-    --card-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 28px -16px rgba(0, 0, 0, .7);
+    --success-soft: rgba(52, 211, 153, .14);
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, .14);
+    --shadow: 0 28px 72px rgba(0, 0, 0, .68), 0 2px 10px rgba(0, 0, 0, .4);
+    --card-shadow: 0 1px 2px rgba(0, 0, 0, .42), 0 16px 36px -18px rgba(0, 0, 0, .75);
+    --elev-shadow: 0 2px 8px rgba(0, 0, 0, .45);
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body {
-    font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-family: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
     background: var(--bg);
+    background-image: radial-gradient(ellipse 90% 420px at 50% -140px, var(--accent-softer), transparent 72%);
+    background-attachment: fixed;
     color: var(--text);
     margin: 0;
     min-height: 100vh;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
+  body.modal-open { overflow: hidden; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  /* 1. Minimal native-style top header */
+  /* Thin refined scrollbars */
+  textarea::-webkit-scrollbar,
+  .out::-webkit-scrollbar,
+  .panel-body::-webkit-scrollbar,
+  .modal-body::-webkit-scrollbar { width: 7px; height: 7px; }
+  textarea::-webkit-scrollbar-thumb,
+  .out::-webkit-scrollbar-thumb,
+  .panel-body::-webkit-scrollbar-thumb,
+  .modal-body::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+  textarea::-webkit-scrollbar-track,
+  .out::-webkit-scrollbar-track,
+  .panel-body::-webkit-scrollbar-track,
+  .modal-body::-webkit-scrollbar-track { background: transparent; }
+
+  /* 1. Sticky frosted native top header */
   .appbar {
-    background: var(--card);
+    position: sticky; top: 0; z-index: 20;
+    background: color-mix(in srgb, var(--card) 86%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
   }
   .appbar-inner {
-    max-width: 1080px; margin: 0 auto; padding: 0 1.25rem; height: 60px;
-    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    max-width: 1120px; margin: 0 auto; padding: 0 1.25rem; height: 60px;
+    display: flex; align-items: center; justify-content: space-between; gap: .75rem;
   }
-  .brand { display: flex; align-items: center; gap: .7rem; min-width: 0; }
+  .brand { display: flex; align-items: center; gap: .72rem; min-width: 0; }
   .brand-mark {
-    display: inline-flex; flex: 0 0 auto; width: 32px; height: 32px; border-radius: 9px; overflow: hidden;
+    display: inline-flex; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px;
+    overflow: hidden; box-shadow: 0 2px 8px rgba(29, 78, 216, .22);
   }
   .brand-mark svg { width: 100%; height: 100%; display: block; }
   .brand h1 {
-    font-size: 1rem; font-weight: 700; letter-spacing: -.015em; margin: 0;
+    font-size: 1rem; font-weight: 700; letter-spacing: -.018em; margin: 0;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .top-actions { display: flex; align-items: center; gap: .4rem; flex: 0 0 auto; }
+  .top-actions { display: flex; align-items: center; gap: .35rem; flex: 0 0 auto; }
   .nav-btn {
-    height: 36px; min-height: 0; padding: 0 .75rem; border-radius: 9px;
+    height: 36px; min-height: 0; padding: 0 .75rem; border-radius: 10px;
     border: 1px solid transparent; background: transparent; color: var(--muted);
     font-size: .84rem; font-weight: 600; box-shadow: none;
   }
@@ -100,38 +125,50 @@
   .count-badge:empty, .count-badge[data-count="0"] { display: none; }
 
   /* 2. Centered main layout */
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 1.5rem 1.25rem 2.75rem; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 1.5rem 1.25rem 2.75rem; }
 
-  /* Single clean mode tab strip */
+  /* Segmented mode strip */
   .mode-bar {
     display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap;
-    margin-bottom: .9rem;
+    margin-bottom: 1rem;
   }
   .mode-tabs {
-    display: inline-flex; align-items: center; gap: 4px; padding: 4px;
-    background: var(--out-bg); border: 1px solid var(--border); border-radius: 12px;
-    max-width: 100%; overflow-x: auto;
+    display: inline-flex; align-items: center; gap: 3px; padding: 4px;
+    background: var(--out-bg); border: 1px solid var(--border); border-radius: 13px;
+    max-width: 100%; overflow-x: auto; scrollbar-width: none;
   }
+  .mode-tabs::-webkit-scrollbar { display: none; }
+  #packPills { display: contents; }
+  #packPills:empty { display: none; }
   .mode-pill {
-    height: 34px; min-height: 0; padding: 0 .9rem; border-radius: 9px;
+    height: 34px; min-height: 0; padding: 0 .92rem; border-radius: 9px;
     border: 1px solid transparent; background: transparent; color: var(--muted);
     font-size: .84rem; font-weight: 600; white-space: nowrap; box-shadow: none;
+    transition: background .15s ease, color .15s ease, box-shadow .15s ease, border-color .15s ease;
   }
   .mode-pill:hover { color: var(--text); background: transparent; border-color: transparent; }
   .mode-pill[aria-pressed="true"] {
     background: var(--card); color: var(--text); border-color: var(--border);
-    box-shadow: 0 1px 3px rgba(15, 23, 42, .08);
+    box-shadow: var(--elev-shadow);
   }
   .mode-hint {
     font-size: .82rem; color: var(--muted); margin: 0;
   }
 
-  /* 3. Clean unified DeepL-style split card */
+  /* 3. Unified DeepL-style split workspace card */
   .card {
     background: var(--card); border: 1px solid var(--border);
     border-radius: var(--radius); box-shadow: var(--card-shadow);
+    min-width: 0;
   }
-  .workspace { overflow: hidden; margin-bottom: 1.15rem; }
+  .workspace {
+    overflow: hidden; margin-bottom: 1.15rem;
+    transition: border-color .18s ease, box-shadow .18s ease;
+  }
+  .workspace:focus-within {
+    border-color: var(--border-strong);
+    box-shadow: 0 0 0 3px var(--accent-softer), var(--card-shadow);
+  }
 
   .editor-panes {
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -143,152 +180,188 @@
     background: var(--surface);
   }
   .pane-head {
-    display: flex; align-items: center; justify-content: space-between; gap: .6rem;
-    padding: .72rem 1.15rem; min-height: 48px;
+    display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+    padding: 0 1.15rem; min-height: 52px;
     border-bottom: 1px solid var(--border);
   }
-  .editor-pane:first-child .pane-head { padding-inline-end: 2.1rem; }
-  .editor-pane:last-child .pane-head { padding-inline-start: 2.1rem; }
+  .editor-pane:first-child .pane-head { padding-inline-end: 2.3rem; }
+  .editor-pane:last-child .pane-head { padding-inline-start: 2.3rem; }
   .pane-left, .pane-right { display: flex; align-items: center; gap: .5rem; min-width: 0; }
-  .lbl { font-size: .82rem; font-weight: 700; color: var(--text); }
+  .pane-left { flex: 1 1 auto; overflow: hidden; }
+  .pane-right { flex: 0 0 auto; }
+  .lbl {
+    font-size: .78rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase;
+    color: var(--muted); white-space: nowrap; flex: 0 0 auto;
+  }
   .subtle-btn {
-    height: 30px; min-height: 0; padding: 0 .62rem; border-radius: 8px;
+    height: 30px; min-height: 0; padding: 0 .65rem; border-radius: 8px;
     border: 1px solid var(--border); background: var(--card); color: var(--muted);
-    font-size: .78rem; font-weight: 600; box-shadow: none;
+    font-size: .78rem; font-weight: 600; box-shadow: none; white-space: nowrap;
   }
   .subtle-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--out-bg); }
+  #layoutBtn { color: var(--text); font-weight: 650; }
+  .chev { font-size: .72rem; opacity: .65; margin-inline-start: .1rem; }
 
   /* Center circular swap button */
   .swap-anchor {
-    position: absolute; top: 24px; left: 50%; transform: translate(-50%, -50%); z-index: 3;
+    position: absolute; top: 26px; left: 50%; transform: translate(-50%, -50%); z-index: 3;
   }
   #swap {
     width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 999px;
     background: var(--card); border: 1px solid var(--border); color: var(--muted);
-    box-shadow: 0 2px 6px rgba(15, 23, 42, .08);
+    box-shadow: var(--elev-shadow);
+    transition: transform .2s cubic-bezier(.2,.8,.2,1), color .15s ease, border-color .15s ease, background .15s ease;
   }
-  #swap:hover { color: var(--accent); border-color: var(--accent); background: var(--card); }
+  #swap:hover { color: var(--accent); border-color: var(--accent); background: var(--card); transform: scale(1.06); }
+  #swap.spun .ico { transform: rotate(180deg); }
+  #swap .ico { transition: transform .28s cubic-bezier(.2,.8,.2,1); }
 
   /* Pure borderless writing surfaces */
   textarea {
-    width: 100%; min-height: 290px; flex: 1;
-    padding: 1.15rem 1.25rem; resize: vertical;
-    font: inherit; font-size: 1.125rem; line-height: 1.65;
+    width: 100%; min-height: 300px; flex: 1;
+    padding: 1.2rem 1.3rem; resize: none;
+    font: inherit; font-size: 1.125rem; line-height: 1.68;
     color: var(--text); background: transparent;
     border: 0; border-radius: 0; outline: none;
   }
-  textarea::placeholder { color: var(--muted); opacity: .75; }
+  textarea::placeholder { color: var(--muted); opacity: .68; }
   textarea:focus { outline: none; box-shadow: none; }
   .out {
-    min-height: 290px; flex: 1;
-    padding: 1.15rem 1.25rem; white-space: pre-wrap; word-break: break-word;
-    font-size: 1.125rem; line-height: 1.65; color: var(--text);
+    min-height: 300px; max-height: 460px; overflow-y: auto; flex: 1;
+    padding: 1.2rem 1.3rem; white-space: pre-wrap; word-break: break-word;
+    font-size: 1.125rem; line-height: 1.68; color: var(--text);
     background: transparent; border: 0;
+  }
+  .out:empty::before {
+    content: attr(data-placeholder);
+    color: var(--muted);
+    opacity: .55;
+    pointer-events: none;
   }
   .out[dir="rtl"] { text-align: right; }
   html[data-fontsize="small"] textarea, html[data-fontsize="small"] .out { font-size: .96rem; }
   html[data-fontsize="large"] textarea, html[data-fontsize="large"] .out { font-size: 1.35rem; }
 
   .smart-badge {
-    display: inline-flex; align-items: center; gap: .3rem;
-    padding: 3px 10px; border-radius: 999px; font-size: .74rem; font-weight: 650;
+    display: inline-block; vertical-align: middle;
+    padding: 3px 10px; border-radius: 999px; font-size: .73rem; font-weight: 650;
     background: var(--accent-soft); color: var(--accent);
-    white-space: nowrap;
+    max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .smart-badge.ok { background: var(--success-soft); color: var(--success); }
 
-  .pane-extras { padding: 0 1.1rem .8rem; display: flex; flex-direction: column; gap: .5rem; }
+  .pane-extras { padding: 0 1.15rem .9rem; display: flex; flex-direction: column; gap: .5rem; }
   .pane-extras:not(:has(> :not([hidden]))) { display: none; }
 
   .diff-bar {
     display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-    padding: .5rem .7rem; background: var(--card); border: 1px solid var(--border);
-    border-radius: 10px; font-size: .78rem;
+    padding: .55rem .72rem; background: var(--card); border: 1px solid var(--border);
+    border-radius: 11px; font-size: .78rem;
   }
   .diff-chip {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 2px 8px; border-radius: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px; border-radius: 7px; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
   }
   .diff-chip.kept { background: var(--out-bg); color: var(--muted); }
   .diff-chip.fixed { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   .diff-chip .old { text-decoration: line-through; opacity: .65; }
 
   #layoutSuggest {
-    display: flex; align-items: center; flex-wrap: wrap; gap: .45rem;
-    padding: .5rem .75rem; background: var(--accent-softer); border: 1px solid var(--border);
-    border-radius: 10px; font-size: .8rem;
+    display: flex; align-items: center; flex-wrap: wrap; gap: .5rem;
+    padding: .55rem .8rem; background: var(--accent-softer); border: 1px solid var(--border);
+    border-radius: 11px; font-size: .8rem;
   }
   #suggestText { font-weight: 650; color: var(--muted); }
-  #suggestPreview { color: var(--text); max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #suggestApply { height: 28px; min-height: 0; padding: 0 .65rem; font-size: .77rem; border-radius: 7px; }
-  #suggestDismiss { width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 7px; }
+  #suggestPreview { color: var(--text); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  #suggestApply { height: 28px; min-height: 0; padding: 0 .7rem; font-size: .77rem; border-radius: 7px; }
+  #suggestDismiss { width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 7px; margin-inline-start: auto; }
 
   /* Unified clean bottom action bar */
   .workspace-actions {
     display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap;
-    padding: .7rem 1.1rem; border-top: 1px solid var(--border); background: var(--card);
+    padding: .75rem 1.15rem; border-top: 1px solid var(--border); background: var(--card);
   }
-  .status-cluster { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; min-width: 0; }
+  .status-cluster { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; min-width: 0; }
   #detect { margin: 0; font-size: .81rem; color: var(--muted); }
   #detect:empty { display: none; }
-  #stats { font-size: .76rem; color: var(--muted); }
-  #stats:has(small:empty) { display: none; }
+  #stats small {
+    display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+    background: var(--out-bg); font-size: .73rem; font-weight: 600; color: var(--muted);
+  }
+  #stats small:empty { display: none; }
   .seg { display: inline-flex; gap: 3px; background: var(--out-bg); border: 1px solid var(--border); border-radius: 9px; padding: 3px; }
-  .seg button { height: 26px; min-height: 0; padding: 0 .6rem; font-size: .74rem; font-weight: 650; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); }
+  .seg button { height: 26px; min-height: 0; padding: 0 .65rem; font-size: .74rem; font-weight: 650; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); }
   .seg button:hover { color: var(--text); }
-  .seg button[aria-pressed="true"] { background: var(--card); color: var(--accent); border-color: var(--border); }
+  .seg button[aria-pressed="true"] { background: var(--card); color: var(--accent); border-color: var(--border); box-shadow: 0 1px 2px rgba(15, 23, 42, .06); }
 
   .actions { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
   button {
     display: inline-flex; align-items: center; justify-content: center; gap: .42rem;
-    padding: 0 .9rem; min-height: 36px; cursor: pointer;
-    font: inherit; font-size: .84rem; font-weight: 600; border-radius: 9px;
+    padding: 0 .92rem; min-height: 36px; cursor: pointer;
+    font: inherit; font-size: .84rem; font-weight: 600; border-radius: 10px;
     border: 1px solid var(--border); background: var(--card); color: var(--text);
-    transition: background .12s ease, border-color .12s ease, color .12s ease;
+    transition: background .14s ease, border-color .14s ease, color .14s ease, transform .08s ease, box-shadow .14s ease, opacity .14s ease;
   }
-  button:hover { border-color: var(--border-strong); background: var(--out-bg); }
-  button:active { transform: translateY(1px); }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  button:hover:not(:disabled) { border-color: var(--border-strong); background: var(--out-bg); }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 1px 2px rgba(29, 78, 216, .2); }
+  button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
   button.ghost { background: transparent; border-color: transparent; color: var(--muted); }
-  button.ghost:hover { background: var(--out-bg); color: var(--text); }
-  html[data-theme="dark"] button.primary { color: #101725; }
+  button.ghost:hover:not(:disabled) { background: var(--out-bg); color: var(--text); }
+  html[data-theme="dark"] button.primary { color: #101725; box-shadow: none; }
   button .ico { width: 1rem; height: 1rem; flex: 0 0 auto; }
   #copy { padding-inline: 1.15rem; }
+  #copy.is-copied { background: var(--success); border-color: var(--success); color: #fff; }
+  html[data-theme="dark"] #copy.is-copied { color: #062119; }
 
-  .chips { display: flex; flex-wrap: wrap; gap: .45rem; }
-  .chips button { min-height: 32px; padding: 0 .7rem; font-size: .8rem; font-weight: 500; background: var(--out-bg); border-color: var(--border); border-radius: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: .48rem; }
+  .chips button {
+    min-height: 33px; padding: 0 .78rem; font-size: .81rem; font-weight: 500;
+    background: var(--out-bg); border-color: var(--border); border-radius: 9px;
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .chips button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: var(--accent-softer); }
   .chips button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   .chips button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 
   /* 4. Calm secondary bottom grid */
   .bottom-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 1rem; align-items: start; }
-  .sub-card { padding: .95rem 1.1rem; }
-  .sub-card h2 { margin: 0 0 .65rem; font-size: .86rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-  details summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; cursor: pointer; font-weight: 700; font-size: .86rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; list-style: none; }
+  .sub-card { padding: 1.05rem 1.2rem; min-width: 0; overflow: hidden; }
+  .sub-card h2 { margin: 0 0 .75rem; font-size: .78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  details summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; cursor: pointer; font-weight: 700; font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; list-style: none; }
   .summary-label { display: inline-flex; align-items: center; gap: .45rem; }
   details summary::-webkit-details-marker { display: none; }
   details summary::after { content: ""; width: 7px; height: 7px; border-right: 1.8px solid var(--muted); border-bottom: 1.8px solid var(--muted); transform: rotate(45deg); transition: transform .15s ease; }
   details[open] summary::after { transform: rotate(225deg); }
-  details[open] summary { margin-bottom: .65rem; }
+  details[open] summary { margin-bottom: .7rem; }
   #historyEmpty { color: var(--muted); font-size: .82rem; margin: .25rem 0 0; }
-  .hist { display: block; width: 100%; text-align: start; margin-bottom: .38rem; font-weight: 400; background: var(--out-bg); border-radius: 8px; padding: .48rem .65rem; min-height: 0; }
-  .hist:hover { border-color: var(--accent); }
-  .hist-dir { font-size: .71rem; font-weight: 750; color: var(--accent); }
-  .hist-time { font-size: .71rem; color: var(--muted); margin-inline-start: .45rem; }
-  .hist-io { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .82rem; }
+  #historyList { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+  .hist {
+    display: flex; flex-direction: column; align-items: stretch; gap: 2px;
+    width: 100%; min-width: 0; text-align: start; font-weight: 400;
+    background: var(--out-bg); border-radius: 10px; padding: .55rem .75rem; min-height: 0;
+  }
+  .hist:hover { border-color: var(--accent); background: var(--accent-softer); }
+  .hist-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; min-width: 0; }
+  .hist-dir { font-size: .72rem; font-weight: 700; color: var(--accent); white-space: nowrap; }
+  .hist-time { font-size: .71rem; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .hist-io { display: block; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .83rem; color: var(--text); }
 
   .foot {
     display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap;
-    margin-top: 1.25rem; padding-top: .85rem; border-top: 1px solid var(--border);
+    margin-top: 1.4rem; padding-top: .95rem; border-top: 1px solid var(--border);
     color: var(--muted); font-size: .78rem;
   }
-  .foot-shortcuts { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+  .foot-trust { display: inline-flex; align-items: center; gap: .45rem; }
+  .trust-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); flex: 0 0 auto; }
+  .foot-shortcuts { display: flex; align-items: center; gap: .85rem; flex-wrap: wrap; }
   kbd {
-    display: inline-flex; align-items: center; padding: 1px 6px;
-    font-family: "Cascadia Code", "Segoe UI", monospace; font-size: .73rem; font-weight: 650;
+    display: inline-flex; align-items: center; padding: 2px 6px;
+    font-family: var(--mono); font-size: .72rem; font-weight: 600;
     color: var(--text); background: var(--card); border: 1px solid var(--border-strong);
-    border-radius: 5px;
+    box-shadow: 0 1px 0 var(--border);
+    border-radius: 6px;
   }
   .ico { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
   .flag { width: 1.15em; height: 1.15em; border-radius: 50%; vertical-align: -0.2em; margin-inline-end: .3rem; box-shadow: 0 0 0 1px var(--border); }
@@ -297,42 +370,45 @@
   fieldset:disabled { opacity: .45; }
   fieldset:disabled input { cursor: not-allowed; }
 
+  /* Close icon button for modals & drawer */
+  .close-icon { width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 9px; font-size: .95rem; }
+
   /* Modals (Shortcuts & Language Packs) */
-  .modal-overlay { position: fixed; inset: 0; background: rgba(10, 15, 28, .45); backdrop-filter: blur(4px); display: none; z-index: 44; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(10, 15, 28, .48); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); display: none; z-index: 44; }
   .modal-overlay.open { display: block; }
   .modal-dialog {
     position: fixed; top: 50%; left: 50%; transform: translate(-50%, -48%) scale(.98);
-    width: min(640px, 94vw); max-height: 86vh;
+    width: min(650px, 94vw); max-height: 86vh;
     background: var(--card); color: var(--text); border: 1px solid var(--border);
-    border-radius: 18px; box-shadow: var(--shadow); z-index: 45;
+    border-radius: 20px; box-shadow: var(--shadow); z-index: 45;
     display: flex; flex-direction: column; overflow: hidden;
-    opacity: 0; visibility: hidden; transition: opacity .15s ease, transform .15s ease, visibility 0s linear .15s;
+    opacity: 0; visibility: hidden; transition: opacity .16s ease, transform .16s ease, visibility 0s linear .16s;
   }
-  .modal-dialog.open { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1); transition: opacity .15s ease, transform .15s ease; }
-  .modal-body { padding: 1.1rem 1.25rem; overflow-y: auto; background: var(--bg); }
-  .modal-note { margin: 0 0 .9rem; font-size: .84rem; color: var(--muted); }
+  .modal-dialog.open { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1); transition: opacity .16s ease, transform .16s ease; }
+  .modal-body { padding: 1.15rem 1.3rem; overflow-y: auto; background: var(--bg); }
+  .modal-note { margin: 0 0 .95rem; font-size: .84rem; color: var(--muted); }
 
   /* Shortcuts configurator */
   .sc-card {
-    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-    padding: .85rem 1rem; margin-bottom: .85rem;
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: .9rem 1.05rem; margin-bottom: .9rem;
   }
   .sc-toggle-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; cursor: pointer; }
-  .sc-toggle-title { font-weight: 700; font-size: .9rem; margin-bottom: 2px; }
+  .sc-toggle-title { font-weight: 700; font-size: .9rem; margin-bottom: 3px; }
   .sc-toggle-desc { font-size: .8rem; color: var(--muted); }
   .sc-row {
     display: flex; align-items: center; justify-content: space-between; gap: .75rem;
-    padding: .68rem 0; border-bottom: 1px solid var(--border);
+    padding: .72rem 0; border-bottom: 1px solid var(--border);
   }
   .sc-row:last-child { border-bottom: 0; padding-bottom: 0; }
   .sc-row:first-child { padding-top: 0; }
   .sc-info { min-width: 0; }
   .sc-name { font-weight: 650; font-size: .87rem; }
-  .sc-desc { font-size: .77rem; color: var(--muted); }
+  .sc-desc { font-size: .78rem; color: var(--muted); }
   .sc-ctrl { display: flex; align-items: center; gap: .35rem; flex: 0 0 auto; }
   .hk-btn {
     min-width: 148px; height: 34px; min-height: 0; padding: 0 .7rem;
-    font-family: "Cascadia Code", "Segoe UI", monospace; font-size: .79rem; font-weight: 650;
+    font-family: var(--mono); font-size: .79rem; font-weight: 600;
     background: var(--out-bg); border: 1px solid var(--border-strong); border-radius: 8px; color: var(--text);
   }
   .hk-btn:hover { border-color: var(--accent); }
@@ -341,76 +417,95 @@
     box-shadow: 0 0 0 3px var(--accent-soft);
   }
   .hk-btn.empty { color: var(--muted); font-family: inherit; font-weight: 500; }
-  .hk-clear { width: 30px; height: 34px; min-height: 0; padding: 0; border-radius: 8px; }
-  .hk-state { font-size: .74rem; font-weight: 650; }
+  .hk-clear { width: 32px; height: 34px; min-height: 0; padding: 0; border-radius: 8px; }
+  .hk-state { font-size: .74rem; font-weight: 650; white-space: nowrap; }
   .hk-state.ok { color: var(--success); }
   .hk-state.err { color: var(--danger); }
 
   /* Language packs grid */
-  .packs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+  .packs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
   .pack-card {
-    display: flex; flex-direction: column; justify-content: space-between; gap: .65rem;
-    padding: .85rem .95rem; background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: .7rem;
+    padding: .9rem 1rem; background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    min-width: 0;
   }
   .pack-card.installed { border-color: var(--success); }
-  .pack-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  .pack-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
   .pack-id { display: flex; align-items: center; gap: .6rem; min-width: 0; }
   .pack-badge {
-    width: 34px; height: 34px; border-radius: 9px; flex: 0 0 auto;
+    width: 34px; height: 34px; border-radius: 10px; flex: 0 0 auto;
     display: inline-flex; align-items: center; justify-content: center;
     background: var(--accent-soft); color: var(--accent); font-size: .78rem; font-weight: 800;
   }
-  .pack-title { font-weight: 700; font-size: .88rem; line-height: 1.2; }
+  .pack-title { font-weight: 700; font-size: .88rem; line-height: 1.25; }
   .pack-native { font-size: .77rem; color: var(--muted); }
-  .pack-status { font-size: .7rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--out-bg); color: var(--muted); }
+  .pack-status {
+    font-size: .7rem; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+    background: var(--out-bg); color: var(--muted); white-space: nowrap; flex-shrink: 0;
+  }
   .pack-status.ok { background: var(--success-soft); color: var(--success); }
   .pack-actions { display: flex; align-items: center; justify-content: space-between; gap: .45rem; }
-  .pack-size { font-size: .74rem; color: var(--muted); }
-  .pack-actions button { min-height: 30px; padding: 0 .68rem; font-size: .78rem; border-radius: 8px; }
-  .status-line { margin-top: .7rem; font-size: .8rem; color: var(--muted); min-height: 1.2rem; }
+  .pack-size { font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pack-actions button { min-height: 30px; padding: 0 .7rem; font-size: .78rem; border-radius: 8px; }
+  .status-line { margin-top: .75rem; font-size: .8rem; color: var(--muted); min-height: 1.2rem; }
 
   /* Settings drawer */
-  #settingsOverlay { position: fixed; inset: 0; background: rgba(10, 15, 28, .42); backdrop-filter: blur(4px); display: none; z-index: 40; }
+  #settingsOverlay { position: fixed; inset: 0; background: rgba(10, 15, 28, .46); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); display: none; z-index: 40; }
   #settingsOverlay.open { display: block; }
   #settingsPanel { position: fixed; top: 0; bottom: 0; inset-inline-end: 0; width: min(410px, 94vw); background: var(--card); color: var(--text); border-inline-start: 1px solid var(--border); box-shadow: var(--shadow); z-index: 41; transform: translateX(105%); visibility: hidden; transition: transform .22s cubic-bezier(.2,.8,.2,1), visibility 0s linear .22s; display: flex; flex-direction: column; overflow: hidden; }
   html[dir="rtl"] #settingsPanel { transform: translateX(-105%); }
   #settingsPanel.open,
   html[dir="rtl"] #settingsPanel.open { transform: translateX(0); visibility: visible; transition: transform .22s cubic-bezier(.2,.8,.2,1); }
-  .panel-head { display: flex; align-items: center; justify-content: space-between; padding: .95rem 1.2rem; border-bottom: 1px solid var(--border); background: var(--card); }
-  .panel-head h2 { margin: 0; font-size: 1rem; font-weight: 700; }
-  .panel-body { padding: 1rem 1.15rem 1.35rem; overflow-y: auto; background: var(--bg); }
-  .panel-body fieldset { border: 1px solid var(--border); border-radius: 12px; padding: .8rem .8rem .75rem; margin: 0 0 .75rem; min-width: 0; background: var(--card); }
-  .panel-body legend { margin-bottom: .45rem; font-size: .72rem; font-weight: 750; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding: 0 .3rem; }
-  .sec-ico { display: inline-flex; vertical-align: -2px; margin-inline-end: .22rem; color: var(--accent); }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .95rem 1.2rem; border-bottom: 1px solid var(--border); background: var(--card); }
+  .panel-head h2 { margin: 0; font-size: 1rem; font-weight: 700; letter-spacing: -.01em; }
+  .panel-body { padding: 1rem 1.15rem 1.4rem; overflow-y: auto; background: var(--bg); flex: 1; }
+  .panel-body fieldset { border: 1px solid var(--border); border-radius: 14px; padding: .85rem .85rem .78rem; margin: 0 0 .8rem; min-width: 0; background: var(--card); }
+  .panel-body legend { margin-bottom: .45rem; font-size: .72rem; font-weight: 750; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding: 0 .35rem; }
+  .sec-ico { display: inline-flex; vertical-align: -2px; margin-inline-end: .25rem; color: var(--accent); }
   .radio-col { display: flex; flex-direction: column; gap: 3px; }
-  .radio-col label { display: flex; align-items: center; gap: .55rem; padding: .42rem .55rem; border: 1px solid transparent; border-radius: 8px; cursor: pointer; font-size: .88rem; }
+  .radio-col label { display: flex; align-items: center; gap: .55rem; padding: .44rem .6rem; border: 1px solid transparent; border-radius: 9px; cursor: pointer; font-size: .88rem; transition: background .12s ease, border-color .12s ease; }
   .radio-col label:hover { background: var(--out-bg); }
-  .radio-col label:has(input:checked) { background: var(--accent-softer); border-color: var(--border); }
-  .check { display: flex; align-items: center; gap: .68rem; margin: .25rem 0; padding: .3rem .1rem; cursor: pointer; font-size: .88rem; }
+  .radio-col label:has(input:checked) { background: var(--accent-softer); border-color: var(--border); font-weight: 550; }
+  .check { display: flex; align-items: center; gap: .7rem; margin: .25rem 0; padding: .34rem .15rem; cursor: pointer; font-size: .88rem; }
   .check input[type="checkbox"], input[type="checkbox"].switch-input {
     appearance: none; -webkit-appearance: none; position: relative; width: 40px; height: 22px; flex: 0 0 auto; margin: 0;
     border: 1px solid var(--border-strong); border-radius: 999px; background: var(--out-bg); transition: background .15s ease, border-color .15s ease; cursor: pointer;
   }
   .check input[type="checkbox"]::after, input[type="checkbox"].switch-input::after {
-    content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
-    background: #fff; box-shadow: 0 1px 2px rgba(15,23,42,.25); transition: transform .15s ease;
+    content: ""; position: absolute; top: 2px; inset-inline-start: 2px; width: 16px; height: 16px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 2px rgba(15,23,42,.28); transition: transform .15s ease;
   }
   .check input[type="checkbox"]:checked, input[type="checkbox"].switch-input:checked { background: var(--accent); border-color: var(--accent); }
   .check input[type="checkbox"]:checked::after, input[type="checkbox"].switch-input:checked::after { transform: translateX(18px); }
-  .panel-foot { padding: .8rem 1.2rem; border-top: 1px solid var(--border); display: flex; gap: .5rem; justify-content: flex-end; background: var(--card); }
+  html[dir="rtl"] .check input[type="checkbox"]:checked::after,
+  html[dir="rtl"] input[type="checkbox"].switch-input:checked::after { transform: translateX(-18px); }
+  .panel-foot { padding: .85rem 1.2rem; border-top: 1px solid var(--border); display: flex; gap: .55rem; justify-content: flex-end; background: var(--card); }
 
   @media (max-width: 820px) {
     .editor-panes { grid-template-columns: 1fr; }
     .editor-pane + .editor-pane { border-inline-start: 0; border-top: 1px solid var(--border); }
-    .swap-anchor { position: static; transform: none; display: flex; justify-content: center; padding: .4rem 0; border-top: 1px solid var(--border); background: var(--surface); }
+    .editor-pane:first-child .pane-head,
+    .editor-pane:last-child .pane-head { padding-inline: 1rem; }
+    .swap-anchor { position: static; transform: none; display: flex; justify-content: center; padding: .42rem 0; border-top: 1px solid var(--border); background: var(--surface); }
     .bottom-grid, .packs-grid { grid-template-columns: 1fr; }
-    textarea, .out { min-height: 200px; }
+    textarea, .out { min-height: 195px; padding: 1rem; }
+    .pane-head { flex-wrap: wrap; padding-block: .45rem; }
   }
   @media (max-width: 580px) {
-    .appbar-inner { padding: 0 .8rem; }
+    .appbar-inner { padding: 0 .75rem; height: 56px; gap: .5rem; }
+    .brand-mark { width: 30px; height: 30px; border-radius: 8px; }
+    .brand h1 { font-size: .92rem; }
+    .nav-btn { width: 36px; height: 36px; padding: 0; position: relative; }
     .nav-btn span:not(.count-badge) { display: none; }
+    .nav-btn .count-badge { position: absolute; top: 2px; inset-inline-end: 2px; min-width: 15px; height: 15px; font-size: .64rem; padding: 0 3px; }
     .wrap { padding: 1rem .75rem 2rem; }
+    .mode-tabs { width: 100%; justify-content: space-between; }
+    .mode-pill { flex: 1 1 auto; padding: 0 .45rem; font-size: .75rem; }
+    .workspace-actions { padding: .7rem .85rem; }
     .sc-row { flex-direction: column; align-items: flex-start; }
+  }
+  @media (max-width: 420px) {
+    .mode-pill { padding: 0 .28rem; font-size: .7rem; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
@@ -423,22 +518,22 @@
 <header class="appbar">
   <div class="appbar-inner">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="ckg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563EB"/><stop offset="1" stop-color="#4F46E5"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#ckg)"/><rect x="12" y="16" width="40" height="32" rx="7" fill="#FFFFFF"/><text x="32" y="39" text-anchor="middle" font-family="system-ui,'Segoe UI',Arial,sans-serif" font-size="21" font-weight="bold" fill="#2563EB">Aא</text></svg></span>
+      <span class="brand-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="ckg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1D4ED8"/><stop offset="1" stop-color="#2563EB"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#ckg)"/><rect x="11" y="15" width="42" height="34" rx="8" fill="#FFFFFF"/><text x="32" y="39" text-anchor="middle" font-family="system-ui,'Segoe UI',Arial,sans-serif" font-size="21" font-weight="bold" fill="#1D4ED8">Aא</text></svg></span>
       <h1 data-i18n="title">Convertisseur clavier Français ⇄ Hébreu</h1>
     </div>
 
     <div class="top-actions">
-      <button type="button" id="openShortcuts" class="nav-btn" aria-haspopup="dialog" aria-controls="shortcutsModal">
+      <button type="button" id="openShortcuts" class="nav-btn" aria-haspopup="dialog" aria-controls="shortcutsModal" data-i18n-aria="shortcutsBtn" data-i18n-title="shortcutsBtn" aria-label="Raccourcis" title="Raccourcis">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="7" cy="10.2" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="10.2" r="1" fill="currentColor" stroke="none"/><circle cx="17" cy="10.2" r="1" fill="currentColor" stroke="none"/><line x1="8" y1="14.5" x2="16" y2="14.5"/></svg>
         <span data-i18n="shortcutsBtn">Raccourcis</span>
       </button>
-      <button type="button" id="openPacks" class="nav-btn" aria-haspopup="dialog" aria-controls="packsModal">
+      <button type="button" id="openPacks" class="nav-btn" aria-haspopup="dialog" aria-controls="packsModal" data-i18n-aria="packsBtn" data-i18n-title="packsBtn" aria-label="Langues" title="Langues">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
         <span data-i18n="packsBtn">Langues</span>
         <span class="count-badge" id="packsCount" data-count="0">0</span>
       </button>
-      <button type="button" id="quickTheme" class="nav-btn icon-only" data-i18n-aria="secTheme" aria-label="Thème"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
-      <button type="button" id="openSettings" class="nav-btn icon-only" aria-haspopup="dialog" aria-controls="settingsPanel" aria-expanded="false" data-i18n-aria="settings" aria-label="Réglages"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M9.91 5.32 L10.05 2.81 A9.40 9.40 0 0 1 13.95 2.81 L14.09 5.32 A7.00 7.00 0 0 1 16.74 6.85 L18.99 5.71 A9.40 9.40 0 0 1 20.94 9.10 L18.83 10.47 A7.00 7.00 0 0 1 18.83 13.53 L20.94 14.90 A9.40 9.40 0 0 1 18.99 18.29 L16.74 17.15 A7.00 7.00 0 0 1 14.09 18.68 L13.95 21.19 A9.40 9.40 0 0 1 10.05 21.19 L9.91 18.68 A7.00 7.00 0 0 1 7.26 17.15 L5.01 18.29 A9.40 9.40 0 0 1 3.06 14.90 L5.17 13.53 A7.00 7.00 0 0 1 5.17 10.47 L3.06 9.10 A9.40 9.40 0 0 1 5.01 5.71 L7.26 6.85 A7.00 7.00 0 0 1 9.91 5.32Z"/></svg></button>
+      <button type="button" id="quickTheme" class="nav-btn icon-only" data-i18n-aria="secTheme" data-i18n-title="secTheme" aria-label="Thème" title="Thème"><svg class="ico" id="themeIcoMoon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="ico" id="themeIcoSun" viewBox="0 0 24 24" aria-hidden="true" hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
+      <button type="button" id="openSettings" class="nav-btn icon-only" aria-haspopup="dialog" aria-controls="settingsPanel" aria-expanded="false" data-i18n-aria="settings" data-i18n-title="settings" aria-label="Réglages" title="Réglages"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M9.91 5.32 L10.05 2.81 A9.40 9.40 0 0 1 13.95 2.81 L14.09 5.32 A7.00 7.00 0 0 1 16.74 6.85 L18.99 5.71 A9.40 9.40 0 0 1 20.94 9.10 L18.83 10.47 A7.00 7.00 0 0 1 18.83 13.53 L20.94 14.90 A9.40 9.40 0 0 1 18.99 18.29 L16.74 17.15 A7.00 7.00 0 0 1 14.09 18.68 L13.95 21.19 A9.40 9.40 0 0 1 10.05 21.19 L9.91 18.68 A7.00 7.00 0 0 1 7.26 17.15 L5.01 18.29 A9.40 9.40 0 0 1 3.06 14.90 L5.17 13.53 A7.00 7.00 0 0 1 5.17 10.47 L3.06 9.10 A9.40 9.40 0 0 1 5.01 5.71 L7.26 6.85 A7.00 7.00 0 0 1 9.91 5.32Z"/></svg></button>
     </div>
   </div>
 </header>
@@ -451,7 +546,7 @@
       <button type="button" class="mode-pill" data-quick="latin" aria-pressed="false">QWERTY ⇄ AZERTY</button>
       <span id="packPills"></span>
     </nav>
-    <p class="mode-hint" data-i18n="subtitle">Collez un texte : seul ce qui a été mal tapé est converti.</p>
+    <p class="mode-hint" id="modeHint" data-i18n="subtitle">Collez un texte : seul ce qui a été mal tapé est converti.</p>
   </div>
 
   <section class="card workspace">
@@ -460,15 +555,15 @@
         <div class="pane-head">
           <div class="pane-left">
             <label class="lbl" for="input" data-i18n="inputLabel">Texte d'origine</label>
-            <button type="button" id="layoutBtn" class="subtle-btn" data-i18n-title="layoutSwitchTitle" title="Changer le clavier physique">
-              <span id="layoutBtnLabel">AZERTY</span> ▾
+            <button type="button" id="layoutBtn" class="subtle-btn" dir="ltr" data-i18n-title="layoutSwitchTitle" title="Changer le clavier physique">
+              <span id="layoutBtnLabel">AZERTY</span><span class="chev" aria-hidden="true">▾</span>
             </button>
           </div>
           <div class="pane-right">
             <button type="button" id="pasteBtn" class="subtle-btn" data-i18n="paste">Coller</button>
           </div>
         </div>
-        <textarea id="input" dir="auto" data-i18n-ph="placeholder" placeholder="Collez ou tapez votre texte ici…"></textarea>
+        <textarea id="input" dir="auto" spellcheck="false" data-i18n-ph="placeholder" placeholder="Collez ou tapez votre texte ici…"></textarea>
         <div class="pane-extras">
           <div id="layoutSuggest" hidden>
             <span role="status"><span id="suggestText"></span> <bdi id="suggestPreview"></bdi></span>
@@ -494,7 +589,7 @@
             <button type="button" id="forceConvertBtn" class="subtle-btn" hidden data-i18n="forceConvert">Forcer</button>
           </div>
         </div>
-        <div id="output" class="out" dir="auto"></div>
+        <div id="output" class="out" dir="auto" data-placeholder="Le texte converti apparaîtra ici…"></div>
         <div class="pane-extras">
           <div id="diffBar" class="diff-bar" hidden></div>
         </div>
@@ -514,8 +609,9 @@
         <button type="button" id="clear" class="ghost" data-i18n-title="clearTitle" title="Tout effacer" data-i18n="clear">Effacer</button>
         <button type="button" id="convertBtn" class="primary" hidden data-i18n="convert">Convertir</button>
         <button type="button" id="copy" class="primary" aria-keyshortcuts="Control+Enter Meta+Enter">
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2"/></svg>
-          <span data-i18n="copy">Copier (Ctrl+Entrée)</span>
+          <svg class="ico" id="copyIcoDefault" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2"/></svg>
+          <svg class="ico" id="copyIcoCheck" viewBox="0 0 24 24" aria-hidden="true" hidden><polyline points="20 6 9 17 4 12"/></svg>
+          <span id="copyLabel" data-i18n="copy">Copier (Ctrl+Entrée)</span>
         </button>
       </div>
     </div>
@@ -527,27 +623,27 @@
         <summary><span class="summary-label"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-i18n="history">Historique</span></span></summary>
         <p id="historyEmpty" data-i18n="historyEmpty">Aucun élément — copiez un résultat pour le mémoriser (stockage local uniquement).</p>
         <div id="historyList"></div>
-        <div style="margin-top:.5rem"><button type="button" id="historyClear" class="subtle-btn" data-i18n="historyClear">Tout effacer</button></div>
+        <div style="margin-top:.55rem"><button type="button" id="historyClear" class="subtle-btn" data-i18n="historyClear">Tout effacer</button></div>
       </details>
     </section>
 
     <section class="card sub-card">
       <h2 data-i18n="examples">Exemples rapides</h2>
       <div class="chips" dir="ltr" id="heExamples">
-        <button type="button" data-ex="Bonjour tout le monde, חק ה/ןד נןקמ" data-mode="hebrew" data-smart="1">Bonjour, חק ה/ןד נןקמ</button>
-        <button type="button" data-ex="שלום לכולם, nv qkunl vhuo" data-mode="hebrew" data-smart="1">שלום, nv qkunl</button>
-        <button type="button" data-ex="sqlut co;;ent cq vq qvec ton q;i" data-mode="hebrew" data-smart="1">sqlut co;;ent cq vq</button>
-        <button type="button" data-ex="qkuo" data-mode="hebrew" data-layout="azerty">qkuo → שלום</button>
+        <button type="button" data-ex="Bonjour tout le monde, חק ה/ןד נןקמ" data-mode="hebrew" data-smart="1"><bdi>Bonjour, חק ה/ןד נןקמ</bdi></button>
+        <button type="button" data-ex="שלום לכולם, nv qkunl vhuo" data-mode="hebrew" data-smart="1"><bdi>שלום, nv qkunl</bdi></button>
+        <button type="button" data-ex="sqlut co;;ent cq vq qvec ton q;i" data-mode="hebrew" data-smart="1"><bdi>sqlut co;;ent cq vq</bdi></button>
+        <button type="button" data-ex="qkuo" data-mode="hebrew" data-layout="azerty"><bdi>qkuo → שלום</bdi></button>
       </div>
       <div class="chips" dir="ltr" id="latinExamples" hidden>
-        <button type="button" data-ex="qwerty" data-mode="latin" data-latindir="toAz">qwerty → azerty</button>
-        <button type="button" data-ex="azerty" data-mode="latin" data-latindir="toQw">azerty → qwerty</button>
+        <button type="button" data-ex="qwerty" data-mode="latin" data-latindir="toAz"><bdi>qwerty → azerty</bdi></button>
+        <button type="button" data-ex="azerty" data-mode="latin" data-latindir="toQw"><bdi>azerty → qwerty</bdi></button>
       </div>
     </section>
   </div>
 
   <footer class="foot">
-    <small data-i18n="footNote">100 % local — aucune donnée envoyée.</small>
+    <span class="foot-trust"><span class="trust-dot" aria-hidden="true"></span><small data-i18n="footNote">100 % local — aucune donnée envoyée.</small></span>
     <div class="foot-shortcuts" dir="ltr">
       <span><kbd id="footHkLive">Ctrl+Alt+Space</kbd> <span data-i18n="scLiveShort">Frappe directe</span></span>
       <span><kbd id="footHkSel">Ctrl+Alt+S</kbd> <span data-i18n="scSelShort">Sélection</span></span>
@@ -561,7 +657,7 @@
 <section id="shortcutsModal" class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="shortcutsTitle" inert>
   <div class="panel-head">
     <h2 id="shortcutsTitle" data-i18n="shortcutsTitle">Raccourcis clavier globaux</h2>
-    <button type="button" id="closeShortcuts" class="ghost" data-i18n="close">Fermer</button>
+    <button type="button" id="closeShortcuts" class="ghost close-icon" data-i18n-aria="close" data-i18n-title="close" aria-label="Fermer" title="Fermer">✕</button>
   </div>
   <div class="modal-body">
     <div class="sc-card">
@@ -583,7 +679,7 @@
         <div class="sc-ctrl">
           <span class="hk-state" data-hk-state="live"></span>
           <button type="button" class="hk-btn" data-hk="live">Ctrl+Alt+Space</button>
-          <button type="button" class="ghost hk-clear" data-hk-clear="live" aria-label="Effacer">✕</button>
+          <button type="button" class="ghost hk-clear" data-hk-clear="live" data-i18n-aria="clear" aria-label="Effacer">✕</button>
         </div>
       </div>
       <div class="sc-row">
@@ -594,7 +690,7 @@
         <div class="sc-ctrl">
           <span class="hk-state" data-hk-state="live_alt"></span>
           <button type="button" class="hk-btn" data-hk="live_alt">Pause</button>
-          <button type="button" class="ghost hk-clear" data-hk-clear="live_alt" aria-label="Effacer">✕</button>
+          <button type="button" class="ghost hk-clear" data-hk-clear="live_alt" data-i18n-aria="clear" aria-label="Effacer">✕</button>
         </div>
       </div>
       <div class="sc-row">
@@ -605,7 +701,7 @@
         <div class="sc-ctrl">
           <span class="hk-state" data-hk-state="selection"></span>
           <button type="button" class="hk-btn" data-hk="selection">Ctrl+Alt+S</button>
-          <button type="button" class="ghost hk-clear" data-hk-clear="selection" aria-label="Effacer">✕</button>
+          <button type="button" class="ghost hk-clear" data-hk-clear="selection" data-i18n-aria="clear" aria-label="Effacer">✕</button>
         </div>
       </div>
       <div class="sc-row">
@@ -616,7 +712,7 @@
         <div class="sc-ctrl">
           <span class="hk-state" data-hk-state="clipboard"></span>
           <button type="button" class="hk-btn" data-hk="clipboard">Ctrl+Alt+H</button>
-          <button type="button" class="ghost hk-clear" data-hk-clear="clipboard" aria-label="Effacer">✕</button>
+          <button type="button" class="ghost hk-clear" data-hk-clear="clipboard" data-i18n-aria="clear" aria-label="Effacer">✕</button>
         </div>
       </div>
       <div class="sc-row">
@@ -627,7 +723,7 @@
         <div class="sc-ctrl">
           <span class="hk-state" data-hk-state="open"></span>
           <button type="button" class="hk-btn" data-hk="open">Ctrl+Alt+K</button>
-          <button type="button" class="ghost hk-clear" data-hk-clear="open" aria-label="Effacer">✕</button>
+          <button type="button" class="ghost hk-clear" data-hk-clear="open" data-i18n-aria="clear" aria-label="Effacer">✕</button>
         </div>
       </div>
     </div>
@@ -645,7 +741,7 @@
 <section id="packsModal" class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="packsTitle" inert>
   <div class="panel-head">
     <h2 id="packsTitle" data-i18n="packsTitle">Langues additionnelles (téléchargeables)</h2>
-    <button type="button" id="closePacks" class="ghost" data-i18n="close">Fermer</button>
+    <button type="button" id="closePacks" class="ghost close-icon" data-i18n-aria="close" data-i18n-title="close" aria-label="Fermer" title="Fermer">✕</button>
   </div>
   <div class="modal-body">
     <p class="modal-note" data-i18n="packsDesc">Ces langues ne sont pas préinstallées pour garder l’application légère. Téléchargez uniquement celles dont vous avez besoin (vérifiées par SHA-256, stockées localement hors ligne).</p>
@@ -663,7 +759,7 @@
 <aside id="settingsPanel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" inert>
   <div class="panel-head">
     <h2 id="settingsTitle" data-i18n="settingsTitle">Réglages</h2>
-    <button type="button" id="closeSettings" class="ghost" data-i18n="close">Fermer</button>
+    <button type="button" id="closeSettings" class="ghost close-icon" data-i18n-aria="close" data-i18n-title="close" aria-label="Fermer" title="Fermer">✕</button>
   </div>
   <div class="panel-body">
     <fieldset>
@@ -706,7 +802,7 @@
       </div>
     </fieldset>
     <fieldset>
-      <legend><span class="sec-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><text x="2.5" y="17" font-size="13" font-weight="bold" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">A</text><text x="15" y="17" font-size="9" font-weight="bold" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">A</text></svg></span> <span data-i18n="secFont">Taille du texte</span></legend>
+      <legend><span class="sec-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M9 7v12M15 12h6M18 12v7"/></svg></span> <span data-i18n="secFont">Taille du texte</span></legend>
       <div class="radio-col" id="fontGroup">
         <label><input type="radio" name="fontsize" value="small"> <span data-i18n="fontSmall">Petit</span></label>
         <label><input type="radio" name="fontsize" value="medium"> <span data-i18n="fontMedium">Moyen</span></label>
@@ -831,14 +927,17 @@ const MAPS = {
 };
 
 // --- i18n ---
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.4.0';
 const I18N = {
   fr: { title: 'Convertisseur clavier {la} ⇄ {he}', settings: 'Réglages',
     docTitle: 'Convertisseur Clavier {la} ⇄ {he} (AZERTY / QWERTY)',
     docDesc: 'Convertisseur de clavier {la} ⇄ {he} (AZERTY / QWERTY), 100 % local.',
     subtitle: 'Collez un texte : seul ce qui a été mal tapé est converti.',
+    subtitleHebrew: 'Convertit directement entre alphabet latin et hébreu.',
+    subtitleLatin: 'Corrige les frappes inversées entre QWERTY et AZERTY.',
     inputLabel: "Texte d'origine", resultLabel: 'Résultat',
     placeholder: 'Collez ou tapez votre texte ici…',
+    outputPlaceholder: 'Le texte converti apparaîtra ici…',
     swap: 'Inverser', swapTitle: 'Échanger entrée et sortie', clear: 'Effacer', clearTitle: 'Tout effacer', convert: 'Convertir', copy: 'Copier (Ctrl+Entrée)',
     paste: 'Coller', forceConvert: 'Forcer', save: 'Enregistrer',
     pillSmart: 'Auto (Intelligent)', pillHebrew: 'Latin ⇄ Hébreu',
@@ -860,6 +959,7 @@ const I18N = {
     packAvailable: 'Non installé', packRemove: 'Supprimer', packUse: 'Utiliser',
     packImport: 'Importer un fichier .json', packDone: 'Pack installé et prêt hors ligne : {name}.',
     packRemoved: 'Pack supprimé : {name}.', packErr: 'Téléchargement impossible ({name}) : {err}',
+    sizeUnit: 'Ko',
     scClip: 'Presse-papiers',
     smartToggle: 'Détection intelligente (sépare le bien écrit du mal écrit)',
     smartOk: 'Texte déjà bien écrit', smartFixed: '{label} · {n} corrigé(s), {k} conservé(s)',
@@ -872,6 +972,7 @@ const I18N = {
     dirToHe: 'Toujours {la} → {he}', dirToFr: 'Toujours {he} → {la}',
     layoutAzerty: 'AZERTY (français)', layoutQwerty: 'QWERTY (anglais)',
     secTheme: 'Thème', themeLight: 'Clair', themeDark: 'Sombre', themeAuto: 'Automatique (système)',
+    themeToDark: 'Passer au thème sombre', themeToLight: 'Passer au thème clair',
     secFont: 'Taille du texte', fontSmall: 'Petit', fontMedium: 'Moyen', fontLarge: 'Grand',
     secBehavior: 'Comportement', liveConvert: 'Conversion en direct pendant la frappe',
     autocopy: 'Copie auto du résultat', remember: 'Mémoriser le texte saisi',
@@ -888,8 +989,11 @@ const I18N = {
     docTitle: '{la} ⇄ {he} Keyboard Converter (AZERTY / QWERTY)',
     docDesc: '{la} ⇄ {he} keyboard converter (AZERTY / QWERTY), 100% local.',
     subtitle: 'Paste text: only the mistyped portion gets converted.',
+    subtitleHebrew: 'Converts directly between Latin and Hebrew keyboards.',
+    subtitleLatin: 'Fixes swapped typing between QWERTY and AZERTY.',
     inputLabel: 'Original text', resultLabel: 'Result',
     placeholder: 'Paste or type your text here…',
+    outputPlaceholder: 'Converted text will appear here…',
     swap: 'Swap', swapTitle: 'Swap input and output', clear: 'Clear', clearTitle: 'Clear everything', convert: 'Convert', copy: 'Copy (Ctrl+Enter)',
     paste: 'Paste', forceConvert: 'Force', save: 'Save',
     pillSmart: 'Auto (Smart)', pillHebrew: 'Latin ⇄ Hebrew',
@@ -911,6 +1015,7 @@ const I18N = {
     packAvailable: 'Not installed', packRemove: 'Remove', packUse: 'Use',
     packImport: 'Import .json file', packDone: 'Pack installed for offline use: {name}.',
     packRemoved: 'Pack removed: {name}.', packErr: 'Download failed ({name}): {err}',
+    sizeUnit: 'KB',
     scClip: 'Clipboard',
     smartToggle: 'Smart detection (keeps well-written text intact)',
     smartOk: 'Text is already well-written', smartFixed: '{label} · {n} word(s) fixed, {k} kept',
@@ -923,6 +1028,7 @@ const I18N = {
     dirToHe: 'Always {la} → {he}', dirToFr: 'Always {he} → {la}',
     layoutAzerty: 'AZERTY (French)', layoutQwerty: 'QWERTY (English)',
     secTheme: 'Theme', themeLight: 'Light', themeDark: 'Dark', themeAuto: 'Automatic (system)',
+    themeToDark: 'Switch to dark theme', themeToLight: 'Switch to light theme',
     secFont: 'Text size', fontSmall: 'Small', fontMedium: 'Medium', fontLarge: 'Large',
     secBehavior: 'Behavior', liveConvert: 'Convert live while typing',
     autocopy: 'Auto-copy the result', remember: 'Remember typed text',
@@ -939,8 +1045,11 @@ const I18N = {
     docTitle: 'ממיר מקלדת {la} ⇄ {he} (AZERTY / QWERTY)',
     docDesc: 'ממיר מקלדת {la} ⇄ {he} (AZERTY / QWERTY), 100% מקומי.',
     subtitle: 'הדביקו טקסט: רק החלק שהוקלד בשגיאה יומר אוטומטית.',
+    subtitleHebrew: 'ממיר ישירות בין מקלדת לטינית לעברית.',
+    subtitleLatin: 'מתקן הקלדה הפוכה בין QWERTY ל-AZERTY.',
     inputLabel: 'טקסט מקור', resultLabel: 'תוצאה',
     placeholder: 'הדביקו או הקלידו כאן…',
+    outputPlaceholder: 'הטקסט המומר יופיע כאן…',
     swap: 'החלפה', swapTitle: 'החלפה בין קלט לתוצאה', clear: 'ניקוי', clearTitle: 'ניקוי הכל', convert: 'המרה', copy: 'העתקה \u2066(Ctrl+Enter)\u2069',
     paste: 'הדבקה', forceConvert: 'כפייה', save: 'שמירה',
     pillSmart: 'אוטומטי (חכם)', pillHebrew: 'לטינית ⇄ עברית',
@@ -962,6 +1071,7 @@ const I18N = {
     packAvailable: 'לא מותקן', packRemove: 'הסרה', packUse: 'שימוש',
     packImport: 'ייבוא קובץ .json', packDone: 'החבילה הותקנה לשימוש מקומי: {name}.',
     packRemoved: 'החבילה הוסרה: {name}.', packErr: 'ההורדה נכשלה ({name}): {err}',
+    sizeUnit: 'KB',
     scClip: 'לוח גזירים',
     smartToggle: 'זיהוי חכם (מפריד בין טקסט תקין לשגוי)',
     smartOk: 'הטקסט כבר כתוב נכון', smartFixed: '{label} · תוקנו {n} מילים, נשמרו {k}',
@@ -974,6 +1084,7 @@ const I18N = {
     dirToHe: 'תמיד {la} ← {he}', dirToFr: 'תמיד {he} ← {la}',
     layoutAzerty: 'AZERTY (צרפתית)', layoutQwerty: 'QWERTY (אנגלית)',
     secTheme: 'ערכת נושא', themeLight: 'בהיר', themeDark: 'כהה', themeAuto: 'אוטומטי (מערכת)',
+    themeToDark: 'מעבר לערכת נושא כהה', themeToLight: 'מעבר לערכת נושא בהירה',
     secFont: 'גודל טקסט', fontSmall: 'קטן', fontMedium: 'בינוני', fontLarge: 'גדול',
     secBehavior: 'התנהגות', liveConvert: 'המרה חיה בזמן ההקלדה',
     autocopy: 'העתקה אוטומטית של התוצאה', remember: 'זכירת הטקסט שהוקלד',
@@ -1074,7 +1185,19 @@ function applyTheme() {
   if (th === 'auto') th = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', th);
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute('content', th === 'dark' ? '#080e1a' : '#f4f6fb');
+  if (metaTheme) metaTheme.setAttribute('content', th === 'dark' ? '#0b111d' : '#f5f7fb');
+  const moon = document.getElementById('themeIcoMoon');
+  const sun = document.getElementById('themeIcoSun');
+  if (moon && sun) {
+    moon.toggleAttribute('hidden', th === 'dark');
+    sun.toggleAttribute('hidden', th !== 'dark');
+  }
+  const qt = document.getElementById('quickTheme');
+  if (qt) {
+    const lbl = t(th === 'dark' ? 'themeToLight' : 'themeToDark');
+    qt.setAttribute('aria-label', lbl);
+    qt.setAttribute('title', lbl);
+  }
 }
 function applySettingsToUI() {
   const L = effLang();
@@ -1085,6 +1208,14 @@ function applySettingsToUI() {
   document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.setAttribute('placeholder', t(el.getAttribute('data-i18n-ph'))); });
   document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria'))); });
   document.querySelectorAll('[data-i18n-title]').forEach(el => { el.setAttribute('title', t(el.getAttribute('data-i18n-title'))); });
+  const outEl = document.getElementById('output');
+  if (outEl) outEl.setAttribute('data-placeholder', t('outputPlaceholder'));
+  const hintEl = document.getElementById('modeHint');
+  if (hintEl) {
+    hintEl.textContent = settings.mode === 'latin'
+      ? t('subtitleLatin')
+      : (settings.smart ? t('subtitle') : t('subtitleHebrew'));
+  }
   const foot = document.querySelector('[data-i18n="footNote"]');
   if (foot) foot.textContent += ' · v' + APP_VERSION;
   paintPair();
@@ -2316,21 +2447,25 @@ function renderDiffBar(segments) {
   diffBar.textContent = '';
   const hasMix = segments.some(s => s.changed) && segments.some(s => !s.changed && s.text.trim());
   if (!hasMix) { diffBar.hidden = true; return; }
+  const colon = effLang() === 'fr' ? ' : ' : ': ';
   for (const seg of segments) {
     if (!seg.text.trim()) continue;
     const chip = document.createElement('span');
     chip.className = 'diff-chip ' + (seg.changed ? 'fixed' : 'kept');
     if (seg.changed) {
-      const oldSpan = document.createElement('span');
+      const oldSpan = document.createElement('bdi');
       oldSpan.className = 'old';
       oldSpan.textContent = seg.orig.trim().slice(0, 28);
       const arr = document.createTextNode(' \u2192 ');
-      const newSpan = document.createElement('span');
+      const newSpan = document.createElement('bdi');
       newSpan.textContent = seg.text.trim().slice(0, 32);
       chip.appendChild(oldSpan); chip.appendChild(arr); chip.appendChild(newSpan);
       if (seg.label) chip.title = seg.label;
     } else {
-      chip.textContent = t('keptTag') + ' : ' + seg.text.trim().slice(0, 32);
+      chip.appendChild(document.createTextNode(t('keptTag') + colon));
+      const keptTxt = document.createElement('bdi');
+      keptTxt.textContent = seg.text.trim().slice(0, 32);
+      chip.appendChild(keptTxt);
     }
     diffBar.appendChild(chip);
   }
@@ -2349,6 +2484,7 @@ function doConvert(opts) {
   smartBadge.hidden = true;
   diffBar.hidden = true;
   forceConvertBtn.hidden = true;
+  if (typeof suggestBox !== 'undefined' && suggestBox) suggestBox.hidden = true;
 
   if (activePackId && installedPacks[activePackId]) {
     const pk = installedPacks[activePackId];
@@ -2419,6 +2555,10 @@ function doConvert(opts) {
   detect.textContent = val ? msg : '';
   const n = val.length;
   document.querySelector('#stats small').textContent = n ? t('chars').replace('{n}', n) : '';
+  const clearEl = document.getElementById('clear');
+  const copyEl = document.getElementById('copy');
+  if (clearEl) clearEl.disabled = !val;
+  if (copyEl) copyEl.disabled = !out;
   if (settings.autocopy && out && !cfg.skipAutocopy) copyText(out);
   if (!cfg.skipSave) scheduleSave();
   scheduleSuggestion();
@@ -2488,11 +2628,29 @@ const HIST_KEY = 'conv-history-v1', HIST_MAX = 20, HIST_CUT = 1000;
 // sous node par test_page.py — garder les signatures telles quelles).
 function histInput(text) { return text.slice(0, HIST_CUT); }
 function isHistDup(history, text) { return history.length > 0 && history[0].i === histInput(text); }
+let copyFlashTimer = 0;
+function flashCopiedButton() {
+  const btn = document.getElementById('copy');
+  const icoDef = document.getElementById('copyIcoDefault');
+  const icoChk = document.getElementById('copyIcoCheck');
+  const lbl = document.getElementById('copyLabel');
+  if (!btn || !lbl) return;
+  clearTimeout(copyFlashTimer);
+  btn.classList.add('is-copied');
+  if (icoDef && icoChk) { icoDef.toggleAttribute('hidden', true); icoChk.toggleAttribute('hidden', false); }
+  lbl.textContent = t('copied');
+  copyFlashTimer = setTimeout(() => {
+    btn.classList.remove('is-copied');
+    if (icoDef && icoChk) { icoDef.toggleAttribute('hidden', false); icoChk.toggleAttribute('hidden', true); }
+    lbl.textContent = t('copy');
+  }, 1600);
+}
 async function copyResult() {
   if (!settings.live) doConvert({ skipAutocopy: true });
   if (!output.textContent) return;
   const ok = await copyText(output.textContent);
   detect.textContent = ok ? t('copied') : t('copyFail');
+  if (ok) flashCopiedButton();
   if (ok && lastConv) recordLayoutUsageJS(lastConv);
   if (ok && settings.history && lastConv) {
     if (!isHistDup(history, input.value)) {
@@ -2525,21 +2683,25 @@ function renderHistory() {
   const empty = !history.length;
   document.getElementById('historyEmpty').style.display = empty ? '' : 'none';
   document.getElementById('historyClear').style.display = empty ? 'none' : '';
+  const loc = effLang() === 'en' ? 'en-GB' : effLang();
   history.forEach((e, idx) => {
     const b = document.createElement('button');
     b.className = 'hist'; b.type = 'button';
-    const head = document.createElement('span');
+    const rowHead = document.createElement('span');
+    rowHead.className = 'hist-head';
+    const head = document.createElement('bdi');
     head.className = 'hist-dir'; head.textContent = histLabel(e);
     const time = document.createElement('span');
     time.className = 'hist-time';
-    try { time.textContent = new Date(e.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch { time.textContent = ''; }
+    try { time.textContent = new Date(e.t).toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit', hour12: false }); } catch { time.textContent = ''; }
+    rowHead.appendChild(head); rowHead.appendChild(time);
     const io = document.createElement('span');
     io.className = 'hist-io';
     const bi = document.createElement('bdi'); bi.textContent = e.i;
     const bo = document.createElement('bdi'); bo.textContent = e.o;
     io.appendChild(bi); io.appendChild(document.createTextNode(' \u2192 ')); io.appendChild(bo);
     b.title = e.i + ' \u2192 ' + e.o;
-    b.appendChild(head); b.appendChild(time); b.appendChild(io);
+    b.appendChild(rowHead); b.appendChild(io);
     b.onclick = () => restoreHistory(idx);
     list.appendChild(b);
   });
@@ -2630,7 +2792,7 @@ function renderPacksUI() {
     act.className = 'pack-actions';
     const sz = document.createElement('span');
     sz.className = 'pack-size';
-    sz.textContent = (entry.size / 1024).toFixed(1) + ' Ko';
+    sz.textContent = (entry.size / 1024).toFixed(1) + ' ' + t('sizeUnit');
     act.appendChild(sz);
 
     const btns = document.createElement('div');
@@ -2715,6 +2877,11 @@ function removeLangPack(entry) {
   doConvert();
 }
 
+function syncBodyModalLock() {
+  const open = !!(document.querySelector('#settingsPanel.open, .modal-dialog.open'));
+  document.body.classList.toggle('modal-open', open);
+}
+
 const packsModal = document.getElementById('packsModal');
 const packsOverlay = document.getElementById('packsOverlay');
 let lastPackFocus = null;
@@ -2724,6 +2891,7 @@ function openPacks() {
   packsModal.inert = false;
   packsModal.classList.add('open');
   packsOverlay.classList.add('open');
+  syncBodyModalLock();
   document.getElementById('closePacks').focus();
 }
 function closePacks() {
@@ -2731,6 +2899,7 @@ function closePacks() {
   packsModal.classList.remove('open');
   packsOverlay.classList.remove('open');
   packsModal.inert = true;
+  syncBodyModalLock();
   if (lastPackFocus && document.contains(lastPackFocus)) lastPackFocus.focus();
 }
 document.getElementById('openPacks').onclick = openPacks;
@@ -2792,6 +2961,8 @@ document.getElementById('pasteBtn').onclick = async () => {
 forceConvertBtn.onclick = () => { doConvert({ forceRaw: true }); };
 
 document.getElementById('swap').onclick = () => {
+  const sb = document.getElementById('swap');
+  if (sb) { sb.classList.toggle('spun'); }
   if (settings.mode === 'latin') {
     settings.latinDir = settings.latinDir === 'toAz' ? 'toQw' : 'toAz';
     applySettingsToUI();
@@ -2841,7 +3012,7 @@ const suggestText = document.getElementById('suggestText');
 const suggestPreview = document.getElementById('suggestPreview');
 let suggestTimer = 0, suggestDismissed = '';
 function updateSuggestion() {
-  if (settings.mode !== 'hebrew' || activePackId) { suggestBox.hidden = true; return; }
+  if (settings.mode !== 'hebrew' || activePackId || (settings.smart && settings.direction === 'auto')) { suggestBox.hidden = true; return; }
   const dir = settings.direction !== 'auto' ? settings.direction : detectDir(input.value);
   if (dir !== 'toFr' || input.value === suggestDismissed) { suggestBox.hidden = true; return; }
   const s = suggestReading(input.value, settings.layout);
@@ -2882,6 +3053,7 @@ function openPanel() {
   panel.inert = false;
   panel.classList.add('open'); overlay.classList.add('open');
   openBtn.setAttribute('aria-expanded', 'true');
+  syncBodyModalLock();
   document.getElementById('closeSettings').focus();
 }
 function closePanel() {
@@ -2889,6 +3061,7 @@ function closePanel() {
   panel.classList.remove('open'); overlay.classList.remove('open');
   panel.inert = true;
   openBtn.setAttribute('aria-expanded', 'false');
+  syncBodyModalLock();
   if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
 }
 // focus trap reutilisable : Tab reste dans toute modale/panneau ouvert
@@ -3069,6 +3242,7 @@ async function openShortcuts() {
   shortcutsModal.inert = false;
   shortcutsModal.classList.add('open');
   shortcutsOverlay.classList.add('open');
+  syncBodyModalLock();
   document.getElementById('closeShortcuts').focus();
   if (bridgeInfo) await loadBridgeConfig();
 }
@@ -3078,6 +3252,7 @@ function closeShortcuts() {
   shortcutsModal.classList.remove('open');
   shortcutsOverlay.classList.remove('open');
   shortcutsModal.inert = true;
+  syncBodyModalLock();
   if (lastShortcutFocus && document.contains(lastShortcutFocus)) lastShortcutFocus.focus();
 }
 document.getElementById('openShortcuts').onclick = openShortcuts;

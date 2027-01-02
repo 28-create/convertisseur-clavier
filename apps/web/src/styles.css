@@ -1,60 +1,60 @@
 :root {
   color-scheme: light;
-  --bg: #f4f6fb;
-  --bg-glow: #eef2ff;
+  --bg: #f5f7fb;
+  --bg-glow: #e8effc;
   --surface: #ffffff;
-  --surface-soft: #f8faff;
-  --surface-muted: #f1f5fb;
+  --surface-soft: #f8fafd;
+  --surface-muted: #eef2f7;
   --text: #0f172a;
   --text-soft: #475569;
-  --text-muted: #64748b;
-  --border: #dbe4f0;
+  --text-muted: #4b5565;
+  --border: #e2e8f0;
   --border-strong: #cbd5e1;
-  --primary: #4f46e5;
-  --primary-strong: #4338ca;
-  --primary-soft: #eef2ff;
-  --primary-ghost: #e0e7ff;
+  --primary: #1d4ed8;
+  --primary-strong: #1e40af;
+  --primary-soft: #eff6ff;
+  --primary-ghost: #dbeafe;
   --primary-contrast: #ffffff;
-  --accent: #7c3aed;
+  --accent: #2563eb;
   --success: #047857;
   --success-soft: #ecfdf5;
   --danger: #b91c1c;
-  --focus: #4f46e5;
-  --shadow-card: 0 26px 70px -42px rgba(30, 41, 59, 0.38),
+  --focus: #1d4ed8;
+  --shadow-card: 0 26px 70px -42px rgba(15, 23, 42, 0.28),
     0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-button: 0 12px 24px -14px rgba(79, 70, 229, 0.85);
-  --radius-xl: 30px;
-  --radius-lg: 22px;
+  --shadow-button: 0 12px 24px -14px rgba(29, 78, 216, 0.7);
+  --radius-xl: 26px;
+  --radius-lg: 20px;
   --radius-md: 14px;
   --radius-sm: 10px;
-  --font: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system,
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system,
     "Noto Sans Hebrew", Arial, sans-serif;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #080e1a;
-  --bg-glow: #111a2e;
-  --surface: #0f172a;
-  --surface-soft: #111c31;
-  --surface-muted: #162238;
-  --text: #f8fafc;
+  --bg: #0b111d;
+  --bg-glow: #111b2e;
+  --surface: #121a2a;
+  --surface-soft: #0f1624;
+  --surface-muted: #182235;
+  --text: #f1f5f9;
   --text-soft: #cbd5e1;
   --text-muted: #94a3b8;
-  --border: #22314d;
-  --border-strong: #334155;
-  --primary: #818cf8;
-  --primary-strong: #a5b4fc;
-  --primary-soft: #1e1b4b;
-  --primary-ghost: #312e81;
-  --primary-contrast: #08111f;
-  --accent: #c4b5fd;
+  --border: #1e2a3f;
+  --border-strong: #31415c;
+  --primary: #60a5fa;
+  --primary-strong: #93c5fd;
+  --primary-soft: #172554;
+  --primary-ghost: #1e3a5f;
+  --primary-contrast: #0b111d;
+  --accent: #38bdf8;
   --success: #34d399;
   --success-soft: #052e2b;
-  --danger: #fca5a5;
-  --focus: #a5b4fc;
+  --danger: #f87171;
+  --focus: #60a5fa;
   --shadow-card: 0 30px 80px -42px #000000,
-    0 1px 2px rgba(0, 0, 0, 0.35);
+    0 1px 2px rgba(0, 0, 0, 0.38);
   --shadow-button: 0 14px 30px -16px #000000;
 }
 

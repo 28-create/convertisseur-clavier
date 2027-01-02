@@ -2785,20 +2785,20 @@ class Watcher:
 
 # Theme clair haute lisibilite : les contrastes sont verifies par
 # test_paste.py (WCAG AA pour le texte, 3:1 pour les bordures).
-BG = '#eef2ff'
+BG = '#eef2f7'
 CARD = '#ffffff'
-PREVIEW = '#f6f7ff'
+PREVIEW = '#f5f7fb'
 BORDER = '#7d8fa8'
 EDGE = '#d5deeb'
 SHADOW = '#c7d2e3'
 TEXT = '#0f172a'
 MUTED = '#475569'
-ACCENT = '#4f46e5'
+ACCENT = '#1d4ed8'
 ACCENT_TEXT = '#ffffff'
-SECONDARY = '#eef2ff'
-SECONDARY_ACTIVE = '#e0e7ff'
-ACCENT_ACTIVE = '#4338ca'
-FOCUS = '#4f46e5'
+SECONDARY = '#eef2f7'
+SECONDARY_ACTIVE = '#e2e8f0'
+ACCENT_ACTIVE = '#1e40af'
+FOCUS = '#1d4ed8'
 CORNER_RADIUS = 24
 
 

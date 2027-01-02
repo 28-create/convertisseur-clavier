@@ -18,6 +18,11 @@ ou sur votre machine Windows.
 
 ## Fonctionnalités
 
+- **Interface moderne et unifiée (Cobalt & Slate, clair/sombre, RTL hébreu & mobile)** :
+  design cohérent et accessible (contraste WCAG AA/AAA) sur l'application Windows,
+  la page web, l'extension Chrome/Edge, la popup `Ctrl+V` et l'écran de lancement —
+  sans débordement mobile, avec confirmation visuelle de copie, icône thème dynamique
+  et support natif du sens de lecture droite-à-gauche (hébreu).
 - **Sélection automatique multi-lignes exacte (Viterbi + dictionnaire hors ligne 938 000 mots)** :
   distingue avec précision ce qui est bien écrit de ce qui ne veut rien dire
   grâce à un dictionnaire complet **Français / Hébreu / Anglais** embarqué hors ligne

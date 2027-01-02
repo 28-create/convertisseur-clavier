@@ -7,45 +7,49 @@
 <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-<header>
-  <img src="icons/icon32.png" alt="" width="20" height="20">
-  <h1 data-i18n="extShortName">Convertisseur Clavier</h1>
+<header class="head">
+  <img class="logo" src="icons/icon32.png" alt="" width="28" height="28">
+  <div class="brand-text">
+    <h1 data-i18n="extShortName">Convertisseur Clavier</h1>
+    <p class="sub" data-i18n="popupSub">Latin ⇄ Hébreu · 100 % local</p>
+  </div>
 </header>
-<p class="sub" data-i18n="popupSub">Latin ⇄ Hébreu · 100 % local</p>
 
-<div class="row">
-  <label for="mode" data-i18n="lblMode">Mode</label>
-  <select id="mode">
-    <option value="hebrew/auto" data-i18n="optAuto">Hébreu ⇄ Latin (auto)</option>
-    <option value="hebrew/toHe" data-i18n="optToHe">Vers l’hébreu</option>
-    <option value="hebrew/toFr" data-i18n="optToFr">Vers le latin</option>
-    <option value="latin/toAz" data-i18n="optToAz">QWERTY → AZERTY</option>
-    <option value="latin/toQw" data-i18n="optToQw">AZERTY → QWERTY</option>
-  </select>
-</div>
+<div class="controls">
+  <div class="row">
+    <label for="mode" data-i18n="lblMode">Mode</label>
+    <select id="mode">
+      <option value="hebrew/auto" data-i18n="optAuto">Hébreu ⇄ Latin (auto)</option>
+      <option value="hebrew/toHe" data-i18n="optToHe">Vers l’hébreu</option>
+      <option value="hebrew/toFr" data-i18n="optToFr">Vers le latin</option>
+      <option value="latin/toAz" data-i18n="optToAz">QWERTY → AZERTY</option>
+      <option value="latin/toQw" data-i18n="optToQw">AZERTY → QWERTY</option>
+    </select>
+  </div>
 
-<div class="row" id="layoutRow">
-  <label for="layout" data-i18n="lblLayout">Clavier</label>
-  <select id="layout">
-    <option value="azerty" data-i18n="optAzerty">AZERTY (français)</option>
-    <option value="qwerty" data-i18n="optQwerty">QWERTY (anglais)</option>
-  </select>
+  <div class="row" id="layoutRow">
+    <label for="layout" data-i18n="lblLayout">Clavier</label>
+    <select id="layout">
+      <option value="azerty" data-i18n="optAzerty">AZERTY (français)</option>
+      <option value="qwerty" data-i18n="optQwerty">QWERTY (anglais)</option>
+    </select>
+  </div>
 </div>
 
 <label class="lbl" for="input" data-i18n="lblInput">Texte</label>
-<textarea id="input" rows="4" spellcheck="false" dir="auto"
+<textarea id="input" rows="3" spellcheck="false" dir="auto"
   placeholder="qkuo · נםמחםור · bonjour"></textarea>
 
 <label class="lbl" for="output" data-i18n="lblOutput">Résultat</label>
-<output id="output" for="input" dir="ltr"></output>
+<output id="output" for="input" dir="ltr" class="empty"></output>
 
 <div class="actions">
-  <button id="copy" type="button" data-i18n="btnCopy">Copier</button>
+  <button id="copy" type="button" data-i18n="btnCopy" disabled>Copier</button>
   <span id="status" class="status" role="status" aria-live="polite"></span>
 </div>
 
 <p class="hint"><span data-i18n="popupHint1">Clic droit dans une page → « Convertir la sélection ».</span><br>
-<span data-i18n="popupHint2">Raccourci :</span> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>.</p>
+<span data-i18n="popupHint2">Raccourci :</span> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd></p>
 
 <script src="js/core.js"></script>
 <script src="popup.js"></script>

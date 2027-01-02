@@ -64,16 +64,25 @@ function convert() {
   els.output.textContent = out;
   els.output.dir = /[\u0590-\u05FF]/.test(out) ? 'rtl' : 'ltr';
   els.output.classList.toggle('empty', !out);
+  els.copy.disabled = !out;
 }
 
 function save() {
-  chrome.storage.local.set({ settings: optsFromUI() });
+  try {
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+      chrome.storage.local.set({ settings: optsFromUI() });
+    }
+  } catch {}
 }
 
-function flash(text) {
+function flash(text, copied) {
   els.status.textContent = text;
+  els.copy.classList.toggle('is-copied', !!copied);
   clearTimeout(statusTimer);
-  statusTimer = setTimeout(() => { els.status.textContent = ''; }, 1600);
+  statusTimer = setTimeout(() => {
+    els.status.textContent = '';
+    els.copy.classList.remove('is-copied');
+  }, 1600);
 }
 
 async function copy() {
@@ -81,9 +90,9 @@ async function copy() {
   if (!text) return;
   try {
     await navigator.clipboard.writeText(text);
-    flash(msg('statusCopied', 'Copié !'));
+    flash(msg('statusCopied', 'Copié !'), true);
   } catch {
-    flash(msg('statusCopyFail', 'Copie impossible.'));
+    flash(msg('statusCopyFail', 'Copie impossible.'), false);
   }
 }
 
@@ -113,11 +122,16 @@ els.input.addEventListener('keydown', (e) => {
 });
 
 applyLocale();
-chrome.storage.local.get('settings').then((stored) => {
-  settings = Conv.normalizeOptions(stored.settings || {});
-  els.mode.value = modeValue(settings);
-  els.layout.value = settings.layout;
+if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+  chrome.storage.local.get('settings').then((stored) => {
+    settings = Conv.normalizeOptions(stored.settings || {});
+    els.mode.value = modeValue(settings);
+    els.layout.value = settings.layout;
+    syncLayoutRow();
+    convert();
+    els.input.focus();
+  });
+} else {
   syncLayoutRow();
   convert();
-  els.input.focus();
-});
+}

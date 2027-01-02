@@ -13,11 +13,12 @@ import threading
 
 IS_WINDOWS = sys.platform == 'win32'
 
-WIDTH = 380
-HEIGHT = 150
-COLOR_BG = 0x00F5F4F2      # COLORREF : 0x00BBGGRR (fond clair de la page)
-COLOR_TITLE = 0x00202020
-COLOR_SUB = 0x008A8A8A
+WIDTH = 400
+HEIGHT = 156
+COLOR_BG = 0x00FFFFFF      # COLORREF : 0x00BBGGRR (blanc pur)
+COLOR_ACCENT = 0x00D84E1D  # COLORREF : #1D4ED8 (bleu cobalt)
+COLOR_TITLE = 0x002A170F   # COLORREF : #0F172A (ardoise profonde)
+COLOR_SUB = 0x0065554B     # COLORREF : #4B5565 (gris ardoise lisible)
 CLASS_NAME = 'ConvertisseurClavierSplash'
 
 WS_EX_TOOLWINDOW = 0x00000080
@@ -184,6 +185,7 @@ class Splash:
         self._hwnd = None
         self._fonts = []
         self._brush = None
+        self._accent_brush = None
 
     def show(self):
         if not IS_WINDOWS:
@@ -223,6 +225,7 @@ class Splash:
             ctypes = api['ctypes']
             u32, g32, k32 = api['u32'], api['g32'], api['k32']
             self._brush = g32.CreateSolidBrush(COLOR_BG)
+            self._accent_brush = g32.CreateSolidBrush(COLOR_ACCENT)
             self._fonts = [
                 g32.CreateFontW(-22, 0, 0, 0, FW_SEMIBOLD, 0, 0, 0,
                                 DEFAULT_CHARSET, 0, 0, 0, 0, 'Segoe UI'),
@@ -253,6 +256,13 @@ class Splash:
                     _CREATING.pop(tid, None)
             if not hwnd:
                 return
+            try:
+                dwm = ctypes.WinDLL('dwmapi')
+                pref = ctypes.c_int(2)  # DWMWCP_ROUND (Windows 11)
+                dwm.DwmSetWindowAttribute(
+                    hwnd, 33, ctypes.byref(pref), ctypes.sizeof(pref))
+            except Exception:
+                pass
             with self._lock:
                 self._hwnd = hwnd
             u32.ShowWindow(hwnd, SW_SHOWNOACTIVATE)
@@ -280,6 +290,9 @@ class Splash:
                 if self._brush:
                     g32.DeleteObject(self._brush)
                     self._brush = None
+                if self._accent_brush:
+                    g32.DeleteObject(self._accent_brush)
+                    self._accent_brush = None
 
     def _wndproc(self, hwnd, msg, wparam, lparam):
         api = _api
@@ -292,17 +305,20 @@ class Splash:
             hdc = u32.BeginPaint(hwnd, ctypes.byref(ps))
             rect = api['RECT'](0, 0, WIDTH, HEIGHT)
             u32.FillRect(hdc, ctypes.byref(rect), self._brush)
+            if self._accent_brush:
+                bar = api['RECT'](0, 0, WIDTH, 4)
+                u32.FillRect(hdc, ctypes.byref(bar), self._accent_brush)
             g32.SetBkMode(hdc, TRANSPARENT)
             g32.SetTextColor(hdc, COLOR_TITLE)
             old = g32.SelectObject(hdc, self._fonts[0]) if self._fonts else None
-            title_rect = api['RECT'](16, 38, WIDTH - 16, HEIGHT - 46)
+            title_rect = api['RECT'](20, 40, WIDTH - 20, HEIGHT - 48)
             u32.DrawTextW(hdc, self.title, -1, ctypes.byref(title_rect),
                           DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX)
             if self.subtitle:
                 g32.SetTextColor(hdc, COLOR_SUB)
                 if len(self._fonts) > 1:
                     g32.SelectObject(hdc, self._fonts[1])
-                sub_rect = api['RECT'](16, HEIGHT - 52, WIDTH - 16, HEIGHT - 22)
+                sub_rect = api['RECT'](20, HEIGHT - 52, WIDTH - 20, HEIGHT - 22)
                 u32.DrawTextW(hdc, self.subtitle, -1, ctypes.byref(sub_rect),
                               DT_CENTER | DT_SINGLELINE | DT_NOPREFIX)
             if old:
